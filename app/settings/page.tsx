@@ -36,6 +36,7 @@ type AccountProfileRow = {
   bio: string | null;
   avatar_path: string | null;
   avatar_url: string | null;
+  settings_revision: string;
 };
 
 type ProviderProfileRow = ProviderProfileFormData & {
@@ -60,7 +61,7 @@ async function getAccountProfile(userId: string) {
   const supabase = await getServerSupabaseClient();
   const { data } = await supabase
     .from("profiles")
-    .select("id,full_name,email,phone,bio,avatar_path,avatar_url")
+    .select("id,full_name,email,phone,bio,avatar_path,avatar_url,settings_revision::text")
     .eq("id", userId)
     .maybeSingle();
 
@@ -274,6 +275,7 @@ export default async function SettingsPage() {
           </header>
 
           <AccountSettingsForm
+            settingsRevision={accountProfile?.settings_revision ?? null}
             accountId={profile.id}
             avatarPath={avatarPath}
             avatarUrl={avatarUrl}

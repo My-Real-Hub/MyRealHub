@@ -2,9 +2,9 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { saveAccountSettings } from "@/app/settings/actions";
+import { saveAccountSettings, type AccountSettingsFormState } from "@/app/settings/actions";
 import {
   isProviderProfileImageType,
   PROVIDER_PROFILE_IMAGE_MAX_SIZE,
@@ -14,6 +14,7 @@ import { PROFILE_BIO_MAX_LENGTH } from "@/lib/settings/profile";
 import { getSupabaseClient } from "@/lib/supabase/client";
 
 type AccountSettingsFormProps = {
+  settingsRevision: string | null;
   accountId: string;
   avatarPath: string | null;
   avatarUrl: string | null;
@@ -29,7 +30,7 @@ type UploadStatus = {
   message: string;
 };
 
-const initialState = {
+const initialState: AccountSettingsFormState = {
   status: "idle" as const,
   message: "",
   fieldErrors: {},
@@ -89,6 +90,7 @@ function FieldError({ message }: { message?: string }) {
 }
 
 export function AccountSettingsForm({
+  settingsRevision,
   accountId,
   avatarPath,
   avatarUrl,
@@ -102,6 +104,17 @@ export function AccountSettingsForm({
     saveAccountSettings,
     initialState,
   );
+  // Refreshed props must not attach a fresh version to older unsaved inputs.
+  const [loadedRevision] = useState(settingsRevision);
+  const [personalName, setPersonalName] = useState(displayName ?? "");
+  const [personalEmail, setPersonalEmail] = useState(email ?? "");
+  const [personalPhone, setPersonalPhone] = useState(phone ?? "");
+  const messageRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (state.status !== "error" || pending) return;
+    messageRef.current?.focus({ preventScroll: true });
+    messageRef.current?.scrollIntoView({ behavior: "instant", block: "center" });
+  }, [state, pending]);
   const [biography, setBiography] = useState(bio ?? "");
   const [imagePath, setImagePath] = useState(avatarPath ?? "");
   const [imagePreviewUrl, setImagePreviewUrl] = useState(
@@ -201,10 +214,13 @@ export function AccountSettingsForm({
 
   return (
     <form action={formAction} className="grid min-w-0 gap-5">
+      <input type="hidden" name="expectedSettingsRevision" value={state.revision ?? loadedRevision ?? ""} />
       <input type="hidden" name="profileImagePath" value={imagePath} />
 
       {state.status !== "idle" ? (
         <p
+          ref={messageRef}
+          tabIndex={-1}
           className={`rounded-xl border px-4 py-3 text-sm leading-6 ${
             state.status === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-900"
@@ -239,7 +255,8 @@ export function AccountSettingsForm({
             <input
               name="displayName"
               type="text"
-              defaultValue={displayName ?? ""}
+              value={personalName}
+              onChange={(event) => setPersonalName(event.target.value)}
               autoComplete="name"
               maxLength={120}
               required
@@ -254,7 +271,8 @@ export function AccountSettingsForm({
             <input
               name="email"
               type="email"
-              defaultValue={email ?? ""}
+              value={personalEmail}
+              onChange={(event) => setPersonalEmail(event.target.value)}
               autoComplete="email"
               required
               className={inputClassName}
@@ -361,7 +379,8 @@ export function AccountSettingsForm({
           <input
             name="phone"
             type="tel"
-            defaultValue={phone ?? ""}
+            value={personalPhone}
+            onChange={(event) => setPersonalPhone(event.target.value)}
             autoComplete="tel"
             maxLength={40}
             className={inputClassName}
@@ -377,7 +396,7 @@ export function AccountSettingsForm({
         </p>
         <button
           type="submit"
-          disabled={isBusy || biographyIsOverLimit}
+          disabled={isBusy || biographyIsOverLimit || state.reloadRequired || !(state.revision ?? loadedRevision)}
           className="settings-primary-button shrink-0"
         >
           {pending ? "Saving..." : "Save account details"}

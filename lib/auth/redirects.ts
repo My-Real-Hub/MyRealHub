@@ -54,6 +54,19 @@ export function getAuthCallbackUrl(origin: string, next: string | null) {
   return url.toString();
 }
 
+export function getConfirmationReturnPath(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const callback = new URL(value);
+    if (!["http:", "https:"].includes(callback.protocol) || callback.pathname !== "/auth/callback") return null;
+    // The template preserves the original callback URL as data. Never follow
+    // that absolute URL; only consider its validated relative return path.
+    return getSafeRedirectPath(callback.searchParams.get("next"));
+  } catch {
+    return null;
+  }
+}
+
 export function getFallbackAuthCallbackPath(
   pathname: string,
   params: URLSearchParams,
