@@ -7,6 +7,11 @@ Deployment verified November 16, 2026; manual conversion accepted November 18,
 dependency patch, hosted migration, and manually confirmed customer-to-provider
 conversion passed. No hosted frontend deployment was performed.**
 
+The owner reconfirmed this tools-first approval model on November 26, 2026.
+See [the current R3 requirements](r3-provider-onboarding-requirements.md). The
+earlier approval-before-provider-access wording is superseded; administrator
+approval remains required to publish the listing.
+
 ## Dependency validation
 
 Next.js and `eslint-config-next` were updated from 16.4.3 to 16.4.6, using the

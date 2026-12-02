@@ -12,6 +12,7 @@ import { isProviderProfileId } from "@/lib/providers/slug";
 import { getListingRevision, LISTING_CONFLICT_MESSAGE, runListingOperation } from "@/lib/providers/listing-save";
 import { MAX_PROVIDER_SERVICE_REGIONS } from "@/lib/service-regions";
 import { PROFILE_BIO_MAX_LENGTH } from "@/lib/settings/profile";
+import { ACCOUNT_SETTINGS_CONFLICT_MESSAGE, getAccountSettingsRevision, saveAccountProfile } from "@/lib/settings/account-save";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
 
 export type AccountSettingsFieldErrors = Partial<
@@ -25,6 +26,8 @@ export type AccountSettingsFormState = {
   status: "idle" | "success" | "error";
   message: string;
   fieldErrors: AccountSettingsFieldErrors;
+  revision?: string;
+  reloadRequired?: boolean;
 };
 
 export type ProviderServiceRegionsFormState = {
@@ -78,6 +81,10 @@ export async function saveAccountSettings(
   formData: FormData,
 ): Promise<AccountSettingsFormState> {
   const profile = await requireProfileCapability("manage_account_settings");
+  const revision = getAccountSettingsRevision(formData.get("expectedSettingsRevision"));
+  if (!revision) {
+    return { status: "error", message: ACCOUNT_SETTINGS_CONFLICT_MESSAGE, fieldErrors: {}, reloadRequired: true };
+  }
   const values = {
     displayName: getFormString(formData, "displayName"),
     email: normalizeEmail(getFormString(formData, "email")),
@@ -119,6 +126,7 @@ export async function saveAccountSettings(
       status: "error",
       message: "Please fix the highlighted fields.",
       fieldErrors,
+      revision,
     };
   }
 
@@ -126,23 +134,10 @@ export async function saveAccountSettings(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const emailChanged = normalizeEmail(user?.email ?? "") !== values.email;
-  const authUpdate = await supabase.auth.updateUser({
-    ...(emailChanged ? { email: values.email } : {}),
-    data: {
-      full_name: values.displayName,
-    },
-  });
-
-  if (authUpdate.error) {
-    return {
-      status: "error",
-      message: "Account settings could not be saved.",
-      fieldErrors: {
-        email: authUpdate.error.message,
-      },
-    };
+  if (!user) {
+    return { status: "error", message: "Sign in again before saving your account details.", fieldErrors: {}, reloadRequired: true };
   }
+  const emailChanged = normalizeEmail(user?.email ?? "") !== values.email;
 
   let profileImageUrl: string | null = null;
 
@@ -156,27 +151,25 @@ export async function saveAccountSettings(
     profileImageUrl = publicUrl;
   }
 
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      full_name: values.displayName,
-      // Supabase keeps the original email until a requested change is verified.
-      // Keep app identity in sync with that confirmed address.
-      email: authUpdate.data.user?.email ?? user?.email ?? profile.email,
-      phone: values.phone || null,
-      bio: values.bio || null,
-      avatar_path: values.profileImagePath || null,
-      avatar_url: profileImageUrl,
-    })
-    .eq("id", profile.id);
+  const saved = await saveAccountProfile(supabase, revision, {
+    full_name: values.displayName,
+    phone: values.phone || null,
+    bio: values.bio || null,
+    avatar_path: values.profileImagePath || null,
+    avatar_url: profileImageUrl,
+  });
 
-  if (error) {
+  if (saved.error !== null) {
     return {
       status: "error",
-      message: "Profile settings could not be saved. Please try again.",
+      message: saved.error,
       fieldErrors: {},
+      reloadRequired: true,
     };
   }
+
+  // Do not send an email-change request from an outdated or failed profile form.
+  const emailUpdate = emailChanged ? await supabase.auth.updateUser({ email: values.email }) : null;
 
   const { data: providerProfile } = await supabase
     .from("provider_profiles")
@@ -193,8 +186,18 @@ export async function saveAccountSettings(
     revalidatePath(`/providers/${providerProfile.slug}`);
   }
 
+  if (emailUpdate?.error) {
+    return {
+      status: "error",
+      message: "Your account details were saved, but the email change could not be requested. Review your email address and try again.",
+      revision: saved.revision,
+      fieldErrors: { email: emailUpdate.error.message },
+    };
+  }
+
   return {
     status: "success",
+    revision: saved.revision,
     message: emailChanged
       ? "Settings saved. Check your new email address to confirm the change."
       : "Settings saved.",

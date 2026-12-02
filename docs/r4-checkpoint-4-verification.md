@@ -1,5 +1,13 @@
 # R4 checkpoint 4: hosted deployment and manual acceptance
 
+November 26 scope extension: [R2–R4 cleanup verification](r2-r4-cleanup-verification.md)
+adds personal Account Settings concurrency protection. Its automated/deployment
+checks passed. On December 1 the owner confirmed the stale-save warning,
+preserved unsaved text, tab A's saved value after reload and a successful fresh
+save that persisted after another reload. **The personal-profile scope extension
+and all R4 application acceptance checks are complete.** Cleanup Git changes
+remain uncommitted on `r2-r4-cleanup`; the listing results below remain preserved.
+
 Initial deployment verified November 19, 2026; independent-editor and pending-
 resubmission follow-ups verified November 23, 2026; administrator acceptance and
 further UI checks recorded November 24, 2026 (America/Toronto).

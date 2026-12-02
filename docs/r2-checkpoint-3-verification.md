@@ -1,5 +1,17 @@
 # R2 checkpoint 3: signup, confirmation, and resend
 
+November 26 follow-up: see [R2–R4 cleanup verification](r2-r4-cleanup-verification.md)
+for configuration review, isolated real Auth tests and remaining owner-operated
+mailbox checks. Historical results below remain preserved.
+
+December 1 update: **unconfirmed-login denial, confirmation-resend delivery and
+normal customer login passed** in the owner's browser/mailbox. The resent link
+confirmed the account but exposed a callback/session defect, reproduced and
+fixed with a token-hash confirmation template. Eight real SSR callback checks
+passed. The owner explicitly deferred the fresh-account manual retest until after
+cleanup because no unused email is currently available. R2 remains open for that
+retest. See the cleanup report; the status below is historical.
+
 Status: partially complete; customer signup, confirmed database state, mailbox
 delivery, and confirmation-link dashboard access passed. Unconfirmed-login denial,
 resend, and reused-link behavior remain unverified. The owner explicitly deferred

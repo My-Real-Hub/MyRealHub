@@ -1,6 +1,6 @@
 import type { EmailOtpType, SupabaseClient } from "@supabase/supabase-js";
 import { ensureAccountRole } from "./account";
-import { getPostAuthRedirectPath, isPasswordRecoveryCallback } from "./redirects";
+import { getConfirmationReturnPath, getPostAuthRedirectPath, isPasswordRecoveryCallback } from "./redirects";
 
 const emailTypes: EmailOtpType[] = [
   "email",
@@ -49,7 +49,10 @@ export async function resolveAuthCallback(
 
     try {
       const role = await ensureAccountRole(supabase, result.data.user.id);
-      return getPostAuthRedirectPath(role, params.get("next"));
+      return getPostAuthRedirectPath(
+        role,
+        params.get("next") ?? getConfirmationReturnPath(params.get("return_to")),
+      );
     } catch {
       return "/login?auth=profile-unavailable";
     }

@@ -72,6 +72,26 @@ test("email token verification uses the declared supported token type", async ()
   assert.deepEqual(calls[0], ["verify", { token_hash: "test-hash", type: "signup" }]);
 });
 
+test("confirmation templates preserve a safe original return destination after verifying the token", async () => {
+  const { client } = callbackClient();
+  const params = new URLSearchParams({ token_hash: "test-hash", type: "signup", return_to: "http://localhost:3000/auth/callback?next=%2Fdashboard%2Fsaved" });
+  assert.equal(await resolveAuthCallback(params, async () => client), "/dashboard/saved");
+});
+
+test("a nested confirmation return URL cannot bypass role restrictions or redirect externally", async () => {
+  for (const returnTo of [
+    "https://external.example/",
+    "javascript:alert(1)",
+    "not a URL",
+    "http://localhost:3000/auth/callback?next=%2F%2Fexternal.example",
+    "http://localhost:3000/auth/callback?next=%2Fadmin%2Fdashboard",
+    "http://localhost:3000/auth/callback?next=%2Fauth%2Fcallback",
+  ]) {
+    const { client } = callbackClient();
+    assert.equal(await resolveAuthCallback(new URLSearchParams({ token_hash: "test-hash", type: "signup", return_to: returnTo }), async () => client), "/dashboard");
+  }
+});
+
 test("invalid and incomplete callbacks never create an auth client or verify a token", async () => {
   for (const params of [
     {},

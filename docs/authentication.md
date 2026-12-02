@@ -46,11 +46,15 @@ does not prove delivery to the inbox.
    custom SMTP provider for signup and recovery emails. The application's
    `SMTP_*` environment variables send inquiry notifications and do not
    configure Supabase Auth email delivery.
-5. Standard Supabase email templates should use `{{ .ConfirmationURL }}` so
-   the requested callback URL is preserved. PKCE confirmation links must be
-   opened in the browser where signup or recovery was requested.
-6. For confirmation across browsers or devices, use token-hash email templates
-   pointing to `/auth/confirm`. Example signup link:
+5. Use `supabase/templates/confirmation.html` for the signup-confirmation
+   template. It sends a one-time token hash to `/auth/confirm`, which verifies
+   the token server-side and sets session cookies for the correct dashboard.
+   This works for both initial signup and confirmation resend. In the installed
+   JavaScript SDK, resend does not send a PKCE code challenge, so a standard
+   `{{ .ConfirmationURL }}` resend produces browser-fragment session data that
+   a server callback cannot consume. Hosted templates must be updated separately
+   from Git. New confirmation emails target the configured primary Site URL.
+6. Token-hash confirmation also works across browsers or devices. Signup link:
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`.
    Example recovery link:
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`.
