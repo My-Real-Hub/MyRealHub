@@ -72,6 +72,27 @@ test("email token verification uses the declared supported token type", async ()
   assert.deepEqual(calls[0], ["verify", { token_hash: "test-hash", type: "signup" }]);
 });
 
+test("a successful first email-change confirmation reports the remaining confirmation without granting access", async () => {
+  const { client, calls } = callbackClient({ result: { data: { user: null, session: null }, error: null } });
+  assert.equal(await resolveAuthCallback(new URLSearchParams({ token_hash: "first-hash", type: "email_change", next: "/admin/dashboard" }), async () => client), "/login?auth=email-change-pending");
+  assert.deepEqual(calls, [["verify", { token_hash: "first-hash", type: "email_change" }]]);
+});
+
+test("an expired email-change token directs users to request another change rather than signup confirmation", async () => {
+  const { client } = callbackClient({ result: { data: { user: null, session: null }, error: { message: "Expired" } } });
+  assert.equal(await resolveAuthCallback(new URLSearchParams({ token_hash: "expired", type: "email_change" }), async () => client), "/login?auth=email-change-expired");
+});
+
+test("a completed email-change confirmation establishes the role and honors its safe Settings destination", async () => {
+  const { client } = callbackClient({ role: "provider" });
+  assert.equal(await resolveAuthCallback(new URLSearchParams({ token_hash: "final-hash", type: "email_change", return_to: "http://localhost:3000/auth/callback?next=%2Fsettings" }), async () => client), "/settings");
+});
+
+test("an email change with the default Site URL returns to Settings after verification", async () => {
+  const { client } = callbackClient();
+  assert.equal(await resolveAuthCallback(new URLSearchParams({ token_hash: "final-hash", type: "email_change", return_to: "http://localhost:3000" }), async () => client), "/settings");
+});
+
 test("confirmation templates preserve a safe original return destination after verifying the token", async () => {
   const { client } = callbackClient();
   const params = new URLSearchParams({ token_hash: "test-hash", type: "signup", return_to: "http://localhost:3000/auth/callback?next=%2Fdashboard%2Fsaved" });

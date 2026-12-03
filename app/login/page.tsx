@@ -28,9 +28,14 @@ export default async function LogInPage({ searchParams }: LoginPageProps) {
       ? "Your password was changed. Log in with your new password."
       : auth === "profile-unavailable"
         ? ACCOUNT_PROFILE_ERROR
-        : auth === "confirmation-expired"
-          ? "This email link could not be verified. For a password reset, use Forgot password to request a fresh link in this browser. For email confirmation, try logging in or request a new confirmation below."
-          : null;
+        : auth === "email-change-pending"
+          ? "This confirmation was accepted. Follow the confirmation link in your other email inbox to finish changing your address. Your current address stays in use until then."
+          : auth === "email-change-expired"
+            ? "This email-change link could not be verified. Log in and request a fresh email change from Settings if it is still needed."
+            : auth === "confirmation-expired"
+              ? "This email link could not be verified. For a password reset, use Forgot password to request a fresh link in this browser. For email confirmation, try logging in or request a new confirmation below."
+              : null;
+  const informationalNotice = ["password-updated", "email-change-pending"].includes(auth);
 
   return (
     <section className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
@@ -61,8 +66,8 @@ export default async function LogInPage({ searchParams }: LoginPageProps) {
       <div className="space-y-4">
         {authMessage ? (
           <p
-            role={auth === "password-updated" ? "status" : "alert"}
-            className={`rounded-md border px-4 py-3 text-sm leading-6 ${auth === "password-updated" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}
+            role={informationalNotice ? "status" : "alert"}
+            className={`rounded-md border px-4 py-3 text-sm leading-6 ${informationalNotice ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}
           >
             {authMessage}
           </p>

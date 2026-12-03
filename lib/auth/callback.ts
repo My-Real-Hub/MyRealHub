@@ -18,7 +18,9 @@ export async function resolveAuthCallback(
 ) {
   const failurePath = isPasswordRecoveryCallback(params)
     ? "/forgot-password?auth=recovery-expired"
-    : "/login?auth=confirmation-expired";
+    : params.get("type") === "email_change"
+      ? "/login?auth=email-change-expired"
+      : "/login?auth=confirmation-expired";
   const code = params.get("code");
   const tokenHash = params.get("token_hash");
   const type = params.get("type") as EmailOtpType;
@@ -37,6 +39,11 @@ export async function resolveAuthCallback(
       ? await supabase.auth.exchangeCodeForSession(code)
       : await supabase.auth.verifyOtp({ token_hash: tokenHash!, type });
 
+    // Secure email change verifies two inboxes. Auth's successful first
+    // verification returns neither a user nor a session; it grants no access.
+    if (!result.error && !code && type === "email_change" && !result.data.user && !result.data.session) {
+      return "/login?auth=email-change-pending";
+    }
     if (result.error || !result.data.user || !result.data.session) {
       return failurePath;
     }
@@ -51,7 +58,7 @@ export async function resolveAuthCallback(
       const role = await ensureAccountRole(supabase, result.data.user.id);
       return getPostAuthRedirectPath(
         role,
-        params.get("next") ?? getConfirmationReturnPath(params.get("return_to")),
+        params.get("next") ?? getConfirmationReturnPath(params.get("return_to")) ?? (type === "email_change" ? "/settings" : null),
       );
     } catch {
       return "/login?auth=profile-unavailable";

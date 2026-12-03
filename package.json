@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "test:db": "supabase test db",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "check:email": "node scripts/check-email-configuration.mjs --production",
     "db:dry-run": "supabase db push --dry-run",
     "db:push": "supabase db push",
     "db:migrations": "supabase migration list"

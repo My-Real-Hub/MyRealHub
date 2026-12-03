@@ -195,11 +195,21 @@ export async function saveAccountSettings(
     };
   }
 
+  if (emailChanged && normalizeEmail(emailUpdate?.data.user?.email ?? "") === values.email) {
+    // Auth may accept a change immediately under its configured rules. Its DB
+    // trigger advances the profile version; never reuse the pre-change form.
+    return {
+      status: "success", revision: saved.revision, reloadRequired: true,
+      message: "Settings saved. Your email address was updated. Reload Settings before making more changes.",
+      fieldErrors: {},
+    };
+  }
+
   return {
     status: "success",
     revision: saved.revision,
     message: emailChanged
-      ? "Settings saved. Check your new email address to confirm the change."
+      ? "Settings saved. Check your email inboxes and follow the confirmation instructions to finish changing your email address. Your current address stays in use until the change is confirmed."
       : "Settings saved.",
     fieldErrors: {},
   };
