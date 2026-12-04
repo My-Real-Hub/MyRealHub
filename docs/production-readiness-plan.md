@@ -7,11 +7,42 @@ Reviewed October 28, 2026. Target: a reliable private demo, followed by a public
 R5 application and deployed acceptance work is complete. Commit `fe8217b` is live
 on `myrealhub.ca`; real recovery, provider relay, inbox alerts, opt-out, settings
 save behavior and two-address email synchronization were verified. See
-[R5 completion and evidence](r5-completion-verification.md). Final documentation
-still needs the owner's commit/sync on the R5 branch before the branch handoff.
+[R5 completion and evidence](r5-completion-verification.md). The owner completed
+the documentation/Git handoff; PR #41 is merged in base commit `e3669d8`.
 The separate R2 fresh-signup/resend manual retest remains deferred and is not
 counted as passed. The original audit and estimates below remain historical;
 other R tasks retain their own acceptance gates.
+
+## R6 status update — December 4, 2026
+
+The R6 branch was verified before implementation:
+`MYR-53-R6-Reliable-Customer-Inquiries-and-Email-Delivery-Retries`.
+[Checkpoint 1 design](r6-checkpoint-1-design.md),
+[checkpoint 2 submission identity](r6-checkpoint-2-verification.md),
+[checkpoint 3 atomic outbox/form integration](r6-checkpoint-3-verification.md),
+[checkpoint 4 worker/retry policy](r6-checkpoint-4-verification.md) and
+[checkpoint 5 scheduled dispatch/administrator recovery](r6-checkpoint-5-verification.md)
+are complete locally. The worker uses durable leases, immutable MIME, classified
+attempt history and bounded retries. The signed Supabase Cron/pg_net dispatcher
+is installed inactive. Administrators can monitor delivery, pause dispatch and
+recover failed notifications without duplicating inquiries or losing history.
+Verification passed 1,072 SQL assertions, 280 unit/action tests, 25 complete local
+handler/database/SMTP/operations scenarios, 20 inquiry API checks and 41 offline
+component checks, plus lint, types and the production build. The unreleased
+42→43 migration publication gap was closed after verifying that production still
+has only 41 migrations. The final INSERT-revocation contract is reviewed under
+`supabase/rollout/`, outside automatically applied migrations until the replacement
+application is deployed.
+
+[Checkpoint 6 rollout](r6-checkpoint-6-rollout.md) is in progress. Additive
+migrations 42–45 are now applied to hosted Supabase; its scheduler/control remain
+disabled, no signing key is installed and no historical email was queued.
+Production still serves the R5 application. The 1,097 SQL assertions pass both
+before and after the final contract locally, and all 25 worker/operations plus
+20 inquiry API scenarios pass against the contracted isolated database.
+The owner Git/deployment handoff, hosted contract migration, production secret
+configuration, activation and owner-operated live acceptance remain open.
+R6 is not complete; application changes remain uncommitted on the R6 branch.
 
 ## Decision and current position
 

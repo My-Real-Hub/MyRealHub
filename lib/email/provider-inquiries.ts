@@ -1,6 +1,6 @@
 import "server-only";
 
-import { sendEmail, type EmailDeliveryResult } from "@/lib/email/delivery";
+import { sendEmail, type EmailDeliveryResult, type SendEmailInput } from "@/lib/email/delivery";
 import { getEmailAppBaseUrl } from "./config";
 
 type ProviderInquiryEmailInput = {
@@ -52,7 +52,7 @@ export function getProviderConversationUrl(requestId: string) {
   return `${getEmailAppBaseUrl()}/provider/dashboard?${params.toString()}#inquiries`;
 }
 
-export async function sendProviderInquiryRelayEmail({
+export function buildProviderInquiryRelayEmail({
   conversationUrl,
   message,
   providerName,
@@ -61,7 +61,7 @@ export async function sendProviderInquiryRelayEmail({
   senderName,
   senderPhone,
   subject,
-}: ProviderInquiryEmailInput): Promise<EmailDeliveryResult> {
+}: ProviderInquiryEmailInput): SendEmailInput {
   const safeSubject = `[MyRealHub] ${subject}`;
   const senderSummary = getSenderSummary({
     senderEmail,
@@ -69,7 +69,7 @@ export async function sendProviderInquiryRelayEmail({
     senderPhone,
   });
 
-  return sendEmail({
+  return {
     html: `
       <div style="font-family: Arial, sans-serif; color: #1c1917; line-height: 1.6;">
         <p>Hello ${escapeHtml(providerName)},</p>
@@ -106,10 +106,10 @@ export async function sendProviderInquiryRelayEmail({
       "The sender cannot see your notification email address. Replying may share your reply-to address with the sender.",
     ].join("\n"),
     to: recipientEmail,
-  });
+  };
 }
 
-export async function sendProviderInquiryNotificationEmail({
+export function buildProviderInquiryNotificationEmail({
   conversationUrl,
   message,
   providerName,
@@ -118,14 +118,14 @@ export async function sendProviderInquiryNotificationEmail({
   senderName,
   senderPhone,
   subject,
-}: ProviderInquiryEmailInput): Promise<EmailDeliveryResult> {
+}: ProviderInquiryEmailInput): SendEmailInput {
   const senderSummary = getSenderSummary({
     senderEmail,
     senderName,
     senderPhone,
   });
 
-  return sendEmail({
+  return {
     html: `
       <div style="font-family: Arial, sans-serif; color: #1c1917; line-height: 1.6;">
         <p>Hello ${escapeHtml(providerName)},</p>
@@ -156,5 +156,14 @@ export async function sendProviderInquiryNotificationEmail({
       `Open the conversation securely in MyRealHub: ${conversationUrl}`,
     ].join("\n"),
     to: recipientEmail,
-  });
+  };
+}
+
+
+export async function sendProviderInquiryRelayEmail(input: ProviderInquiryEmailInput): Promise<EmailDeliveryResult> {
+  return sendEmail(buildProviderInquiryRelayEmail(input));
+}
+
+export async function sendProviderInquiryNotificationEmail(input: ProviderInquiryEmailInput): Promise<EmailDeliveryResult> {
+  return sendEmail(buildProviderInquiryNotificationEmail(input));
 }

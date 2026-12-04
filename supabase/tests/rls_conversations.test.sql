@@ -39,23 +39,23 @@ values
   -- Represents an existing conversation whose listing later became a draft.
   ('92000000-0000-4000-8200-000000000003', '92000000-0000-4000-8100-000000000013', '92000000-0000-4000-8000-000000000001', 'Customer A', 'conversations-customer-a@example.invalid', 'Keep this existing conversation private.');
 
--- Customer A can create and read a legitimate inquiry, including its message.
+-- Customer A uses the supported atomic API in both expansion/contract phases.
+update auth.users set email_confirmed_at=now() where id::text like '92000000-%';
+create function pg_temp.inquiry_a() returns uuid language sql stable as $$
+ select current_setting('r1.created_inquiry')::uuid;
+$$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 select lives_ok($sql$
-  insert into public.contact_requests (
-    id, provider_profile_id, sender_user_id, sender_name, sender_email, message
-  ) values (
-    '92000000-0000-4000-8200-000000000001',
-    '92000000-0000-4000-8100-000000000011',
-    '92000000-0000-4000-8000-000000000001',
-    'Customer A', 'conversations-customer-a@example.invalid', 'Initial inquiry A.'
-  )
-$sql$, 'customer can create an inquiry for an active accepting provider');
-select is((select count(*) from public.contact_requests where id = '92000000-0000-4000-8200-000000000001'), 1::bigint, 'sender can read the created inquiry');
-select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000001' and body = 'Initial inquiry A.'), 1::bigint, 'initial message trigger creates one readable message');
-select is((select count(*) from public.contact_request_latest_messages where contact_request_id = '92000000-0000-4000-8200-000000000001'), 1::bigint, 'sender can read the latest-message view');
+ select set_config('r1.created_inquiry',public.create_inquiry_submission(
+  '92000000-0000-4000-8300-000000000001','92000000-0000-4000-8100-000000000011',
+  'Customer A','conversations-customer-a@example.invalid','Initial inquiry','Initial inquiry A.'
+ )->>'contact_request_id',true)
+$sql$, 'customer can create an inquiry for an active accepting provider through the atomic API');
+select is((select count(*) from public.contact_requests where id = pg_temp.inquiry_a()), 1::bigint, 'sender can read the created inquiry');
+select is((select count(*) from public.contact_request_messages where contact_request_id = pg_temp.inquiry_a() and body = 'Initial inquiry A.'), 1::bigint, 'initial message trigger creates one readable message');
+select is((select count(*) from public.contact_request_latest_messages where contact_request_id = pg_temp.inquiry_a()), 1::bigint, 'sender can read the latest-message view');
 select is((select count(*) from public.contact_requests where id = '92000000-0000-4000-8200-000000000002'), 0::bigint, 'customer cannot read an unrelated inquiry');
 select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000002'), 0::bigint, 'customer cannot read unrelated private messages');
 select is((select count(*) from public.contact_request_latest_messages where contact_request_id = '92000000-0000-4000-8200-000000000002'), 0::bigint, 'latest-message view does not expose an unrelated conversation');
@@ -68,15 +68,15 @@ select throws_ok($sql$
   values ('92000000-0000-4000-8100-000000000011', '92000000-0000-4000-8000-000000000002', 'Forged sender', 'forged@example.invalid', 'Must fail.')
 $sql$, '42501', null, 'customer cannot create an inquiry as another account');
 select throws_ok($sql$
-  insert into public.contact_requests (provider_profile_id, sender_user_id, sender_name, sender_email, message)
-  values ('92000000-0000-4000-8100-000000000013', '92000000-0000-4000-8000-000000000001', 'Customer A', 'conversations-customer-a@example.invalid', 'Must fail.')
+  select public.create_inquiry_submission(gen_random_uuid(),'92000000-0000-4000-8100-000000000013',
+   'Customer A','conversations-customer-a@example.invalid','Rejected draft inquiry','Must fail.')
 $sql$, '42501', null, 'customer cannot create a new inquiry for a draft listing');
 select throws_ok($sql$
   insert into public.contact_request_messages (contact_request_id, sender_user_id, sender_name_snapshot, body)
-  values ('92000000-0000-4000-8200-000000000001', '92000000-0000-4000-8000-000000000001', 'Customer A', 'Bypassing the message RPC.')
+  values (pg_temp.inquiry_a(), '92000000-0000-4000-8000-000000000001', 'Customer A', 'Bypassing the message RPC.')
 $sql$, '42501', null, 'participant cannot insert messages directly');
 select throws_ok($sql$
-  update public.contact_requests set status = 'archived' where id = '92000000-0000-4000-8200-000000000001'
+  update public.contact_requests set status = 'archived' where id = pg_temp.inquiry_a()
 $sql$, '42501', null, 'sender cannot bypass conversation status rules with a table update');
 select throws_ok($sql$
   select * from public.send_contact_request_message('92000000-0000-4000-8200-000000000002', 'Intrusion.')
@@ -85,7 +85,7 @@ select throws_ok($sql$
   select * from public.mark_contact_request_conversation_read('92000000-0000-4000-8200-000000000002')
 $sql$, '42501', 'contact_request_not_found', 'customer cannot mark an unrelated conversation read');
 select throws_ok($sql$
-  select * from public.update_contact_request_conversation_status('92000000-0000-4000-8200-000000000001', 'archived', null)
+  select * from public.update_contact_request_conversation_status(pg_temp.inquiry_a(), 'archived', null)
 $sql$, '42501', 'contact_request_not_found', 'sender cannot perform provider-only status changes');
 select throws_ok($sql$
   select public.update_provider_communication_preferences('92000000-0000-4000-8100-000000000011', true, 'in_app', false, 'intruder@example.invalid')
@@ -102,13 +102,13 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 select is((select count(*) from public.contact_requests where id = '92000000-0000-4000-8200-000000000002'), 1::bigint, 'second customer can read their own inquiry');
-select is((select count(*) from public.contact_requests where id = '92000000-0000-4000-8200-000000000001'), 0::bigint, 'second customer cannot read the first customer inquiry');
-select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000001'), 0::bigint, 'second customer cannot read the first customer messages');
+select is((select count(*) from public.contact_requests where id = pg_temp.inquiry_a()), 0::bigint, 'second customer cannot read the first customer inquiry');
+select is((select count(*) from public.contact_request_messages where contact_request_id = pg_temp.inquiry_a()), 0::bigint, 'second customer cannot read the first customer messages');
 select throws_ok($sql$
-  update public.contact_requests set status = 'archived' where id = '92000000-0000-4000-8200-000000000001'
+  update public.contact_requests set status = 'archived' where id = pg_temp.inquiry_a()
 $sql$, '42501', null, 'unrelated customer cannot update another inquiry directly');
 select throws_ok($sql$
-  select * from public.send_contact_request_message('92000000-0000-4000-8200-000000000001', 'Intrusion from customer B.')
+  select * from public.send_contact_request_message(pg_temp.inquiry_a(), 'Intrusion from customer B.')
 $sql$, '42501', 'contact_request_not_found', 'second customer cannot reply to the first customer conversation');
 reset role;
 
@@ -116,8 +116,8 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000011', true);
 select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000011","role":"authenticated"}', true);
-select is((select count(*) from public.contact_requests where id = '92000000-0000-4000-8200-000000000001'), 1::bigint, 'destination provider can read the inquiry');
-select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000001'), 1::bigint, 'destination provider can read its initial message');
+select is((select count(*) from public.contact_requests where id = pg_temp.inquiry_a()), 1::bigint, 'destination provider can read the inquiry');
+select is((select count(*) from public.contact_request_messages where contact_request_id = pg_temp.inquiry_a()), 1::bigint, 'destination provider can read its initial message');
 select is((select count(*) from public.contact_requests where id = '92000000-0000-4000-8200-000000000002'), 0::bigint, 'provider cannot read another provider inquiry');
 select is((select count(*) from public.provider_notification_preferences where provider_profile_id = '92000000-0000-4000-8100-000000000011' and notification_email = 'private-provider-a@example.invalid'), 1::bigint, 'provider can read its private notification address');
 select is((select count(*) from public.provider_notification_preferences where provider_profile_id = '92000000-0000-4000-8100-000000000012'), 0::bigint, 'provider cannot read another provider notification address');
@@ -141,28 +141,28 @@ select throws_ok($sql$
   select * from public.update_contact_request_conversation_status('92000000-0000-4000-8200-000000000002', 'archived', null)
 $sql$, '42501', 'contact_request_not_found', 'provider cannot archive another provider conversation');
 select lives_ok($sql$
-  select * from public.mark_contact_request_conversation_read('92000000-0000-4000-8200-000000000001')
+  select * from public.mark_contact_request_conversation_read(pg_temp.inquiry_a())
 $sql$, 'destination provider can mark the inquiry read');
-select ok((select status = 'read' and read_at is not null and provider_last_read_at is not null from public.contact_requests where id = '92000000-0000-4000-8200-000000000001'), 'read RPC persists provider receipt and read status');
+select ok((select status = 'read' and read_at is not null and provider_last_read_at is not null from public.contact_requests where id = pg_temp.inquiry_a()), 'read RPC persists provider receipt and read status');
 select lives_ok($sql$
-  select * from public.send_contact_request_message('92000000-0000-4000-8200-000000000001', 'Provider A reply.')
+  select * from public.send_contact_request_message(pg_temp.inquiry_a(), 'Provider A reply.')
 $sql$, 'destination provider can reply through the message RPC');
-select ok((select status = 'responded' and provider_response = 'Provider A reply.' and responded_at is not null from public.contact_requests where id = '92000000-0000-4000-8200-000000000001'), 'provider reply persists response and responded status');
-select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000001' and sender_user_id = '92000000-0000-4000-8000-000000000011' and body = 'Provider A reply.' and sender_email_snapshot is null), 1::bigint, 'provider reply stores the authenticated author without leaking a private email');
+select ok((select status = 'responded' and provider_response = 'Provider A reply.' and responded_at is not null from public.contact_requests where id = pg_temp.inquiry_a()), 'provider reply persists response and responded status');
+select is((select count(*) from public.contact_request_messages where contact_request_id = pg_temp.inquiry_a() and sender_user_id = '92000000-0000-4000-8000-000000000011' and body = 'Provider A reply.' and sender_email_snapshot is null), 1::bigint, 'provider reply stores the authenticated author without leaking a private email');
 reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 select lives_ok($sql$
-  select * from public.mark_contact_request_conversation_read('92000000-0000-4000-8200-000000000001')
+  select * from public.mark_contact_request_conversation_read(pg_temp.inquiry_a())
 $sql$, 'customer can mark its own conversation read');
-select ok((select sender_last_read_at is not null and status = 'responded' from public.contact_requests where id = '92000000-0000-4000-8200-000000000001'), 'sender read receipt preserves provider response status');
+select ok((select sender_last_read_at is not null and status = 'responded' from public.contact_requests where id = pg_temp.inquiry_a()), 'sender read receipt preserves provider response status');
 select lives_ok($sql$
-  select * from public.send_contact_request_message('92000000-0000-4000-8200-000000000001', 'Customer A follow-up.')
+  select * from public.send_contact_request_message(pg_temp.inquiry_a(), 'Customer A follow-up.')
 $sql$, 'customer can reply to its own conversation');
-select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000001'), 3::bigint, 'allowed inquiry and replies persist exactly three messages');
-select is((select status::text from public.contact_requests where id = '92000000-0000-4000-8200-000000000001'), 'new', 'customer follow-up returns the inquiry to provider attention');
+select is((select count(*) from public.contact_request_messages where contact_request_id = pg_temp.inquiry_a()), 3::bigint, 'allowed inquiry and replies persist exactly three messages');
+select is((select status::text from public.contact_requests where id = pg_temp.inquiry_a()), 'new', 'customer follow-up returns the inquiry to provider attention');
 reset role;
 
 -- Provider B can read its own conversation but cannot touch Provider A's.
@@ -170,13 +170,13 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000012', true);
 select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000012","role":"authenticated"}', true);
 select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000002'), 1::bigint, 'second provider can read its own conversation messages');
-select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000001'), 0::bigint, 'second provider cannot read the first provider messages');
-select is((select count(*) from public.contact_request_latest_messages where contact_request_id = '92000000-0000-4000-8200-000000000001'), 0::bigint, 'latest-message view preserves provider isolation');
+select is((select count(*) from public.contact_request_messages where contact_request_id = pg_temp.inquiry_a()), 0::bigint, 'second provider cannot read the first provider messages');
+select is((select count(*) from public.contact_request_latest_messages where contact_request_id = pg_temp.inquiry_a()), 0::bigint, 'latest-message view preserves provider isolation');
 select throws_ok($sql$
-  update public.contact_requests set status = 'archived' where id = '92000000-0000-4000-8200-000000000001'
+  update public.contact_requests set status = 'archived' where id = pg_temp.inquiry_a()
 $sql$, '42501', null, 'unrelated provider cannot update an inquiry directly');
 select throws_ok($sql$
-  select * from public.mark_contact_request_conversation_read('92000000-0000-4000-8200-000000000001')
+  select * from public.mark_contact_request_conversation_read(pg_temp.inquiry_a())
 $sql$, '42501', 'contact_request_not_found', 'unrelated provider cannot forge a read receipt');
 reset role;
 
@@ -198,41 +198,41 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000011', true);
 select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000011","role":"authenticated"}', true);
 select lives_ok($sql$
-  select * from public.update_contact_request_conversation_status('92000000-0000-4000-8200-000000000001', 'rejected', 'Provider decline note.')
+  select * from public.update_contact_request_conversation_status(pg_temp.inquiry_a(), 'rejected', 'Provider decline note.')
 $sql$, 'destination provider can reject with a conversation note');
-select ok((select status = 'rejected' and rejected_at is not null and provider_response = 'Provider decline note.' from public.contact_requests where id = '92000000-0000-4000-8200-000000000001'), 'rejection persists the intended status and note');
-select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000001' and body = 'Provider decline note.'), 1::bigint, 'rejection creates exactly one authenticated provider note');
+select ok((select status = 'rejected' and rejected_at is not null and provider_response = 'Provider decline note.' from public.contact_requests where id = pg_temp.inquiry_a()), 'rejection persists the intended status and note');
+select is((select count(*) from public.contact_request_messages where contact_request_id = pg_temp.inquiry_a() and body = 'Provider decline note.'), 1::bigint, 'rejection creates exactly one authenticated provider note');
 select lives_ok($sql$
-  select * from public.update_contact_request_conversation_status('92000000-0000-4000-8200-000000000001', 'archived', null)
+  select * from public.update_contact_request_conversation_status(pg_temp.inquiry_a(), 'archived', null)
 $sql$, 'destination provider can archive through the status RPC');
-select ok((select status = 'archived' and archived_at is not null from public.contact_requests where id = '92000000-0000-4000-8200-000000000001'), 'archive RPC persists archived status and timestamp');
+select ok((select status = 'archived' and archived_at is not null from public.contact_requests where id = pg_temp.inquiry_a()), 'archive RPC persists archived status and timestamp');
 select throws_ok($sql$
-  select * from public.update_contact_request_conversation_status('92000000-0000-4000-8200-000000000001', 'rejected', 'Forbidden archived rejection.')
+  select * from public.update_contact_request_conversation_status(pg_temp.inquiry_a(), 'rejected', 'Forbidden archived rejection.')
 $sql$, '42501', 'contact_request_archived', 'provider cannot reopen an archived conversation through the status RPC');
 select throws_ok($sql$
-  update public.contact_requests set status = 'new', archived_at = null where id = '92000000-0000-4000-8200-000000000001'
+  update public.contact_requests set status = 'new', archived_at = null where id = pg_temp.inquiry_a()
 $sql$, '42501', null, 'provider cannot bypass archive protection with a direct table update');
 select throws_ok($sql$
-  select * from public.send_contact_request_message('92000000-0000-4000-8200-000000000001', 'Forbidden archived provider reply.')
+  select * from public.send_contact_request_message(pg_temp.inquiry_a(), 'Forbidden archived provider reply.')
 $sql$, '42501', 'contact_request_archived', 'provider cannot send into an archived conversation');
-select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000001'), 4::bigint, 'failed archived provider write creates no message');
+select is((select count(*) from public.contact_request_messages where contact_request_id = pg_temp.inquiry_a()), 4::bigint, 'failed archived provider write creates no message');
 reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 select throws_ok($sql$
-  select * from public.send_contact_request_message('92000000-0000-4000-8200-000000000001', 'Forbidden archived customer reply.')
+  select * from public.send_contact_request_message(pg_temp.inquiry_a(), 'Forbidden archived customer reply.')
 $sql$, '42501', 'contact_request_archived', 'customer cannot send into an archived conversation');
-select is((select count(*) from public.contact_request_messages where contact_request_id = '92000000-0000-4000-8200-000000000001'), 4::bigint, 'failed archived customer write creates no message');
+select is((select count(*) from public.contact_request_messages where contact_request_id = pg_temp.inquiry_a()), 4::bigint, 'failed archived customer write creates no message');
 reset role;
 
 -- No-profile accounts cannot use private data or protected write operations.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000099', true);
 select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000099","role":"authenticated"}', true);
-select is((select count(*) from public.contact_requests where id in ('92000000-0000-4000-8200-000000000001', '92000000-0000-4000-8200-000000000002', '92000000-0000-4000-8200-000000000003')), 0::bigint, 'missing-profile account cannot read fixture inquiries');
-select is((select count(*) from public.contact_request_messages where contact_request_id in ('92000000-0000-4000-8200-000000000001', '92000000-0000-4000-8200-000000000002', '92000000-0000-4000-8200-000000000003')), 0::bigint, 'missing-profile account cannot read fixture messages');
+select is((select count(*) from public.contact_requests where id in (pg_temp.inquiry_a(), '92000000-0000-4000-8200-000000000002', '92000000-0000-4000-8200-000000000003')), 0::bigint, 'missing-profile account cannot read fixture inquiries');
+select is((select count(*) from public.contact_request_messages where contact_request_id in (pg_temp.inquiry_a(), '92000000-0000-4000-8200-000000000002', '92000000-0000-4000-8200-000000000003')), 0::bigint, 'missing-profile account cannot read fixture messages');
 select is((select count(*) from public.provider_notification_preferences where provider_profile_id in ('92000000-0000-4000-8100-000000000011', '92000000-0000-4000-8100-000000000012', '92000000-0000-4000-8100-000000000013')), 0::bigint, 'missing-profile account cannot read provider private addresses');
 select throws_ok($sql$
   insert into public.contact_requests (provider_profile_id, sender_user_id, sender_name, sender_email, message)
@@ -256,7 +256,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000091', true);
 select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000091","role":"authenticated"}', true);
-select is((select count(*) from public.contact_requests where id in ('92000000-0000-4000-8200-000000000001', '92000000-0000-4000-8200-000000000002', '92000000-0000-4000-8200-000000000003')), 3::bigint, 'administrator retains authorized inquiry metadata visibility');
+select is((select count(*) from public.contact_requests where id in (pg_temp.inquiry_a(), '92000000-0000-4000-8200-000000000002', '92000000-0000-4000-8200-000000000003')), 3::bigint, 'administrator retains authorized inquiry metadata visibility');
 select is((select count(*) from public.provider_profiles where id = '92000000-0000-4000-8100-000000000013'), 1::bigint, 'administrator can inspect draft listings');
 select is((select count(*) from public.provider_notification_preferences where provider_profile_id in ('92000000-0000-4000-8100-000000000011', '92000000-0000-4000-8100-000000000012', '92000000-0000-4000-8100-000000000013')), 3::bigint, 'administrator retains authorized notification preference visibility');
 select lives_ok($sql$
@@ -301,7 +301,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000011', true);
 select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000011","role":"authenticated"}', true);
 select throws_ok($sql$
-  select * from public.update_contact_request_conversation_status('92000000-0000-4000-8200-000000000001', 'archived', null)
+  select * from public.update_contact_request_conversation_status(pg_temp.inquiry_a(), 'archived', null)
 $sql$, '42501', 'insufficient_role', 'customer role cannot retain provider-only status changes through a legacy owned listing');
 reset role;
 

@@ -242,6 +242,7 @@ const dashboardNavItems = [
   { href: "#categories", label: "Categories" },
   { href: "#languages", label: "Languages" },
   { href: "#specialties", label: "Specialties" },
+  { href: "/admin/dashboard/email", label: "Email delivery" },
 ];
 
 const statusLabels: Record<ProviderProfileStatus, string> = {

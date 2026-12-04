@@ -2,224 +2,139 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentProfile } from "@/lib/auth/session";
-import { hasProfileCapability } from "@/lib/auth/roles";
-import { normalizeEmail } from "@/lib/auth/validation";
+import { getDashboardPathForRole, hasProfileCapability } from "@/lib/auth/roles";
 import { getSafeRedirectPath } from "@/lib/auth/redirects";
+import { validateContactRequest, type ContactProviderFieldErrors } from "@/lib/contact-requests";
 import {
-  isContactDeliveryMethod,
-  validateContactRequest,
-  type ContactProviderFieldErrors,
-} from "@/lib/contact-requests";
-import { deliverProviderInquiryEmail } from "@/lib/email/inquiry-delivery";
-import { isProviderProfileId } from "@/lib/providers/slug";
+  createInquirySubmission,
+  isInquiryUuid,
+  normalizeInquirySubmission,
+  recoverInquirySubmission,
+  type InquirySubmissionReceipt,
+} from "@/lib/inquiries/submission";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
 
 export type { ContactProviderFieldErrors } from "@/lib/contact-requests";
 
 export type ContactProviderFormState = {
-  status: "idle" | "success" | "error";
+  status: "idle" | "success" | "error" | "unknown" | "conflict";
   message: string;
   fieldErrors: ContactProviderFieldErrors;
+  submissionId?: string;
+  receipt?: InquirySubmissionReceipt;
+  conversationPath?: string;
 };
 
-function getFormString(formData: FormData, key: string) {
-  const value = formData.get(key);
+export type ContactProviderRecoveryResult =
+  | { status: "found"; state: ContactProviderFormState & { receipt: InquirySubmissionReceipt; conversationPath: string } }
+  | { status: "not_found" }
+  | { status: "error"; message: string };
 
-  return typeof value === "string" ? value.trim() : "";
+function formString(form: FormData, name: string) {
+  const value = form.get(name);
+  return typeof value === "string" ? value : "";
 }
 
-function getSafeReturnPath(value: string) {
-  return getSafeRedirectPath(value) ?? "/search";
+function savedState(
+  receipt: InquirySubmissionReceipt,
+  dashboardPath: string,
+): ContactProviderFormState & { receipt: InquirySubmissionReceipt; conversationPath: string } {
+  const emailMessage = receipt.emailDeliveryStatus === "pending"
+    ? " Its email notification is queued."
+    : receipt.emailDeliveryStatus === "failed"
+      ? " Its email notification needs attention; you do not need to submit the inquiry again."
+      : "";
+  return {
+    status: "success",
+    message: "Your inquiry is saved." + emailMessage,
+    fieldErrors: {},
+    submissionId: receipt.submissionId,
+    receipt,
+    conversationPath: dashboardPath + "?inquiry=" + receipt.contactRequestId + "#inquiries",
+  };
 }
 
-function getRevalidationPath(returnPath: string) {
+function refreshInquiryViews(returnPath: string) {
+  const safePath = getSafeRedirectPath(returnPath) ?? "/search";
   try {
-    return new URL(returnPath, "https://myrealhub.local").pathname;
+    revalidatePath(new URL(safePath, "https://myrealhub.local").pathname);
+    revalidatePath("/dashboard");
+    revalidatePath("/provider/dashboard");
   } catch {
-    return "/search";
+    // Saving is already committed. Cache refresh cannot change that outcome.
+    console.error("MyRealHub inquiry view refresh failed");
   }
-}
-
-function hasFieldErrors(errors: ContactProviderFieldErrors) {
-  return Object.values(errors).some(Boolean);
-}
-
-type ActiveProvider = {
-  id: string;
-  user_id: string;
-  business_name: string | null;
-  display_name: string | null;
-  email: string | null;
-  accept_new_inquiries: boolean | null;
-};
-
-async function getActiveProvider(providerId: string) {
-  const supabase = await getServerSupabaseClient();
-  const { data } = await supabase
-    .from("provider_profiles")
-    .select(
-      [
-        "id",
-        "user_id",
-        "business_name",
-        "display_name",
-        "email",
-        "accept_new_inquiries",
-      ].join(","),
-    )
-    .eq("id", providerId)
-    .eq("status", "active")
-    .maybeSingle();
-
-  return (data ?? null) as ActiveProvider | null;
-}
-
-function getProviderName(provider: ActiveProvider) {
-  return (
-    provider.business_name ??
-    provider.display_name ??
-    provider.email ??
-    "this provider"
-  );
 }
 
 export async function submitContactRequest(
   _previousState: ContactProviderFormState,
   formData: FormData,
 ): Promise<ContactProviderFormState> {
-  const providerId = getFormString(formData, "providerId");
-  const returnPath = getSafeReturnPath(getFormString(formData, "returnPath"));
-  const values = {
-    name: getFormString(formData, "name"),
-    email: normalizeEmail(getFormString(formData, "email")),
-    phone: getFormString(formData, "phone"),
-    subject: getFormString(formData, "subject"),
-    message: getFormString(formData, "message"),
-  };
+  const providerId = formString(formData, "providerId");
+  const expectedUserId = formString(formData, "accountId");
+  const submissionId = formString(formData, "submissionId");
+  const failure = (status: "error" | "unknown" | "conflict", message: string): ContactProviderFormState => ({
+    status, message, fieldErrors: {}, ...(isInquiryUuid(submissionId) ? { submissionId: submissionId.toLowerCase() } : {}),
+  });
+  if (!isInquiryUuid(providerId) || !isInquiryUuid(expectedUserId) || !isInquiryUuid(submissionId)) {
+    return failure("error", "This inquiry could not be safely restored. Reload this page before sending.");
+  }
+  const values = normalizeInquirySubmission({
+    name: formString(formData, "name"), email: formString(formData, "email"),
+    phone: formString(formData, "phone"), subject: formString(formData, "subject"),
+    message: formString(formData, "message"),
+  });
   const fieldErrors = validateContactRequest(values);
-
-  if (hasFieldErrors(fieldErrors)) {
-    return {
-      status: "error",
-      message: "Please fix the highlighted fields.",
-      fieldErrors,
-    };
+  if (Object.values(fieldErrors).some(Boolean)) {
+    return { status: "error", message: "Please fix the highlighted fields.", fieldErrors, submissionId: submissionId.toLowerCase() };
   }
 
-  if (!isProviderProfileId(providerId)) {
-    return {
-      status: "error",
-      message: "This provider profile could not be found.",
-      fieldErrors: {},
-    };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || !hasProfileCapability(profile.role, "consume_services")) {
+      return failure("error", "Log in with a customer or provider account to send an inquiry.");
+    }
+    // A stale tab must not submit under a different signed-in account. This is
+    // an equality check only; the RPC still derives the actual sender from Auth.
+    if (profile.id !== expectedUserId.toLowerCase()) {
+      return failure("error", "Your account changed. Reload this page before sending an inquiry.");
+    }
+    const client = await getServerSupabaseClient();
+    const result = await createInquirySubmission(client, { ...values, providerId, submissionId });
+    if (result.status === "saved") {
+      refreshInquiryViews(formString(formData, "returnPath"));
+      return savedState(result.receipt, getDashboardPathForRole(profile.role));
+    }
+    if (result.status === "conflict") {
+      return failure("conflict", "This inquiry was already submitted with different details. Check the saved inquiry before starting another.");
+    }
+    if (result.status === "invalid") return failure("error", "Review the inquiry details before trying again.");
+    if (result.status === "denied") {
+      return failure("error", "This inquiry cannot be sent with the current account or provider. Refresh the page and check that the provider is accepting inquiries.");
+    }
+  } catch {
+    // An interrupted response can follow a successful commit. Recovery uses the
+    // same ID; neither an SMTP send nor a new intent is started here.
   }
+  return failure("unknown", "We could not confirm whether your inquiry was saved. Check its status before trying again.");
+}
 
-  const [activeProvider, currentProfile] = await Promise.all([
-    getActiveProvider(providerId),
-    getCurrentProfile(),
-  ]);
-
-  if (!currentProfile) {
-    return {
-      status: "error",
-      message: "Log in or create an account to contact this provider.",
-      fieldErrors: {},
-    };
+export async function recoverContactRequest(input: {
+  userId: string; providerId: string; submissionId: string;
+}): Promise<ContactProviderRecoveryResult> {
+  const unavailable = { status: "error" as const, message: "We could not check your inquiry. Keep this page open and check its status again." };
+  if (!input || typeof input !== "object" || !isInquiryUuid(input.userId) ||
+    !isInquiryUuid(input.providerId) || !isInquiryUuid(input.submissionId)) return unavailable;
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || !hasProfileCapability(profile.role, "consume_services") || profile.id !== input.userId.toLowerCase()) {
+      return { status: "error", message: "Your session changed. Log in with the original account and reload this page." };
+    }
+    const result = await recoverInquirySubmission(await getServerSupabaseClient(), input);
+    if (result.status === "saved") return { status: "found", state: savedState(result.receipt, getDashboardPathForRole(profile.role)) };
+    if (result.status === "not_found") return { status: "not_found" };
+    return unavailable;
+  } catch {
+    return unavailable;
   }
-
-  if (!activeProvider) {
-    return {
-      status: "error",
-      message: "This provider is not accepting public contact requests.",
-      fieldErrors: {},
-    };
-  }
-
-  if (!activeProvider.accept_new_inquiries) {
-    return {
-      status: "error",
-      message: "This provider is not accepting new inquiries right now.",
-      fieldErrors: {},
-    };
-  }
-
-  if (currentProfile?.id === activeProvider.user_id) {
-    return {
-      status: "error",
-      message: "You cannot contact your own provider profile.",
-      fieldErrors: {},
-    };
-  }
-
-  if (
-    currentProfile &&
-    !hasProfileCapability(currentProfile.role, "consume_services")
-  ) {
-    return {
-      status: "error",
-      message: "This account cannot send provider contact requests.",
-      fieldErrors: {},
-    };
-  }
-
-  const supabase = await getServerSupabaseClient();
-  const { data: contactRequest, error } = await supabase
-    .from("contact_requests")
-    .insert({
-      provider_profile_id: providerId,
-      sender_email: values.email,
-      sender_name: values.name,
-      sender_phone: values.phone || null,
-      sender_user_id: currentProfile.id,
-      subject: values.subject,
-      message: values.message,
-    })
-    .select("id,delivery_method,email_delivery_status")
-    .single();
-
-  if (error) {
-    return {
-      status: "error",
-      message: "We could not send your message. Please try again.",
-      fieldErrors: {},
-    };
-  }
-
-  if (!contactRequest || !isProviderProfileId(contactRequest.id)
-    || !isContactDeliveryMethod(contactRequest.delivery_method)
-    || !["pending", "not_requested"].includes(contactRequest.email_delivery_status)
-    || (contactRequest.delivery_method === "email" && contactRequest.email_delivery_status !== "pending")) {
-    return { status: "error", message: "Your inquiry was saved, but its delivery status could not be confirmed. Check your dashboard before sending again.", fieldErrors: {} };
-  }
-  const deliveryMethod = contactRequest.delivery_method;
-  const emailResult = contactRequest.email_delivery_status === "pending"
-    ? await deliverProviderInquiryEmail({
-      requestId: contactRequest.id, providerId, deliveryMethod,
-      providerName: getProviderName(activeProvider), senderEmail: values.email,
-      senderName: values.name, senderPhone: values.phone || null,
-      subject: values.subject, message: values.message,
-    }) : null;
-
-  revalidatePath(getRevalidationPath(returnPath));
-  revalidatePath("/dashboard");
-  revalidatePath("/provider/dashboard");
-
-  if (emailResult === "failed" || emailResult === "unconfirmed") {
-    return {
-      status: deliveryMethod === "email" ? "error" : "success",
-      message: emailResult === "unconfirmed"
-        ? "Your inquiry was saved, but its email notification could not be confirmed. Check your dashboard before sending again."
-        : "Your inquiry was saved, but the email notification could not be sent. You can view the inquiry in your dashboard.",
-      fieldErrors: {},
-    };
-  }
-
-  return {
-    status: "success",
-    message:
-      deliveryMethod === "email"
-        ? "Thanks. Your message was securely relayed to this provider."
-        : "Thanks. Your message has been sent to this provider.",
-    fieldErrors: {},
-  };
 }
