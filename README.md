@@ -44,6 +44,18 @@ deployed application and contact URL. `GEOCODER_BASE_URL`,
 `NEXT_PUBLIC_MAP_TILE_URL`, and `NEXT_PUBLIC_MAP_ATTRIBUTION` can point to
 self-hosted or contracted services.
 
+## Email Delivery
+
+Email delivery has two separate configurations: Supabase Auth SMTP and the
+application's server-only `SMTP_*` environment variables. Production links need
+`APP_BASE_URL=https://myrealhub.ca`; keep SMTP passwords and the Supabase service
+key in server secret settings. See [R5 email setup](docs/r5-checkpoint-4-setup.md)
+for the current setup status and required sender-domain verification.
+
+Run `npm run check:email` in the server environment to check configuration without
+sending mail. Add `-- --verify-smtp` to check SMTP connectivity and authentication;
+this still does not prove sender acceptance or inbox receipt.
+
 ## Start The App
 
 ```bash

@@ -2,6 +2,9 @@ import "server-only";
 
 import nodemailer from "nodemailer";
 import type { SendMailOptions } from "nodemailer";
+import { domainToASCII } from "node:url";
+import { normalizeEmail, validateEmail } from "@/lib/auth/validation";
+import { getSmtpConfig } from "./config";
 
 type SendEmailInput = {
   html: string;
@@ -20,51 +23,7 @@ export type EmailDeliveryResult =
       error: string;
     };
 
-type SmtpConfig = {
-  auth?: {
-    pass: string;
-    user: string;
-  };
-  from: string;
-  host: string;
-  port: number;
-  secure: boolean;
-};
-
 let transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
-
-function isPlaceholderValue(value: string) {
-  return /your-|example|placeholder/i.test(value);
-}
-
-function getSmtpConfig(): SmtpConfig | null {
-  const host = process.env.SMTP_HOST?.trim() ?? "";
-  const portValue = process.env.SMTP_PORT?.trim() ?? "";
-  const user = process.env.SMTP_USER?.trim() ?? "";
-  const pass = process.env.SMTP_PASSWORD?.trim() ?? "";
-  const from = process.env.SMTP_FROM?.trim() ?? "";
-  const secureValue = process.env.SMTP_SECURE?.trim().toLowerCase() ?? "";
-  const port = Number.parseInt(portValue || "587", 10);
-
-  if (!host || !from || isPlaceholderValue(host) || isPlaceholderValue(from)) {
-    return null;
-  }
-
-  if (!Number.isFinite(port) || port <= 0) {
-    return null;
-  }
-
-  return {
-    ...(user && pass ? { auth: { user, pass } } : {}),
-    from,
-    host,
-    port,
-    secure:
-      secureValue === "true" ||
-      secureValue === "1" ||
-      port === 465,
-  };
-}
 
 export function getEmailDeliveryConfigurationError() {
   return getSmtpConfig()
@@ -79,6 +38,9 @@ export async function sendEmail({
   text,
   to,
 }: SendEmailInput): Promise<EmailDeliveryResult> {
+  if (validateEmail(to) || (replyTo && validateEmail(replyTo))) {
+    return { ok: false, error: "Email delivery failed." };
+  }
   const smtpConfig = getSmtpConfig();
 
   if (!smtpConfig) {
@@ -93,6 +55,16 @@ export async function sendEmail({
     host: smtpConfig.host,
     port: smtpConfig.port,
     secure: smtpConfig.secure,
+    requireTLS: smtpConfig.requireTLS,
+    tls: { minVersion: "TLSv1.2" },
+    // Bound SMTP waits and keep transport diagnostics private. SMTP acceptance
+    // still needs a separate real-inbox check.
+    dnsTimeout: 10000,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+    disableFileAccess: true,
+    disableUrlAccess: true,
   });
 
   const mailOptions: SendMailOptions = {
@@ -105,11 +77,25 @@ export async function sendEmail({
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    const result = await transporter.sendMail(mailOptions);
+    const accepted: unknown = result.accepted;
+    const rejected: unknown = result.rejected;
+    const recipient = Array.isArray(accepted) && accepted.length === 1 ? accepted[0] : null;
+    const address = typeof recipient === "string" ? recipient : recipient?.address;
+    const canonical = (value: string) => {
+      const normalized = normalizeEmail(value);
+      const separator = normalized.lastIndexOf("@");
+      return normalized.slice(0, separator) + "@" + domainToASCII(normalized.slice(separator + 1));
+    };
+    if (typeof address !== "string" || canonical(address) !== canonical(to)
+      || !Array.isArray(rejected) || rejected.length !== 0) {
+      throw new Error("Recipient acceptance was not confirmed");
+    }
 
     return { ok: true };
-  } catch (error) {
-    console.error("MyRealHub email delivery failed", error);
+  } catch {
+    // SMTP diagnostics can contain recipient addresses and credentials.
+    console.error("MyRealHub email delivery failed");
 
     return {
       ok: false,

@@ -716,7 +716,7 @@ export function ForgotPasswordForm() {
       setStatus({
         type: "success",
         message:
-          "If an account exists for that email, password reset instructions will arrive shortly.",
+          "If an account exists for that email, password reset instructions will arrive shortly. Check your junk or spam folder if you do not see the email.",
       });
     } catch (error) {
       setStatus({

@@ -1,7 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { saveProviderCommunicationPreferences } from "@/app/settings/actions";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  saveProviderCommunicationPreferences,
+  type ProviderCommunicationPreferencesFormState,
+} from "@/app/settings/actions";
 import type { ContactDeliveryMethod } from "@/lib/contact-requests";
 
 type ProviderCommunicationPreferencesFormProps = {
@@ -12,8 +16,8 @@ type ProviderCommunicationPreferencesFormProps = {
   providerProfileId: string | null;
 };
 
-const initialState = {
-  status: "idle" as const,
+const initialState: ProviderCommunicationPreferencesFormState = {
+  status: "idle",
   message: "",
   fieldErrors: {},
 };
@@ -112,8 +116,23 @@ export function ProviderCommunicationPreferencesForm({
   notificationEmail,
   providerProfileId,
 }: ProviderCommunicationPreferencesFormProps) {
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const form = formRef.current;
+    // React resets native defaults during its commit, while synthetic event
+    // handlers are disabled. Cancel the DOM reset so saved switches and failed
+    // edits stay visible instead of reverting to the original defaults.
+    const preserveValues = (event: Event) => event.preventDefault();
+    form?.addEventListener("reset", preserveValues);
+    return () => form?.removeEventListener("reset", preserveValues);
+  }, []);
   const [state, formAction, pending] = useActionState(
-    saveProviderCommunicationPreferences,
+    async (previousState: ProviderCommunicationPreferencesFormState, formData: FormData) => {
+      const result = await saveProviderCommunicationPreferences(previousState, formData);
+      if (result.status === "success") router.refresh();
+      return result;
+    },
     initialState,
   );
   const [acceptsInquiries, setAcceptsInquiries] = useState(acceptNewInquiries);
@@ -129,6 +148,7 @@ export function ProviderCommunicationPreferencesForm({
   return (
     <form
       id="provider-communication"
+      ref={formRef}
       action={formAction}
       className="settings-section settings-card"
     >

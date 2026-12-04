@@ -194,7 +194,7 @@ select is((select status::text from public.provider_profiles where id=current_se
 select ok((select approved_at is not null from public.provider_profiles where id=current_setting('r4.listing_id')::uuid), 'private contact draft preserves public approval timestamp');
 select is((select display_name from public.provider_profiles where id=current_setting('r4.listing_id')::uuid), 'Public A', 'contact synchronization preserves separate public name');
 select is((select bio from public.provider_profiles where id=current_setting('r4.listing_id')::uuid), 'Public biography', 'contact synchronization preserves separate public biography');
-update public.profiles set email='unconfirmed-change@example.invalid' where id = '98000000-0000-4000-8000-000000000001';
+select throws_ok($q$update public.profiles set email='unconfirmed-change@example.invalid' where id='98000000-0000-4000-8000-000000000001'$q$, '42501', 'verified_auth_email_required', 'account identity rejects an unverified email assignment');
 select is((select email from public.provider_profiles where id=current_setting('r4.listing_id')::uuid), 'public-a@example.invalid', 'unconfirmed account email cannot flow into listing contact');
 
 set local role authenticated;

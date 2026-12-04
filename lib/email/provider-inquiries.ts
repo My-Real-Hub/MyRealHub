@@ -1,6 +1,7 @@
 import "server-only";
 
 import { sendEmail, type EmailDeliveryResult } from "@/lib/email/delivery";
+import { getEmailAppBaseUrl } from "./config";
 
 type ProviderInquiryEmailInput = {
   conversationUrl: string;
@@ -12,15 +13,6 @@ type ProviderInquiryEmailInput = {
   senderPhone: string | null;
   subject: string;
 };
-
-function getAppBaseUrl() {
-  const baseUrl =
-    process.env.APP_BASE_URL?.trim() ||
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-    "http://localhost:3000";
-
-  return baseUrl.replace(/\/+$/, "");
-}
 
 function escapeHtml(value: string) {
   return value
@@ -57,7 +49,7 @@ export function getProviderConversationUrl(requestId: string) {
     inquiry: requestId,
   });
 
-  return `${getAppBaseUrl()}/provider/dashboard?${params.toString()}#inquiries`;
+  return `${getEmailAppBaseUrl()}/provider/dashboard?${params.toString()}#inquiries`;
 }
 
 export async function sendProviderInquiryRelayEmail({

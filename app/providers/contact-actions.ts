@@ -6,19 +6,12 @@ import { hasProfileCapability } from "@/lib/auth/roles";
 import { normalizeEmail } from "@/lib/auth/validation";
 import { getSafeRedirectPath } from "@/lib/auth/redirects";
 import {
-  getContactDeliveryMethod,
+  isContactDeliveryMethod,
   validateContactRequest,
   type ContactProviderFieldErrors,
-  type ContactDeliveryMethod,
-  type ContactEmailDeliveryStatus,
 } from "@/lib/contact-requests";
-import {
-  getProviderConversationUrl,
-  sendProviderInquiryNotificationEmail,
-  sendProviderInquiryRelayEmail,
-} from "@/lib/email/provider-inquiries";
+import { deliverProviderInquiryEmail } from "@/lib/email/inquiry-delivery";
 import { isProviderProfileId } from "@/lib/providers/slug";
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
 
 export type { ContactProviderFieldErrors } from "@/lib/contact-requests";
@@ -58,12 +51,6 @@ type ActiveProvider = {
   display_name: string | null;
   email: string | null;
   accept_new_inquiries: boolean | null;
-  contact_delivery_method: string | null;
-  new_message_email_enabled: boolean | null;
-};
-
-type ProviderNotificationPreferenceRow = {
-  notification_email: string | null;
 };
 
 async function getActiveProvider(providerId: string) {
@@ -78,8 +65,6 @@ async function getActiveProvider(providerId: string) {
         "display_name",
         "email",
         "accept_new_inquiries",
-        "contact_delivery_method",
-        "new_message_email_enabled",
       ].join(","),
     )
     .eq("id", providerId)
@@ -96,80 +81,6 @@ function getProviderName(provider: ActiveProvider) {
     provider.email ??
     "this provider"
   );
-}
-
-async function getProviderNotificationEmail(providerId: string) {
-  const supabase = getSupabaseAdminClient();
-
-  if (!supabase) {
-    return {
-      email: null,
-      error: "Email delivery is not configured for this environment.",
-    };
-  }
-
-  const { data, error } = await supabase
-    .from("provider_notification_preferences")
-    .select("notification_email")
-    .eq("provider_profile_id", providerId)
-    .maybeSingle();
-
-  if (error) {
-    console.error("Provider notification email lookup failed", error);
-
-    return {
-      email: null,
-      error: "Notification email could not be loaded.",
-    };
-  }
-
-  const notificationPreference =
-    (data ?? null) as ProviderNotificationPreferenceRow | null;
-  const email = normalizeEmail(notificationPreference?.notification_email ?? "");
-
-  return email
-    ? { email, error: null }
-    : {
-        email: null,
-        error: "Provider notification email is not configured.",
-      };
-}
-
-async function recordContactRequestEmailDelivery({
-  error,
-  requestId,
-  status,
-}: {
-  error?: string;
-  requestId: string;
-  status: Exclude<ContactEmailDeliveryStatus, "pending">;
-}) {
-  const supabase = await getServerSupabaseClient();
-  const { error: updateError } = await supabase.rpc(
-    "record_contact_request_email_delivery",
-    {
-      target_contact_request_id: requestId,
-      target_email_delivery_error: error ?? null,
-      target_email_delivery_status: status,
-    },
-  );
-
-  if (updateError) {
-    console.error("Contact request email status update failed", updateError);
-  }
-}
-
-function getInitialEmailDeliveryStatus({
-  deliveryMethod,
-  newMessageEmailEnabled,
-}: {
-  deliveryMethod: ContactDeliveryMethod;
-  newMessageEmailEnabled: boolean;
-}): ContactEmailDeliveryStatus {
-  return deliveryMethod === "email" ||
-    (deliveryMethod === "in_app" && newMessageEmailEnabled)
-    ? "pending"
-    : "not_requested";
 }
 
 export async function submitContactRequest(
@@ -251,22 +162,10 @@ export async function submitContactRequest(
     };
   }
 
-  const deliveryMethod = getContactDeliveryMethod(
-    activeProvider.contact_delivery_method,
-  );
-  const newMessageEmailEnabled = Boolean(
-    activeProvider.new_message_email_enabled,
-  );
-  const emailDeliveryStatus = getInitialEmailDeliveryStatus({
-    deliveryMethod,
-    newMessageEmailEnabled,
-  });
   const supabase = await getServerSupabaseClient();
   const { data: contactRequest, error } = await supabase
     .from("contact_requests")
     .insert({
-      delivery_method: deliveryMethod,
-      email_delivery_status: emailDeliveryStatus,
       provider_profile_id: providerId,
       sender_email: values.email,
       sender_name: values.name,
@@ -275,7 +174,7 @@ export async function submitContactRequest(
       subject: values.subject,
       message: values.message,
     })
-    .select("id")
+    .select("id,delivery_method,email_delivery_status")
     .single();
 
   if (error) {
@@ -286,72 +185,34 @@ export async function submitContactRequest(
     };
   }
 
-  const shouldSendEmail =
-    deliveryMethod === "email" ||
-    (deliveryMethod === "in_app" && newMessageEmailEnabled);
-
-  if (shouldSendEmail && contactRequest?.id) {
-    const notificationEmail = await getProviderNotificationEmail(providerId);
-
-    if (notificationEmail.error || !notificationEmail.email) {
-      await recordContactRequestEmailDelivery({
-        error: notificationEmail.error ?? undefined,
-        requestId: contactRequest.id,
-        status: "failed",
-      });
-
-      if (deliveryMethod === "email") {
-        revalidatePath(getRevalidationPath(returnPath));
-        revalidatePath("/dashboard");
-        revalidatePath("/provider/dashboard");
-
-        return {
-          status: "error",
-          message:
-            "Your inquiry was saved, but the secure email relay could not be delivered. Please try again later.",
-          fieldErrors: {},
-        };
-      }
-    } else {
-      const emailInput = {
-        conversationUrl: getProviderConversationUrl(contactRequest.id),
-        message: values.message,
-        providerName: getProviderName(activeProvider),
-        recipientEmail: notificationEmail.email,
-        senderEmail: values.email,
-        senderName: values.name,
-        senderPhone: values.phone || null,
-        subject: values.subject,
-      };
-      const deliveryResult =
-        deliveryMethod === "email"
-          ? await sendProviderInquiryRelayEmail(emailInput)
-          : await sendProviderInquiryNotificationEmail(emailInput);
-
-      await recordContactRequestEmailDelivery({
-        error: deliveryResult.ok ? undefined : deliveryResult.error,
-        requestId: contactRequest.id,
-        status: deliveryResult.ok ? "sent" : "failed",
-      });
-
-      if (!deliveryResult.ok && deliveryMethod === "email") {
-        revalidatePath(getRevalidationPath(returnPath));
-        revalidatePath("/dashboard");
-        revalidatePath("/provider/dashboard");
-
-        return {
-          status: "error",
-          message:
-            "Your inquiry was saved, but the secure email relay could not be delivered. Please try again later.",
-          fieldErrors: {},
-        };
-      }
-    }
+  if (!contactRequest || !isProviderProfileId(contactRequest.id)
+    || !isContactDeliveryMethod(contactRequest.delivery_method)
+    || !["pending", "not_requested"].includes(contactRequest.email_delivery_status)
+    || (contactRequest.delivery_method === "email" && contactRequest.email_delivery_status !== "pending")) {
+    return { status: "error", message: "Your inquiry was saved, but its delivery status could not be confirmed. Check your dashboard before sending again.", fieldErrors: {} };
   }
+  const deliveryMethod = contactRequest.delivery_method;
+  const emailResult = contactRequest.email_delivery_status === "pending"
+    ? await deliverProviderInquiryEmail({
+      requestId: contactRequest.id, providerId, deliveryMethod,
+      providerName: getProviderName(activeProvider), senderEmail: values.email,
+      senderName: values.name, senderPhone: values.phone || null,
+      subject: values.subject, message: values.message,
+    }) : null;
 
   revalidatePath(getRevalidationPath(returnPath));
   revalidatePath("/dashboard");
   revalidatePath("/provider/dashboard");
+
+  if (emailResult === "failed" || emailResult === "unconfirmed") {
+    return {
+      status: deliveryMethod === "email" ? "error" : "success",
+      message: emailResult === "unconfirmed"
+        ? "Your inquiry was saved, but its email notification could not be confirmed. Check your dashboard before sending again."
+        : "Your inquiry was saved, but the email notification could not be sent. You can view the inquiry in your dashboard.",
+      fieldErrors: {},
+    };
+  }
 
   return {
     status: "success",

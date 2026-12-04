@@ -25,13 +25,13 @@ before(async () => {
   save = compiled.exports.saveAccountSettings as typeof save;
 });
 
-function fixture(options: { conflict?: boolean; emailError?: boolean } = {}) {
+function fixture(options: { conflict?: boolean; emailError?: boolean; immediateEmailChange?: boolean } = {}) {
   const calls: string[] = [];
   const paths: string[] = [];
   const client = {
     auth: {
       getUser: async () => ({ data: { user: { email: "current@example.invalid" } } }),
-      updateUser: async () => { calls.push("request-email"); return { error: options.emailError ? { message: "Email limit reached" } : null }; },
+      updateUser: async () => { calls.push("request-email"); return { data: { user: { email: options.immediateEmailChange ? "new@example.invalid" : "current@example.invalid" } }, error: options.emailError ? { message: "Email limit reached" } : null }; },
     },
     rpc: async () => { calls.push("save-profile"); return options.conflict
       ? { data: null, error: { code: "PT409" } }
@@ -82,4 +82,20 @@ test("saving unchanged email does not send any Auth email", async () => {
   form.set("email", "current@example.invalid");
   assert.equal((await save(idle, form)).status, "success");
   assert.deepEqual(calls, ["save-profile"]);
+});
+
+test("pending email changes keep the current verified address in use and explain the confirmations", async () => {
+  const { form } = fixture();
+  const result = await save(idle, form);
+  assert.equal(result.status, "success");
+  assert.match(result.message, /current address stays in use/);
+  assert.equal(result.reloadRequired, undefined);
+});
+
+test("an immediately completed Auth email change requires a fresh form version", async () => {
+  const { form } = fixture({ immediateEmailChange: true });
+  const result = await save(idle, form);
+  assert.equal(result.status, "success");
+  assert.equal(result.reloadRequired, true);
+  assert.match(result.message, /email address was updated/);
 });
