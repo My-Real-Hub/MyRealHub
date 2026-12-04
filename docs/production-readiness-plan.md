@@ -2,6 +2,17 @@
 
 Reviewed October 28, 2026. Target: a reliable private demo, followed by a public release by January 4, 2027 if the acceptance gates below pass.
 
+## R5 status update — December 3, 2026
+
+R5 application and deployed acceptance work is complete. Commit `fe8217b` is live
+on `myrealhub.ca`; real recovery, provider relay, inbox alerts, opt-out, settings
+save behavior and two-address email synchronization were verified. See
+[R5 completion and evidence](r5-completion-verification.md). Final documentation
+still needs the owner's commit/sync on the R5 branch before the branch handoff.
+The separate R2 fresh-signup/resend manual retest remains deferred and is not
+counted as passed. The original audit and estimates below remain historical;
+other R tasks retain their own acceptance gates.
+
 ## Decision and current position
 
 **Keep the application in one repository.** It already has a backend: Next.js server actions/HTTP handlers and Supabase Postgres, Auth, and Storage. That is appropriate for this directory. A separate API repository would add deployments, authentication boundaries, and coordination without fixing the current problems. A background email worker can later live in this repository; consider a separate service when another client, workload isolation, or measured scaling needs justify it.

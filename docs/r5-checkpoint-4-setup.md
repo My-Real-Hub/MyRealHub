@@ -1,8 +1,10 @@
 # R5 checkpoint 4: Resend, SMTP and deployment setup
 
-December 2, 2026 (America/Toronto). Branch verified:
-`MYR-52-R5-Email-Delivery-and-Notification-Security`. Earlier R5 work is preserved
-and remains uncommitted. **Checkpoint 4 is in progress; R5 is not complete.**
+Updated December 3, 2026 (America/Toronto). Branch verified:
+`MYR-52-R5-Email-Delivery-and-Notification-Security`. Runtime work is committed,
+pushed and deployed. **Checkpoint 4 is complete. R5 application acceptance is
+verified; the final documentation commit remains.** See
+[R5 completion](r5-completion-verification.md) for workflow results and deferrals.
 
 ## Current status
 
@@ -20,7 +22,8 @@ and remains uncommitted. **Checkpoint 4 is in progress; R5 is not complete.**
   `my-real-hub` in team `myrealhub2026-1861`; its `myrealhub.ca` domain is verified
   and assigned to that project. Environment metadata shows the existing public
   Supabase URL/anon key and a private service-role key entry, scoped to Production
-  and Preview. No values were decrypted and no scopes were changed.
+  and Preview. No Supabase secret values were decrypted and no existing scopes
+  were changed.
 - Domain/DNS verification is complete. The owner saved Supabase Auth's Resend
   SMTP settings. Readback confirmed the expected host, port, username, sender
   address/name and a present password; required confirmation and secure email
@@ -29,17 +32,21 @@ and remains uncommitted. **Checkpoint 4 is in progress; R5 is not complete.**
   confirms a Secret scoped to Production only; its value was not decrypted or
   inspected. The seven non-sensitive application settings are also present as
   Production-only Config variables, with values matching the expected Resend
-  settings and canonical `https://myrealhub.ca` URLs. Hosted Auth production URLs
-  and updated frontend deployment remain pending. No real application email was
-  sent by this checkpoint; SMTP authentication and inbox delivery are not yet claimed.
-- Read-only deployment inspection identified the live production deployment as
-  `dpl_BPXr3cXmtckpKaJgrQZLvqwsDzPV`, built from repository
-  `My-Real-Hub/MyRealHub`, ref `1.0.0`, commit
-  `2ea4ad57e4d0a469eaac8942ba65763e9e5a7c01`. Vercel uses Node 24.x. The R5
-  working tree is still uncommitted on the correct R5 branch at base `da44a38`.
-  Its tested source must be saved/pushed before publishing an updated deployment.
-  The live build's Git ref alone does not establish the current branch-tracking
-  setting, which the connector's project summary does not expose.
+  settings and canonical `https://myrealhub.ca` URLs. Hosted Auth now uses that
+  production Site URL. Both production callbacks are present alongside the four
+  approved local entries. Confirmation, recovery and email-change templates match
+  the repository; confirmation and secure email change remain enabled.
+- The owner received real password-reset, email-change, inquiry-relay and inbox
+  alert messages. Real application sends also have trusted `sent` acknowledgements
+  and SMTP acceptance timestamps. Alert opt-out saved the inquiry with
+  `not_requested` and no acceptance timestamp. These results verify both SMTP
+  paths; an acceptance timestamp alone is not proof of inbox receipt.
+- `myrealhub.ca` serves Ready Production deployment
+  `dpl_3pxDimsYXRjkcx2iNBJvC4CLnT5F`, repository `My-Real-Hub/MyRealHub`, R5 branch,
+  commit `fe8217b9d2b1fabb8053cbb430047f38e6915b62`. Vercel uses Node 24.x. The
+  owner committed/synced and performed the Production redeploys manually. Source
+  hashes match the verified build. This does not change Git production-branch
+  tracking. The owner's live switch-save retest passed after the refresh fix.
 
 The initial Vercel Production metadata inspection found no `SMTP_HOST`,
 `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`,
@@ -89,15 +96,15 @@ does not acquire real SMTP credentials from example values.
    Preserve website routing, existing mail records and the existing DMARC
    policy. Sending-domain verification does not require buying a hosted mailbox
    or enabling Resend inbound mail. Disable click/open tracking for Auth links.
-3. Create separate domain-restricted Sending access keys for Supabase Auth and
+3. **Complete:** create separate domain-restricted Sending access keys for Supabase Auth and
    application inquiries. The owner completed the Auth key/settings step; the
    application password is now stored as a Production-only Vercel Secret. Enter
    credentials directly into private server/service
    settings; never chat, Git or `NEXT_PUBLIC_*` variables. The owner handles
    account credentials and any agreement acceptance in the service UI.
-4. **Settings saved:** configure the two delivery paths separately. Auth fields
-   and application configuration now pass readback; credential correctness and
-   actual delivery still need end-to-end verification after deployment:
+4. **Complete:** configure the two delivery paths separately. Auth fields and
+   application configuration pass readback; owner-operated deployed workflows
+   verified real delivery through each path:
 
    | Setting | Supabase Auth | Application server |
    | --- | --- | --- |
@@ -113,19 +120,22 @@ does not acquire real SMTP credentials from example values.
    `NEXT_PUBLIC_SITE_URL` must use the same production origin. Keep the public
    Supabase URL/anon key separate from server credentials. Review Auth/provider
    rate limits when SMTP is configured; do not assume a service quota changed.
-5. Deploy the reviewed application to the intended Vercel project, preserving the
-   owner's Git handoff. Verify the actual deployed callback through the agreed
-   manual-browser workflow before moving hosted Auth's primary Site URL from
-   localhost to `https://myrealhub.ca`.
-6. Add exact production callback entries, including
+5. **Complete:** deploy the reviewed application to the intended Vercel project.
+   The owner verified both deployed callback routes before changing Auth's
+   primary Site URL. Later real email links opened the intended live pages.
+6. **Complete:** add exact production callback entries, including
    `https://myrealhub.ca/auth/callback` and its required `?next=**` variant, while
    preserving the approved local entries. Add preview/www entries only for
-   verified deployments that need them. Apply/read back the repository signup,
-   recovery and email-change templates against the deployed callback. Database
-   migration history should remain at 41 unless a separately reviewed change is
-   needed.
+   verified deployments that need them. Repository signup, recovery and
+   email-change templates match hosted readback. Final migration history remains
+   at 41, latest `20261202030000`; no new migration was needed for SMTP setup.
 
 ## Verification and handoff
+
+The diagnostic commands below remain available for operations. Real Production
+secrets were not copied into the local environment. Acceptance used configuration
+readback and successful owner-operated workflows on the deployed application;
+the earlier missing-local-configuration preflight is a historical baseline.
 
 Run `npm run check:email` in the intended server environment. The default command
 loads its private environment and prints configuration booleans only; it makes
@@ -148,24 +158,29 @@ Results and the safe preflight/DNS baseline are saved under ignored
 | Completed local check | Result |
 | --- | --- |
 | Full Node unit/action suite | PASS: 219, including nine new configuration/transport checks |
+| Offline React component checks | PASS: 22, including seven inquiry-settings regressions |
 | ESLint / TypeScript / production build | PASS |
 | SMTP/service-key canaries in client JavaScript | None found in 28 scanned files |
 | Production configuration preflight with current missing credentials | Correctly fails; no SMTP connection or email attempted |
 | Hosted Auth SMTP settings readback | PASS: Resend host, port 465, username, sender and credential presence; no secret values recorded |
-| Hosted Auth primary URL | Still localhost pending coordinated deployment |
+| Hosted Auth primary URL and callbacks | PASS: production Site URL and six approved entries |
 | Application SMTP password metadata | PASS: Vercel Secret, Production only; value not decrypted |
 | Application Config variables | PASS: all seven expected values, Production only |
-| Live deployment/source inspection | Existing `1.0.0` build identified; R5 source/Git handoff and release still pending |
+| Live deployment/source inspection | PASS: tested commit `fe8217b` is Ready in Production on `myrealhub.ca` |
 | Sender-domain verification | PASS: owner-provided Resend screenshot shows all three DNS records verified |
+| Real email workflows | PASS: recovery, two-address email change, inquiry relay and inbox alerts; opt-out preserved the inquiry without requesting email |
+| Final security/catalog readback | PASS: 41 migrations, server-only acknowledgement, reviewed sync functions, protected profile email, private preference RLS and enabled guard triggers |
 
 The local preview was restarted with the verified build. No user-owned VS Code
 process was stopped. Earlier SQL/security verification is recorded in checkpoints
 2–3; this checkpoint did not change database code or rerun those suites.
 
-Checkpoint 4 remains open until the coordinated frontend/URL deployment and SMTP
-operation are verified. Real inbox receipt and the full
-deployed workflow remain later R5 acceptance work. The owner's deferred R2 fresh
-signup/manual-resend retest remains deferred.
+Checkpoint 4's coordinated frontend/URL deployment and both SMTP paths are
+verified. The [R5 completion record](r5-completion-verification.md) records the
+subsequent deployed workflow acceptance. The owner requested skipping further
+junk-folder investigation; the password-reset notice now reminds users to check
+their junk/spam folder. The separate R2 fresh-signup/manual-resend retest remains
+deferred and is not counted as passed. Final changes here are documentation only.
 
 Official setup references reviewed December 2:
 

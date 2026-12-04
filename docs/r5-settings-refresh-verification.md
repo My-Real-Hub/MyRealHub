@@ -40,12 +40,16 @@ No migration, hosted preference mutation, real email send or application-browser
 automation was needed for this fix. The owner's manual tests and read-only
 delivery metadata are recorded under ignored `audit-artifacts/r5/checkpoint4/`.
 
-## Deployment handoff
+## Deployment and owner acceptance
 
-The live deployment remains commit `f023c7c`; this form fix and the previously
-requested junk/spam-folder reminder need the owner's commit/sync and a Production
-deployment. Then manually verify that the alert switch stays in its saved
-position immediately after each save, in both directions, and after a full reload.
-R5 is still in progress; verified email-change acceptance and the remaining
-handoff are pending. Further junk-folder investigation is skipped at the owner's
-request. The deferred R2 fresh-signup/resend retest stays deferred.
+The owner committed/synced the fix and junk/spam-folder reminder as `fe8217b`
+and redeployed with Production settings. Read-only Vercel metadata verifies that
+`myrealhub.ca` serves this exact Ready deployment:
+`dpl_3pxDimsYXRjkcx2iNBJvC4CLnT5F`.
+
+After loading the deployed version, the owner confirmed that both on/off saves
+retain the correct switch position immediately without manually refreshing.
+The runtime fix is committed, deployed and accepted. The final notes need the
+owner's documentation commit. See [R5 completion](r5-completion-verification.md)
+for completed email-change acceptance and the separate deferred R2 retest.
+Further junk-folder investigation is skipped at the owner's request.
