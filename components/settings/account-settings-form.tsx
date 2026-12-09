@@ -8,10 +8,9 @@ import { saveAccountSettings, type AccountSettingsFormState } from "@/app/settin
 import {
   isProviderProfileImageType,
   PROVIDER_PROFILE_IMAGE_MAX_SIZE,
-  PROVIDER_PROFILE_IMAGES_BUCKET,
 } from "@/lib/providers/profile-image";
 import { PROFILE_BIO_MAX_LENGTH } from "@/lib/settings/profile";
-import { getSupabaseClient } from "@/lib/supabase/client";
+import { uploadControlledImage } from "@/lib/uploads/client";
 
 type AccountSettingsFormProps = {
   settingsRevision: string | null;
@@ -47,21 +46,6 @@ function getInitials(name: string) {
     .join("");
 
   return initials || "MR";
-}
-
-function getUploadPath(accountId: string, file: File) {
-  const extension =
-    file.type === "image/png"
-      ? "png"
-      : file.type === "image/webp"
-        ? "webp"
-        : "jpg";
-  const randomPart =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-  return `${accountId}/${randomPart}.${extension}`;
 }
 
 function getPublicImageUrl(value: string | null) {
@@ -121,6 +105,7 @@ export function AccountSettingsForm({
     getPublicImageUrl(avatarUrl),
   );
   const [objectPreviewUrl, setObjectPreviewUrl] = useState("");
+  const uploadBusy = useRef(false);
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>({
     type: "idle",
     message: "",
@@ -143,7 +128,7 @@ export function AccountSettingsForm({
   async function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
 
-    if (!file) {
+    if (!file || uploadBusy.current) {
       return;
     }
 
@@ -169,6 +154,8 @@ export function AccountSettingsForm({
       URL.revokeObjectURL(objectPreviewUrl);
     }
 
+    const previousImagePath = imagePath;
+    const previousImageUrl = imagePreviewUrl;
     const localPreviewUrl = URL.createObjectURL(file);
     setObjectPreviewUrl(localPreviewUrl);
     setImagePreviewUrl(localPreviewUrl);
@@ -177,32 +164,23 @@ export function AccountSettingsForm({
       message: "Uploading image...",
     });
 
-    const supabase = getSupabaseClient();
-    const storagePath = getUploadPath(accountId, file);
-    const { error } = await supabase.storage
-      .from(PROVIDER_PROFILE_IMAGES_BUCKET)
-      .upload(storagePath, file, {
-        cacheControl: "3600",
-        contentType: file.type,
-        upsert: false,
-      });
+    uploadBusy.current = true;
+    const uploaded = await uploadControlledImage(file, accountId, "account_avatar");
+    uploadBusy.current = false;
 
-    if (error) {
-      setImagePreviewUrl(getPublicImageUrl(avatarUrl));
-      setImagePath(avatarPath ?? "");
+    if (uploaded.status === "error") {
+      setImagePreviewUrl(previousImageUrl);
+      setImagePath(previousImagePath);
       setUploadStatus({
         type: "error",
-        message: error.message,
+        message: uploaded.message,
       });
       event.target.value = "";
       return;
     }
 
-    const {
-      data: { publicUrl },
-    } = supabase.storage
-      .from(PROVIDER_PROFILE_IMAGES_BUCKET)
-      .getPublicUrl(storagePath);
+    const storagePath = uploaded.path;
+    const publicUrl = uploaded.publicUrl;
 
     setImagePath(storagePath);
     setImagePreviewUrl(publicUrl);
@@ -321,6 +299,8 @@ export function AccountSettingsForm({
             </p>
             {uploadStatus.type !== "idle" ? (
               <p
+                role={uploadStatus.type === "error" ? "alert" : "status"}
+                aria-live="polite"
                 className={`text-sm font-medium ${
                   uploadStatus.type === "error"
                     ? "text-red-700"

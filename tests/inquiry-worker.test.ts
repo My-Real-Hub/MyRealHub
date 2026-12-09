@@ -102,6 +102,13 @@ test("a policy change at the final send gate prevents SMTP", async () => {
   assert.equal(state.sends, 0);
   assert.ok(!state.calls.some(call => call.name === "finish_inquiry_email_attempt"));
 });
+
+test("an SMTP quota wait returns processed without SMTP or a delivery acknowledgement", async () => {
+  setup(); state.start = { status: "handled", state: "retry_wait", next_attempt_at: "2026-12-08T20:00:00Z" };
+  assert.equal((await run(dispatch(), secret)).status, "processed");
+  assert.equal(state.sends, 0);
+  assert.ok(!state.calls.some(call => call.name === "finish_inquiry_email_attempt"));
+});
 test("temporary and uncertain SMTP outcomes are recorded once with their safe classification/delay", async () => {
   for (const outcome of [
     { outcome: "temporary_failure", errorCode: "smtp_temporary_failure", retryAfterSeconds: 180 },

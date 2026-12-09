@@ -73,6 +73,83 @@ follow-up. Only the final verification-note commit/sync remains; no application
 redeployment is needed for those notes. Keep the R6 branch through that handoff,
 and verify the intended R7 branch before implementation.
 
+## R7 status update — December 8, 2026
+
+Checkpoints 1–5 are complete locally/in isolation. The branch is verified as
+`MYR-54-R7-Rate-Limiting-and-Abuse-Prevention`, based on the R6 merge `8078ca2`,
+with a clean workspace before the checkpoint notes.
+[Entry points, starting limits and verification requirements](r7-checkpoint-1-policy.md)
+cover shared account/pair/global quotas, direct RPCs, alternate message creation,
+quota-controlled Storage tickets, location/geocoder budgets, native Auth
+verification and email deferral that preserves the saved inquiry.
+
+Hosted read-only metadata confirms 47 migrations, closed ordinary writes to
+inquiries/messages/feedback, and the current Storage restrictions. No runtime or
+hosted configuration changed. Auth production limits, the actual Resend allowance
+and production geocoder suitability remain explicit later checks. The current
+Photon fallback is a demo endpoint; our proposed limits do not establish its
+permission/capacity for regular public use.
+
+[Checkpoint 2 verification](r7-checkpoint-2-verification.md) records the private
+rolling quota engine, audited configuration, atomic count/byte admission,
+account-scoped replay and bounded cleanup. All 1,219 SQL assertions / 20 suites,
+15 independent-process scenarios, 284 unit/action tests and lint passed.
+Migration 48 is applied only to the dedicated seed-free isolated database.
+At the end of checkpoint 2 its maintenance job was inactive and feature
+integration was still pending; checkpoint 3 subsequently connected inquiries
+and conversation/message paths.
+No hosted migration, deployment, commit/sync or live behavior change was made
+during checkpoint 2. Earlier checkpoint-1 notes are preserved.
+
+[Checkpoint 3 verification](r7-checkpoint-3-verification.md) records transactional
+inquiry/message/activity enforcement, durable keyed message/status receipts,
+legacy RPC coverage and SMTP budget deferral that preserves the saved inquiry.
+All 1,280 SQL assertions / 21 suites, 8 real Auth/API business scenarios,
+15 shared-store process scenarios, 303 unit/action tests, 51 offline components,
+lint, types and production build passed. The dedicated stack has schema 49;
+both pending R7 migrations remain unapplied to the hosted project by this work.
+No production deployment or real-inbox email was performed. R7 remains in
+progress; checkpoint 4 covers feedback and uploads/Storage access.
+
+[Checkpoint 4 verification](r7-checkpoint-4-verification.md) records durable
+feedback receipts and limits, canonical fixed-cost image reservations,
+server-only signed upload issuance, closed raw Storage writes and image-purpose
+validation for account and listing saves. All 1,338 SQL assertions / 22 suites,
+318 unit/action tests, 60 offline components, 9 real Auth/Storage scenarios,
+the earlier 23 process/business scenarios, lint, types and production build
+passed. The dedicated stack has schema 50 and no remaining account/file/data
+fixtures. Migrations 48–50 remain unapplied to the hosted project by this work;
+there was no production deployment or commit/sync. R7 remains in progress.
+Checkpoint 5 covers location/geocoding, remaining network protections and
+hosted Auth/upstream configuration verification. The checkpoint-4 report also
+records coordinated rollout and existing signed-capability expiry requirements.
+
+[Checkpoint 5 verification](r7-checkpoint-5-verification.md) records shared
+location/search/upstream quotas, trusted network identity, the owner-selected
+Geoapify adapter, safe retry guidance and native Auth abuse verification.
+All 1,368 SQL assertions / 23 suites, 330 unit/action tests, 64 offline components,
+8 location integration scenarios, 8 native Auth scenarios and the earlier
+32 process/API scenarios passed, together with lint, types and production build.
+The owner saved the Geoapify Production Secret; metadata confirms its presence
+without revealing its value. Hosted Auth was reviewed without configuration
+changes. Resend remains on its shared 100/day, 3,000/month free allowance;
+Auth and inquiry caps do not reserve separate provider capacity.
+The dedicated stack has schema 51. Migrations 48–51 and the R7 application
+remain pending production rollout; no commit/sync or deployment was performed.
+R7 remains in progress. Checkpoint 6 covers Git handoff, hosted migration and
+maintenance activation, coordinated deployment and real-account/location checks.
+
+[Checkpoint 6 rollout](r7-checkpoint-6-rollout.md) is prepared. Read-only hosted
+preflight confirms matching history through migration 47 and exactly four
+pending R7 migrations. Current photos have owned, existing objects; email
+dispatch is On with no queued/attention jobs. The live domain still serves R6.
+The guarded cleanup activation was rehearsed with rollback, and catalog
+validation passed for ten private tables, fifteen RPCs and 45 reviewed rules.
+All R7 changes are still uncommitted. The next handoff is owner commit/sync,
+followed by source verification, the reviewed database rollout, Production
+rebuild and live checks. No hosted migration or deployment has occurred;
+R7 is not complete.
+
 ## Decision and current position
 
 **Keep the application in one repository.** It already has a backend: Next.js server actions/HTTP handlers and Supabase Postgres, Auth, and Storage. That is appropriate for this directory. A separate API repository would add deployments, authentication boundaries, and coordination without fixing the current problems. A background email worker can later live in this repository; consider a separate service when another client, workload isolation, or measured scaling needs justify it.

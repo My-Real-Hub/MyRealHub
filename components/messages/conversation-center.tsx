@@ -9,10 +9,12 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import { conversationIntentStore, conversationWriteFingerprint, type ConversationWriteKind } from "@/lib/messages/write-intent";
 import {
   openConversation as openConversationAction,
   sendConversationMessage,
   updateConversationStatus,
+  recoverConversationWrite,
 } from "@/app/messages/actions";
 import {
   contactDeliveryMethodLabels,
@@ -368,6 +370,9 @@ export function ConversationCenter({
   const queryParam = data.mode === "provider" ? "inquiry" : "message";
   const openedConversationIds = useRef(new Set<string>());
   const optimisticMessageCounter = useRef(0);
+  const writeBusy = useRef(false);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const [conversations, setConversations] = useState(data.conversations);
   const [selectedConversationId, setSelectedConversationId] = useState(
     data.selectedConversationId,
@@ -393,6 +398,8 @@ export function ConversationCenter({
   const [errorMessage, setErrorMessage] = useState<string | null>(
     data.errorMessage,
   );
+
+  useEffect(() => { if (errorMessage) errorRef.current?.focus(); }, [errorMessage]);
 
   const updateConversationUrl = useCallback(
     (conversationId: string) => {
@@ -459,6 +466,7 @@ export function ConversationCenter({
         [conversationId]: result.messages ?? [],
       }));
       handleConversationPatch(result.patch);
+      if (result.readWarning) setNoticeMessage(result.readWarning);
     },
     [
       data.mode,
@@ -508,126 +516,109 @@ export function ConversationCenter({
   ).length;
   const hasLoadedAll = data.total <= data.limit;
 
+  async function beginWrite(kind: ConversationWriteKind, conversationId: string, text: string, status?: string) {
+    const scope = { kind, conversationId, accountId: data.viewer.id };
+    const store = conversationIntentStore(window.sessionStorage, () => crypto.randomUUID());
+    const fingerprint = await conversationWriteFingerprint({ kind, conversationId, text, status });
+    const { intent, matches } = store.begin(scope, fingerprint);
+    if (!matches) {
+      const recovered = await recoverConversationWrite({ ...scope, mode: data.mode, operationId: intent.operationId });
+      if (recovered.status === "success" && recovered.writeOutcome === "saved") {
+        store.finish(scope, intent.operationId, "saved");
+        if (recovered.messages) setMessagesByConversation(current => ({ ...current, [conversationId]: recovered.messages! }));
+        if (recovered.patch) handleConversationPatch(recovered.patch);
+        setNoticeMessage("Your earlier action was saved. Review the conversation before sending your new changes.");
+      } else {
+        setErrorMessage(recovered.status === "not_found"
+          ? "An earlier action is still unconfirmed. Retry the original message or note before starting another."
+          : recovered.message);
+      }
+      return null;
+    }
+    return { scope, store, intent };
+  }
+
   async function handleSendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (!selectedConversation) {
-      return;
-    }
-
+    if (!selectedConversation || writeBusy.current) return;
+    const conversation = selectedConversation;
     const body = messageBody.trim();
-
-    if (!body) {
-      setErrorMessage("Write a message before sending.");
+    if (!body || body.length > 2000) {
+      setErrorMessage(!body ? "Write a message before sending." : "Messages must be 2,000 characters or fewer.");
       return;
     }
-
-    if (body.length > 2000) {
-      setErrorMessage("Messages must be 2,000 characters or fewer.");
-      return;
-    }
-
-    optimisticMessageCounter.current += 1;
-
-    const optimisticMessage: ConversationMessage = {
-      id: `pending-${optimisticMessageCounter.current}`,
-      body,
-      contactRequestId: selectedConversation.id,
-      createdAt: new Date().toISOString(),
-      isOwn: true,
-      senderAvatarUrl: data.viewer.avatarUrl,
-      senderEmail: data.viewer.email,
-      senderName: data.viewer.name,
-      senderUserId: data.viewer.id,
+    writeBusy.current = true;
+    setPendingSend(true); setErrorMessage(null); setNoticeMessage(null);
+    let optimisticId: string | null = null;
+    const removeOptimistic = () => {
+      if (optimisticId) setMessagesByConversation(current => ({ ...current,
+        [conversation.id]: (current[conversation.id] ?? []).filter(message => message.id !== optimisticId) }));
     };
-
-    setPendingSend(true);
-    setErrorMessage(null);
-    setMessageBody("");
-    setMessagesByConversation((current) => ({
-      ...current,
-      [selectedConversation.id]: [
-        ...(current[selectedConversation.id] ?? []),
-        optimisticMessage,
-      ],
-    }));
-    setConversations((current) =>
-      applyConversationPatch(current, {
-        id: selectedConversation.id,
-        lastMessageAt: optimisticMessage.createdAt,
-        lastSenderUserId: data.viewer.id,
-        preview: body,
-        providerLastReadAt: selectedConversation.providerLastReadAt,
-        senderLastReadAt: selectedConversation.senderLastReadAt,
-        status:
-          data.mode === "provider" ? "responded" : selectedConversation.status,
-        unread: false,
-        updatedAt: optimisticMessage.createdAt,
-      }),
-    );
-
-    const result = await sendConversationMessage({
-      body,
-      conversationId: selectedConversation.id,
-      mode: data.mode,
-    });
-
-    setPendingSend(false);
-
-    if (result.status === "error" || !result.messages || !result.patch) {
-      setErrorMessage(result.message);
-      setMessagesByConversation((current) => ({
-        ...current,
-        [selectedConversation.id]: (
-          current[selectedConversation.id] ?? []
-        ).filter((message) => message.id !== optimisticMessage.id),
-      }));
-      setMessageBody(body);
-      return;
+    try {
+      const write = await beginWrite("message", conversation.id, body);
+      if (!write) return;
+      optimisticMessageCounter.current += 1;
+      optimisticId = "pending-" + optimisticMessageCounter.current;
+      const optimistic: ConversationMessage = {
+        id: optimisticId, body, contactRequestId: conversation.id, createdAt: new Date().toISOString(),
+        isOwn: true, senderAvatarUrl: data.viewer.avatarUrl, senderEmail: data.viewer.email,
+        senderName: data.viewer.name, senderUserId: data.viewer.id,
+      };
+      setMessagesByConversation(current => ({ ...current, [conversation.id]: [...(current[conversation.id] ?? []), optimistic] }));
+      const result = await sendConversationMessage({
+        body, conversationId: conversation.id, mode: data.mode,
+        accountId: data.viewer.id, operationId: write.intent.operationId,
+      });
+      if (result.status === "error" || result.writeOutcome !== "saved") {
+        removeOptimistic();
+        setErrorMessage(result.message);
+        if (result.writeOutcome === "not_saved") write.store.finish(write.scope, write.intent.operationId, "rejected");
+        return;
+      }
+      setMessageBody("");
+      try { write.store.finish(write.scope, write.intent.operationId, "saved"); }
+      catch { setNoticeMessage("Your message is saved. Refresh the conversation before starting another."); }
+      if (result.messages) setMessagesByConversation(current => ({ ...current, [conversation.id]: result.messages! }));
+      if (result.patch) handleConversationPatch(result.patch);
+      else setNoticeMessage(result.message);
+    } catch {
+      removeOptimistic();
+      setErrorMessage("We could not confirm this message. Keep your draft and retry the same message.");
+    } finally {
+      writeBusy.current = false; setPendingSend(false);
     }
-
-    setMessagesByConversation((current) => ({
-      ...current,
-      [selectedConversation.id]: result.messages ?? [],
-    }));
-    handleConversationPatch(result.patch);
   }
 
   async function handleStatusUpdate(status: "rejected" | "archived") {
-    if (!selectedConversation) {
-      return;
+    if (!selectedConversation || writeBusy.current) return;
+    if (status === "archived" && !window.confirm("Move this conversation to Deleted?")) return;
+    const conversation = selectedConversation;
+    const note = status === "rejected" ? rejectionNote.trim() : "";
+    writeBusy.current = true;
+    setPendingStatus(status); setErrorMessage(null); setNoticeMessage(null);
+    try {
+      const write = await beginWrite("status", conversation.id, note, status);
+      if (!write) return;
+      const result = await updateConversationStatus({
+        conversationId: conversation.id, mode: data.mode, note, status,
+        accountId: data.viewer.id, operationId: write.intent.operationId,
+      });
+      if (result.status === "error" || result.writeOutcome !== "saved") {
+        setErrorMessage(result.message);
+        if (result.writeOutcome === "not_saved") write.store.finish(write.scope, write.intent.operationId, "rejected");
+        return;
+      }
+      setRejectionNote("");
+      try { write.store.finish(write.scope, write.intent.operationId, "saved"); }
+      catch { setNoticeMessage("Your action is saved. Refresh the conversation before starting another."); }
+      if (result.messages) setMessagesByConversation(current => ({ ...current, [conversation.id]: result.messages! }));
+      if (result.patch) handleConversationPatch(result.patch);
+      else setNoticeMessage(result.message);
+    } catch {
+      setErrorMessage("We could not confirm this update. Keep your note and retry the same action.");
+    } finally {
+      writeBusy.current = false; setPendingStatus(null);
     }
-
-    if (
-      status === "archived" &&
-      !window.confirm("Move this conversation to Deleted?")
-    ) {
-      return;
-    }
-
-    setPendingStatus(status);
-    setErrorMessage(null);
-
-    const result = await updateConversationStatus({
-      conversationId: selectedConversation.id,
-      mode: data.mode,
-      note: status === "rejected" ? rejectionNote : undefined,
-      status,
-    });
-
-    setPendingStatus(null);
-
-    if (result.status === "error" || !result.messages || !result.patch) {
-      setErrorMessage(result.message);
-      return;
-    }
-
-    setRejectionNote("");
-    setMessagesByConversation((current) => ({
-      ...current,
-      [selectedConversation.id]: result.messages ?? [],
-    }));
-    handleConversationPatch(result.patch);
   }
 
   return (
@@ -682,10 +673,13 @@ export function ConversationCenter({
         <p
           className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800"
           role="alert"
+          ref={errorRef}
+          tabIndex={-1}
         >
           {errorMessage}
         </p>
       ) : null}
+      {noticeMessage ? <p role="status" className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{noticeMessage}</p> : null}
 
       <div
         className={
@@ -925,6 +919,7 @@ export function ConversationCenter({
                       <textarea
                         id={`${sectionId}-reply`}
                         value={messageBody}
+                        readOnly={pendingSend || Boolean(pendingStatus)}
                         onChange={(event) =>
                           setMessageBody(event.target.value.slice(0, 2000))
                         }
@@ -938,7 +933,7 @@ export function ConversationCenter({
                         </p>
                         <button
                           type="submit"
-                          disabled={pendingSend}
+                          disabled={pendingSend || Boolean(pendingStatus)}
                           className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {pendingSend ? "Sending..." : "Send message"}
@@ -963,6 +958,7 @@ export function ConversationCenter({
                         <textarea
                           id={`${sectionId}-reject-note`}
                           value={rejectionNote}
+                          readOnly={pendingSend || Boolean(pendingStatus)}
                           onChange={(event) =>
                             setRejectionNote(event.target.value.slice(0, 2000))
                           }
@@ -974,7 +970,7 @@ export function ConversationCenter({
                           <button
                             type="button"
                             onClick={() => void handleStatusUpdate("rejected")}
-                            disabled={Boolean(pendingStatus)}
+                            disabled={pendingSend || Boolean(pendingStatus)}
                             className="inline-flex h-10 items-center justify-center rounded-md border border-red-300 px-4 text-sm font-semibold text-red-700 transition hover:border-red-700 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {pendingStatus === "rejected"
@@ -984,7 +980,7 @@ export function ConversationCenter({
                           <button
                             type="button"
                             onClick={() => void handleStatusUpdate("archived")}
-                            disabled={Boolean(pendingStatus)}
+                            disabled={pendingSend || Boolean(pendingStatus)}
                             className="inline-flex h-10 items-center justify-center rounded-md border border-stone-300 px-4 text-sm font-semibold text-stone-700 transition hover:border-stone-950 hover:text-stone-950 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {pendingStatus === "archived"

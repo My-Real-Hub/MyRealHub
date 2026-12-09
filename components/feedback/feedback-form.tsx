@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useRef, useState, useSyncExternalStore } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ChangeEvent } from "react";
-import { submitPlatformFeedback } from "@/app/feedback/actions";
+import { recoverPlatformFeedback, submitPlatformFeedback, type FeedbackFormState } from "@/app/feedback/actions";
+import { digestText, storedIntent } from "@/lib/abuse/stored-intent";
 import { ProviderDashboardIcon } from "@/components/dashboard/provider-dashboard-icon";
 import {
   FeedbackGuide,
@@ -12,11 +13,10 @@ import {
 } from "./feedback-ui";
 import {
   FEEDBACK_SCREENSHOT_MAX_SIZE,
-  FEEDBACK_SCREENSHOTS_BUCKET,
   isFeedbackScreenshotMimeType,
   type PlatformFeedbackType,
 } from "@/lib/feedback";
-import { getSupabaseClient } from "@/lib/supabase/client";
+import { uploadControlledImage } from "@/lib/uploads/client";
 
 type FeedbackFormProps = {
   accountId: string;
@@ -29,7 +29,7 @@ type UploadStatus = {
   message: string;
 };
 
-const initialState = {
+const initialState: FeedbackFormState = {
   status: "idle" as const,
   message: "",
   fieldErrors: {},
@@ -43,21 +43,6 @@ const textareaClassName =
 
 function getReadableFileSize(bytes: number) {
   return `${Math.round(bytes / 1024 / 102.4) / 10} MB`;
-}
-
-function getScreenshotPath(accountId: string, file: File) {
-  const extension =
-    file.type === "image/png"
-      ? "png"
-      : file.type === "image/webp"
-        ? "webp"
-        : "jpg";
-  const randomPart =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-  return `${accountId}/${randomPart}.${extension}`;
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -85,8 +70,33 @@ export function FeedbackForm({
   initialCurrentPageUrl,
   reporterLabel,
 }: FeedbackFormProps) {
+  const uploadBusy = useRef(false);
   const [state, formAction, pending] = useActionState(
-    submitPlatformFeedback,
+    async (previous: FeedbackFormState, data: FormData): Promise<FeedbackFormState> => {
+      try {
+        if (uploadBusy.current) return { status: "error", message: "Wait for the screenshot upload to finish.", fieldErrors: {} };
+        const fingerprint = await digestText(JSON.stringify(["type","title","description","currentPageUrl","screenshotPath"].map(key => String(data.get(key) ?? "").trim())));
+        const intent = storedIntent(sessionStorage, "myrealhub:feedback-intent:v1:" + accountId, fingerprint);
+        if (!intent.matches) {
+          const recovery = await recoverPlatformFeedback(accountId, intent.operationId);
+          if (recovery === "saved") {
+            try { intent.finish("saved"); } catch { /* The durable receipt already proves this was saved. */ }
+            return { status: "success", message: "Your earlier feedback was saved. Select Send feedback again to submit these new details.", fieldErrors: {} };
+          }
+          return { status: "error", message: "The earlier result is still uncertain. Restore the earlier details and retry before sending a changed report.", fieldErrors: {} };
+        }
+        data.set("operationId", intent.operationId);
+        data.set("accountId", accountId);
+        const result = await submitPlatformFeedback(previous, data);
+        if (result.writeOutcome === "saved") {
+          try { intent.finish("saved"); } catch { /* Retaining the original pending ID still makes a retry safe. */ }
+        }
+        else if (result.writeOutcome === "not_saved") intent.finish("rejected");
+        return result;
+      } catch {
+        return { status: "error", message: "Your feedback could not be safely confirmed. Keep this page open and retry the same details.", fieldErrors: {} };
+      }
+    },
     initialState,
   );
   const browserPageUrl = useSyncExternalStore(
@@ -104,6 +114,14 @@ export function FeedbackForm({
   });
   const [screenshotName, setScreenshotName] = useState("");
   const [description, setDescription] = useState("");
+  const [title, setTitle] = useState("");
+  const messageRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (state.status === "error" && !pending) {
+      messageRef.current?.focus({ preventScroll: true });
+      messageRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    }
+  }, [state, pending]);
   const isUploading = uploadStatus.type === "uploading";
   const isBusy = pending || isUploading;
   const fieldErrors = state.fieldErrors;
@@ -111,13 +129,11 @@ export function FeedbackForm({
   async function handleScreenshotChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
 
-    if (!file) {
+    if (!file || uploadBusy.current) {
       return;
     }
 
     setUploadStatus({ type: "idle", message: "" });
-    setScreenshotPath("");
-    setScreenshotName("");
 
     if (!isFeedbackScreenshotMimeType(file.type)) {
       setUploadStatus({
@@ -142,26 +158,20 @@ export function FeedbackForm({
       message: `Uploading ${getReadableFileSize(file.size)} screenshot...`,
     });
 
-    const storagePath = getScreenshotPath(accountId, file);
-    const supabase = getSupabaseClient();
-    const { error } = await supabase.storage
-      .from(FEEDBACK_SCREENSHOTS_BUCKET)
-      .upload(storagePath, file, {
-        cacheControl: "3600",
-        contentType: file.type,
-        upsert: false,
-      });
+    uploadBusy.current = true;
+    const uploaded = await uploadControlledImage(file, accountId, "feedback_screenshot");
+    uploadBusy.current = false;
 
-    if (error) {
+    if (uploaded.status === "error") {
       setUploadStatus({
         type: "error",
-        message: error.message,
+        message: uploaded.message,
       });
       event.target.value = "";
       return;
     }
 
-    setScreenshotPath(storagePath);
+    setScreenshotPath(uploaded.path);
     setScreenshotName(file.name);
     setUploadStatus({
       type: "success",
@@ -202,6 +212,8 @@ export function FeedbackForm({
         {state.status !== "idle" ? (
           <p
             className={`mt-5 rounded-xl border px-4 py-3 text-sm leading-6 ${state.status === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-800"}`}
+            ref={messageRef}
+            tabIndex={-1}
             role={state.status === "error" ? "alert" : "status"}
             aria-live="polite"
           >
@@ -263,6 +275,8 @@ export function FeedbackForm({
             <input
               id="feedback-title"
               name="title"
+              value={title}
+              onChange={event => setTitle(event.target.value)}
               type="text"
               maxLength={160}
               required

@@ -14,6 +14,8 @@ values
   ('93000000-0000-4000-8000-000000000005', 'r1-rating-admin@example.invalid', '{}'),
   ('93000000-0000-4000-8000-000000000006', 'r1-rating-orphan@example.invalid', '{}');
 
+update auth.users set email_confirmed_at=now() where id::text like '93000000-%';
+
 update public.profiles
 set role = 'admin'
 where id = '93000000-0000-4000-8000-000000000005';
@@ -157,7 +159,7 @@ select throws_ok($test$select * from public.update_platform_feedback('93000000-0
 select throws_ok($test$select * from public.get_admin_platform_feedback(null, null, 100)$test$, '42501', 'insufficient_role', 'customer cannot retrieve administrator feedback notes through RPC');
 select lives_ok($test$select * from public.submit_platform_feedback('bug', 'R1 customer A submitted feedback', 'Synthetic customer submission.', '/r1-security-audit', null)$test$, 'customer can submit feedback using the protected API');
 select is((select reporter_user_id from public.platform_feedback where title = 'R1 customer A submitted feedback'), '93000000-0000-4000-8000-000000000001'::uuid, 'feedback submission records the authenticated customer as reporter');
-select throws_ok($test$select * from public.submit_platform_feedback('bug', 'R1 invalid screenshot', 'Synthetic invalid screenshot.', '/r1-security-audit', '93000000-0000-4000-8000-000000000002/other-account.png')$test$, '23514', 'invalid_screenshot_path', 'customer cannot associate another account screenshot path with feedback');
+select throws_ok($test$select * from public.submit_platform_feedback('bug', 'R1 invalid screenshot', 'Synthetic invalid screenshot.', '/r1-security-audit', '93000000-0000-4000-8000-000000000002/other-account.png')$test$, '23514', 'invalid_uploaded_image', 'customer cannot associate another account screenshot path with feedback');
 reset role;
 
 -- A second customer remains isolated after the first customer makes changes.
@@ -232,7 +234,7 @@ select throws_ok($test$select * from public.upsert_provider_rating('93000000-000
 select throws_ok($test$select * from public.remove_provider_rating('93000000-0000-4000-8000-000000000101')$test$, '42501', 'insufficient_role', 'missing-profile identity cannot remove a rating');
 select throws_ok($test$select * from public.moderate_provider_rating('93000000-0000-4000-8000-000000000202', 'removed')$test$, '42501', 'insufficient_role', 'missing-profile identity cannot moderate an existing rating');
 select throws_ok($test$select * from public.get_admin_provider_ratings('93000000-0000-4000-8000-000000000101')$test$, '42501', 'insufficient_role', 'missing-profile identity cannot retrieve private reviewer emails');
-select throws_ok($test$select * from public.submit_platform_feedback('bug', 'Missing profile feedback', 'Synthetic missing-profile attempt.', '/r1-security-audit', null)$test$, '42501', 'profile_not_found', 'missing-profile identity cannot submit protected feedback');
+select throws_ok($test$select * from public.submit_platform_feedback('bug', 'Missing profile feedback', 'Synthetic missing-profile attempt.', '/r1-security-audit', null)$test$, '42501', 'abuse_account_required', 'missing-profile identity cannot submit protected feedback');
 select throws_ok($test$select * from public.update_platform_feedback('93000000-0000-4000-8000-000000000301', 'closed', null)$test$, '42501', 'insufficient_role', 'missing-profile identity cannot edit existing feedback');
 select throws_ok($test$select * from public.get_admin_platform_feedback(null, null, 100)$test$, '42501', 'insufficient_role', 'missing-profile identity cannot read administrator feedback notes');
 reset role;
@@ -242,7 +244,7 @@ select set_config('request.jwt.claim.sub', '', true);
 select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 select throws_ok($test$select * from public.upsert_provider_rating('93000000-0000-4000-8000-000000000101', 5, 'Missing identity rating')$test$, '28000', 'not_authenticated', 'authenticated database role without identity cannot submit ratings');
 select throws_ok($test$select * from public.remove_provider_rating('93000000-0000-4000-8000-000000000101')$test$, '28000', 'not_authenticated', 'authenticated database role without identity cannot remove ratings');
-select throws_ok($test$select * from public.submit_platform_feedback('bug', 'Missing identity feedback', 'Synthetic missing-identity attempt.', '/r1-security-audit', null)$test$, '28000', 'not_authenticated', 'authenticated database role without identity cannot submit feedback');
+select throws_ok($test$select * from public.submit_platform_feedback('bug', 'Missing identity feedback', 'Synthetic missing-identity attempt.', '/r1-security-audit', null)$test$, '42501', 'abuse_account_required', 'authenticated database role without identity cannot submit feedback');
 reset role;
 
 -- Confirm denied callers did not change administrator state or other accounts.

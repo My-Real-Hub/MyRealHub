@@ -1,3 +1,4 @@
+import { readAbuseFeedback } from "@/lib/abuse/feedback";
 import {
   isContactDeliveryMethod,
   CONTACT_EMAIL_DELIVERY_STATUSES,
@@ -29,7 +30,7 @@ export type InquiryRpcClient = {
   rpc(
     name: string,
     args: Record<string, unknown>,
-  ): PromiseLike<{ data: unknown; error: { code?: string } | null }>;
+  ): PromiseLike<{ data: unknown; error: { code?: string; details?: string | null } | null }>;
 };
 
 export function isInquiryUuid(value: unknown): value is string {
@@ -71,8 +72,8 @@ export function parseInquirySubmissionReceipt(value: unknown): InquirySubmission
 
 type Saved = { status: "saved"; receipt: InquirySubmissionReceipt };
 export type InquirySubmissionResult = Saved | {
-  status: "conflict" | "invalid" | "denied" | "unknown";
-};
+  status: "conflict" | "invalid" | "denied" | "unknown" | "unavailable";
+} | { status: "limited"; retryAfterSeconds: number | null };
 export type InquiryRecoveryResult = Saved | { status: "not_found" | "denied" | "unknown" };
 
 export async function createInquirySubmission(
@@ -94,6 +95,9 @@ export async function createInquirySubmission(
       target_message: fields.message,
     });
     if (error) {
+      const abuse = readAbuseFeedback(error);
+      if (abuse?.kind === "limited") return { status: "limited", retryAfterSeconds: abuse.retryAfterSeconds };
+      if (abuse?.kind === "unavailable") return { status: "unavailable" };
       if (error.code === "PT409") return { status: "conflict" };
       if (error.code === "22023") return { status: "invalid" };
       if (error.code === "42501") return { status: "denied" };

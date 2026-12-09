@@ -10,6 +10,7 @@ const fixtureSource = [
   "import React, {useState, startTransition} from 'react';",
   "import {createRoot} from 'react-dom/client';",
   "import {ProviderProfileForm} from '@/components/providers/provider-profile-form';",
+  "\nwindow.URL.createObjectURL=()=>'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6f1sAAAAASUVORK5CYII=';\nwindow.__uploads=[];\nwindow.__upload=async(file,account,purpose)=>{window.__uploads.push({account,purpose});if(window.__uploadFails)return {status:'error',message:'You have made several uploads. Try again in 10 minutes.'};return {status:'success',path:account+'/_r7/11111111-2222-4333-8444-555555555556.png',publicUrl:URL.createObjectURL(file)};};\n",
   "const category='11111111-2222-4333-8444-555555555551', language='11111111-2222-4333-8444-555555555552', specialty='11111111-2222-4333-8444-555555555553';",
   "const initial={id:'11111111-2222-4333-8444-555555555554',revision:'2',details_revision:'1',serviceRegionIds:[],category_id:category,business_name:'Fixture business',display_name:'Fixture provider',bio:'First line\\nSecond line',phone:'555-0100',email:'fixture@example.invalid',website_url:'',city:'Ottawa',province_state:'ON',country:'Canada',profile_image_path:null,profile_image_url:null,status:'active',review_status:null,languageIds:[language],specialtyIds:[specialty]};",
   "function Fixture({options}){const [profile,setProfile]=useState({...initial,...options});window.__profile=profile;window.__refresh=(next)=>startTransition(()=>setProfile(next));return <ProviderProfileForm profile={profile} categories={[{id:category,name:'Inspection',slug:'inspection'}]} languages={[{id:language,name:'English',slug:'en'}]} specialties={[{id:specialty,category_id:category,name:'Residential',slug:'residential'}]} accountId={'11111111-2222-4333-8444-555555555555'} accountEmail={'fixture@example.invalid'} accountFullName={'Fixture provider'} />;}",
@@ -30,6 +31,8 @@ before(async () => {
       setup(builder) {
         builder.onResolve({ filter: /^@\/app\/provider\/dashboard\/actions$/ }, () => ({ path: "actions", namespace: "fixture" }));
         builder.onResolve({ filter: /^@\/lib\/supabase\/client$/ }, () => ({ path: "client", namespace: "fixture" }));
+        builder.onResolve({ filter: /^@\/lib\/uploads\/client$/ }, () => ({ path: "uploads", namespace: "fixture" }));
+        builder.onLoad({ filter: /^uploads$/, namespace: "fixture" }, () => ({ loader: "js", contents: "export const uploadControlledImage=(file,account,purpose)=>window.__upload(file,account,purpose);" }));
         builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({
           contents: args.path === "actions"
             ? "export const saveProviderProfile=(...args)=>window.__save(...args);"
@@ -141,5 +144,21 @@ test("unavailable saved specialties can be removed and the resulting submission 
     await submit(page).click();
     await expect(page.getByRole("status").filter({ hasText: "Saved for review." })).toBeVisible();
     await expect(submit(page)).toBeDisabled();
+  });
+});
+
+test("photo uploads use the correct purpose and preserve the edited form on quota failure",async()=>{
+  await withFixture({}, async page => {
+    const draft=page.getByRole("textbox", {name:"Bio",exact:true});await draft.fill("Keep these unsaved details");
+    await page.evaluate("window.__uploadFails=true");
+    await page.locator('input[type="file"]').setInputFiles({name:"fixture.png",mimeType:"image/png",buffer:Buffer.from([1,2,3])});
+    await expect(page.getByRole("alert").filter({hasText:"10 minutes"})).toBeVisible();
+    await expect(draft).toHaveValue("Keep these unsaved details");
+    await expect(page.locator('[name="profileImagePath"]')).toHaveValue("");
+    await page.evaluate("window.__uploadFails=false");
+    await page.locator('input[type="file"]').setInputFiles({name:"fixture.png",mimeType:"image/png",buffer:Buffer.from([1,2,3])});
+    await expect(page.locator('[name="profileImagePath"]')).toHaveValue(/\/_r7\//);
+    const uploads=await page.evaluate("window.__uploads") as {purpose:string}[];
+    assert.equal(uploads.length,2);assert.ok(uploads.every((row:{purpose:string})=>row.purpose==="listing_image"));
   });
 });

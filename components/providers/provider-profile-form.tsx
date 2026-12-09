@@ -18,9 +18,8 @@ import {
 import {
   isProviderProfileImageType,
   PROVIDER_PROFILE_IMAGE_MAX_SIZE,
-  PROVIDER_PROFILE_IMAGES_BUCKET,
 } from "@/lib/providers/profile-image";
-import { getSupabaseClient } from "@/lib/supabase/client";
+import { uploadControlledImage } from "@/lib/uploads/client";
 
 export type ProviderProfileFormData = {
   id: string;
@@ -95,12 +94,6 @@ const labelClassName = "flex flex-col gap-2 text-sm font-medium text-stone-800";
 
 const sectionClassName = "grid min-w-0 gap-5 border-t border-stone-100 pt-6";
 
-const extensionByMimeType: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
 function inputClassName(hasError: boolean, className = inputBaseClassName) {
   return `${className} ${hasError ? errorFieldClassName : ""}`;
 }
@@ -173,7 +166,7 @@ function UploadMessage({ status }: { status: UploadStatus }) {
         : "text-stone-600";
 
   return (
-    <p className={`text-sm font-medium ${className}`} aria-live="polite">
+    <p className={`text-sm font-medium ${className}`} role={status.type === "error" ? "alert" : "status"} aria-live="polite">
       {status.message}
     </p>
   );
@@ -205,16 +198,6 @@ function getInitials(name: string) {
   return initials || "MR";
 }
 
-function getUploadPath(accountId: string, file: File) {
-  const extension = extensionByMimeType[file.type] ?? "jpg";
-  const randomPart =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-  return `${accountId}/${randomPart}.${extension}`;
-}
-
 function getReadableFileSize(bytes: number) {
   return `${Math.round(bytes / 1024 / 102.4) / 10} MB`;
 }
@@ -240,8 +223,6 @@ export function ProviderProfileForm({
   accountEmail,
   accountFullName,
   accountPhone = null,
-  accountProfileImagePath = null,
-  accountProfileImageUrl = null,
 }: ProviderProfileFormProps) {
   // Keep the displayed content and its revision together across other forms' revalidation.
   const [profile] = useState(initialProfile);
@@ -270,10 +251,11 @@ export function ProviderProfileForm({
   >(null);
   const [languageSearch, setLanguageSearch] = useState("");
   const [isLanguagePickerOpen, setIsLanguagePickerOpen] = useState(false);
-  const [imagePath, setImagePath] = useState(profile ? profile.profile_image_path ?? "" : accountProfileImagePath ?? "");
-  const [imagePreviewUrl, setImagePreviewUrl] = useState(profile ? profile.profile_image_url ?? "" : accountProfileImageUrl ?? "");
+  const [imagePath, setImagePath] = useState(profile?.profile_image_path ?? "");
+  const [imagePreviewUrl, setImagePreviewUrl] = useState(profile?.profile_image_url ?? "");
   const [removeImage, setRemoveImage] = useState(false);
   const [objectPreviewUrl, setObjectPreviewUrl] = useState("");
+  const uploadBusy = useRef(false);
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>({
     type: "idle",
     message: "",
@@ -376,7 +358,7 @@ export function ProviderProfileForm({
   async function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
 
-    if (!file) {
+    if (!file || uploadBusy.current) {
       return;
     }
 
@@ -414,32 +396,23 @@ export function ProviderProfileForm({
       message: `Uploading ${getReadableFileSize(file.size)} image...`,
     });
 
-    const supabase = getSupabaseClient();
-    const storagePath = getUploadPath(accountId, file);
-    const { error } = await supabase.storage
-      .from(PROVIDER_PROFILE_IMAGES_BUCKET)
-      .upload(storagePath, file, {
-        cacheControl: "3600",
-        contentType: file.type,
-        upsert: false,
-      });
+    uploadBusy.current = true;
+    const uploaded = await uploadControlledImage(file, accountId, "listing_image");
+    uploadBusy.current = false;
 
-    if (error) {
+    if (uploaded.status === "error") {
       setImagePreviewUrl(previousImageUrl);
       setImagePath(previousImagePath);
       setUploadStatus({
         type: "error",
-        message: "The image could not be uploaded. Your previous selection is unchanged. Please try again.",
+        message: uploaded.message,
       });
       event.target.value = "";
       return;
     }
 
-    const {
-      data: { publicUrl },
-    } = supabase.storage
-      .from(PROVIDER_PROFILE_IMAGES_BUCKET)
-      .getPublicUrl(storagePath);
+    const storagePath = uploaded.path;
+    const publicUrl = uploaded.publicUrl;
 
     setRemoveImage(false);
     setImagePath(storagePath);

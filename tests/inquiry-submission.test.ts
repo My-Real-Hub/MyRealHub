@@ -73,6 +73,13 @@ test("database conflicts, validation and authorization failures remain distinct"
   }
 });
 
+test("inquiry quota denial carries a safe wait and store failures remain unavailable", async () => {
+  const limited: InquiryRpcClient = { rpc: async () => ({ data: null,
+    error: { code: "PT429", details: '{"retry_after_seconds":120}' } }) };
+  assert.deepEqual(await createInquirySubmission(limited, { ...fields, submissionId, providerId }), { status: "limited", retryAfterSeconds: 120 });
+  assert.deepEqual(await createInquirySubmission(client(null, "55000"), { ...fields, submissionId, providerId }), { status: "unavailable" });
+});
+
 test("transport exceptions, timeouts and malformed success responses retain an unknown outcome", async () => {
   for (const api of [
     client(null, "57014"), client(null, "FETCH_ERROR"), client(undefined),

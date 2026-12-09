@@ -3,6 +3,19 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select no_plan();
+-- These R6 regression cases exercise many valid saves/retries in one transaction.
+-- R7 defaults are tested separately; higher isolated-only allowances let the
+-- original integrity scenarios finish. All configuration changes roll back.
+do $$
+declare r record;
+begin
+ if to_regprocedure('app_private.configure_abuse_quota_allowance(text,text,text,integer,bigint,bigint,text)') is not null then
+  for r in select * from app_private.abuse_quota_rules where action in ('inquiry_create','inquiry_email_attempt') loop
+   perform app_private.configure_abuse_quota_allowance(r.action,r.scope,r.metric,r.window_seconds,100000,r.revision,'isolated R6 integrity regression');
+  end loop;
+ end if;
+end;
+$$;
 
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('99000000-0000-4000-8000-000000000001','outbox-customer@example.invalid',now(),'{}'),

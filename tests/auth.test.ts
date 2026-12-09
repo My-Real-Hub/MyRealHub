@@ -60,6 +60,8 @@ test("only an actual signup response can enter the confirmation flow", () => {
 });
 
 test("login and email delivery errors offer the appropriate recovery path", () => {
+  assert.match(getAuthErrorMessage({ code: "over_email_send_rate_limit", message: "For security purposes, you can only request this after 58 seconds." }, "failed"), /wait 58 seconds/);
+  assert.ok(!getAuthErrorMessage({ code: "over_email_send_rate_limit", message: "PRIVATE SMTP details" }, "failed").includes("PRIVATE"));
   assert.match(
     getAuthErrorMessage({ code: "invalid_credentials" }, "failed"),
     /Forgot password/,

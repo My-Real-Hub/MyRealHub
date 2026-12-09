@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireProfileCapability } from "@/lib/auth/session";
 import { normalizeEmail, validateEmail } from "@/lib/auth/validation";
+import { getAuthErrorMessage } from "@/lib/auth/feedback";
 import {
   isContactDeliveryMethod,
   type ContactDeliveryMethod,
@@ -187,11 +188,13 @@ export async function saveAccountSettings(
   }
 
   if (emailUpdate?.error) {
+    const guidance = getAuthErrorMessage({ code: emailUpdate.error.code, message: emailUpdate.error.message },
+      "The email change could not be requested. Review your email address and try again.");
     return {
       status: "error",
-      message: "Your account details were saved, but the email change could not be requested. Review your email address and try again.",
+      message: "Your account details were saved. " + guidance,
       revision: saved.revision,
-      fieldErrors: { email: emailUpdate.error.message },
+      fieldErrors: { email: guidance },
     };
   }
 

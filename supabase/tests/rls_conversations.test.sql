@@ -240,13 +240,13 @@ select throws_ok($sql$
 $sql$, '42501', null, 'missing-profile account cannot create an inquiry');
 select throws_ok($sql$
   select * from public.send_contact_request_message('92000000-0000-4000-8200-000000000002', 'Must fail.')
-$sql$, '42501', 'profile_not_found', 'missing-profile account cannot send a message');
+$sql$, '42501', 'abuse_account_required', 'missing-profile account cannot send a message');
 select throws_ok($sql$
   select * from public.mark_contact_request_conversation_read('92000000-0000-4000-8200-000000000002')
-$sql$, '42501', 'contact_request_not_found', 'missing-profile account cannot mark a conversation read');
+$sql$, '42501', 'abuse_account_required', 'missing-profile account cannot mark a conversation read');
 select throws_ok($sql$
   select * from public.update_contact_request_conversation_status('92000000-0000-4000-8200-000000000002', 'archived', null)
-$sql$, '42501', 'contact_request_not_found', 'missing-profile account cannot change conversation status');
+$sql$, '42501', 'abuse_account_required', 'missing-profile account cannot change conversation status');
 select throws_ok($sql$
   select public.update_provider_communication_preferences('92000000-0000-4000-8100-000000000011', true, 'in_app', false, 'intruder@example.invalid')
 $sql$, '42501', 'insufficient_role', 'missing-profile account cannot update communication preferences');

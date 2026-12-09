@@ -385,6 +385,8 @@ export function ProviderLocationSearchFields({
             Enter an address or postal code, or place a pin on the map.
           </p>
 
+          <p className="mt-2 text-xs text-stone-500">Address search powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer" className="underline">Geoapify</a>. Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a>.</p>
+
           <div className="relative mt-4">
             <label
               htmlFor="provider-search-address"
