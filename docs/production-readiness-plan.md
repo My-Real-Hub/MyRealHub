@@ -64,10 +64,14 @@ Scheduled delivery is enabled and idle without error. Core R6 application/live
 work is complete. The owner then requested a manual Resume button. That
 follow-up is implemented and locally verified (1,137 SQL assertions / 19 suites,
 284 unit/action tests, 44 offline components, lint, types and build).
-Additive migration 47 is applied with dispatch/Cron/revision unchanged. Its
-application commit/sync and Production deployment, followed by the owner's live
-Pause → Resume check, remain. Keep the R6 branch through that handoff; do not
-start R7 until its branch has been verified.
+Additive migration 47 is applied; the owner committed/synced `87a673d` and
+deployed it to Production. Authenticated metadata confirms that exact R6 commit
+is Ready and serves `myrealhub.ca`. The owner confirmed both live controls work;
+hosted control/Cron are enabled at revision `7` after the revision-5 baseline,
+with no extra SMTP attempts or active jobs. **R6 is complete**, including this
+follow-up. Only the final verification-note commit/sync remains; no application
+redeployment is needed for those notes. Keep the R6 branch through that handoff,
+and verify the intended R7 branch before implementation.
 
 ## Decision and current position
 

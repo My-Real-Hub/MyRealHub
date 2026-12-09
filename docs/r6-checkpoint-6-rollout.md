@@ -1,8 +1,8 @@
 # R6 checkpoint 6: staged production rollout
 
-Status: **core application/deployed verification complete; manual Resume follow-up
-awaits application deployment and owner check**, December 8, 2026
-(America/Toronto). Initial rollout began December 4. Git handoff remains.
+Status: **R6 application/deployed verification complete, including manual Resume**,
+December 8, 2026 (America/Toronto). Initial rollout began December 4. Only the
+final verification-note commit/sync remains.
 Branch verified: `MYR-53-R6-Reliable-Customer-Inquiries-and-Email-Delivery-Retries`.
 Earlier uncommitted R6 changes were preserved. See
 [R6 completion and verification](r6-completion-verification.md).
@@ -11,12 +11,12 @@ Earlier uncommitted R6 changes were preserved. See
 
 | Target | Verified state |
 | --- | --- |
-| Repository | `My-Real-Hub/MyRealHub`; owner committed and synced R6 as `3148c58e80ff8b13365e4d662dfa62f43431b742`. Local and remote branch heads match. |
+| Repository | `My-Real-Hub/MyRealHub`; owner committed and synced the final R6 application as `87a673dfbecfe98ab8cdea1085bb815c9468df80`. Local and upstream matched; workspace was clean before these final documentation edits. |
 | Vercel | Team `team_d9dCftWVBDAR3KyhxTDs2HDW`, project `prj_26dN6mJjiNkyJInotHZ7Cslpp1fW` (`my-real-hub`). |
-| Live application | `myrealhub.ca` aliases rebuilt ready Production R6 deployment `dpl_8YZ3YkyvkNemVHKNFgnpT1g6LYXw`, commit `3148c58e80ff8b13365e4d662dfa62f43431b742`, with the worker environment configured. Team/project/branch/SHA/alias verified through metadata. |
+| Live application | `myrealhub.ca` aliases ready Production R6 deployment `dpl_HwdDRdN1ZZF3yMyFLCySzDMedcnj`, commit `87a673dfbecfe98ab8cdea1085bb815c9468df80`, with the worker environment configured. Project/branch/SHA/alias verified through authenticated metadata. |
 | Supabase | Linked project `eywzwkfeghbhwtsnjuti`. Hosted history now has **47 migrations**, latest `20261208010000`, including the final contract and additive manual Resume RPC. |
-| Scheduled delivery | **Enabled after verified pause/recovery/resume.** Both real emails were confirmed received once; failed history is retained and no active/attention jobs remain. Owner chose to keep provider alerts On. |
-| Final contract | Copied unchanged from the reviewed rollout artifact into root migrations and applied after the verified R6 deployment and live save/receipt check. Ordinary table/column INSERT is closed; authorized creation/receipt RPC grants remain. The new migration needs the final Git handoff. |
+| Scheduled delivery | **Enabled after the owner's live Pause/Resume test.** Control revision advanced from `5` to `7`. Both earlier real emails were confirmed received once; failed history is retained and no active/attention jobs remain. Owner chose to keep provider alerts On. |
+| Final contract | Copied unchanged from the reviewed rollout artifact into root migrations and applied after the verified R6 deployment and live save/receipt check. Ordinary table/column INSERT is closed; authorized creation/receipt RPC grants remain. Migrations 46–47 are committed/synced in `87a673d`. |
 
 Only read-only Vercel metadata was accessed. Existing SMTP/service credentials
 were not decrypted or changed. The worker Secret is saved as Production-only;
@@ -311,11 +311,25 @@ history. Readback confirms 47 migrations and the expected RPC grants/owner/empty
 search path. Enabled control/Cron and revision `5` were preserved; no delivery
 was triggered and no preference was changed by this migration.
 
-Remaining: owner commit/sync the new application/tests, migrations 46–47 and
-notes on the existing R6 branch; deploy the new commit to Production; verify its
-SHA/alias; owner clicks Pause → Resume on the live Email delivery page and checks
-the refreshed state. Do not mark this follow-up deployed or tested live until
-those steps pass. Earlier core delivery/recovery evidence remains valid.
+The owner committed/synced `87a673dfbecfe98ab8cdea1085bb815c9468df80` and deployed
+it to Production. Authenticated Vercel metadata confirms that exact R6 commit is
+Ready, targets Production, belongs to the intended project, and serves
+`myrealhub.ca`. The local/upstream hashes matched and the workspace was clean.
+Before the live controls test, hosted readback showed enabled control/Cron at
+revision `5`.
+
+The owner then confirmed both Pause/Resume buttons are working. Hosted readback
+showed enabled control and Cron at revision `7`, zero active/attention jobs,
+two accepted attempts and provider alerts still On. The operator performed no
+toggle during this check. This verifies the owner resumed sending through the
+deployed app. Evidence: `manual-resume-production-deployment.json`,
+`manual-resume-deployment-baseline.json` and `manual-resume-owner-check.json` in
+the ignored checkpoint artifacts.
+
+**R6, including this follow-up, is complete.** Only these final completion notes
+need commit/sync on the R6 branch; no application redeployment is required for
+that documentation-only handoff. Verify the intended R7 branch before any R7
+implementation.
 
 ## Sending capacity and public-launch sizing
 

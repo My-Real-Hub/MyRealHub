@@ -1,20 +1,21 @@
 # R6 completion and verification
 
-**Core R6 application work and deployed acceptance checks are complete**, verified
-December 8, 2026 (America/Toronto). The owner subsequently requested a manual
-Resume control. That follow-up is implemented and tested locally, and its
-additive migration 47 is applied. Its commit/sync, Production deployment and
-owner-operated Pause → Resume check remain. Keep the R6 branch through this
-handoff. R7 implementation has not started.
+**R6 application work and deployed acceptance checks are complete**, including
+the manual Resume follow-up, verified December 8, 2026 (America/Toronto).
+Application/tests/migrations are committed and synced in `87a673d` and deployed
+to Production. The owner confirmed both controls work; hosted readback confirms
+delivery and Cron enabled at revision `7` after the earlier revision-5 baseline.
+Only this final documentation commit/sync remains. R7 implementation has not
+started.
 
-## Verified core release (before the Resume follow-up)
+## Verified release and final state
 
 | Item | Evidence |
 | --- | --- |
-| Branch/source | `MYR-53-R6-Reliable-Customer-Inquiries-and-Email-Delivery-Retries`; deployed application commit `3148c58e80ff8b13365e4d662dfa62f43431b742`. |
-| Production | `myrealhub.ca`, ready rebuilt deployment `dpl_8YZ3YkyvkNemVHKNFgnpT1g6LYXw`. Owner performed the deployment; team/project/commit/alias were verified. |
-| Database | Supabase `eywzwkfeghbhwtsnjuti`, **46 migrations**, latest `20261204050000`. |
-| Sending | Named one-minute Supabase Cron schedule and private dispatch control enabled; latest check idle with no error. |
+| Branch/source | `MYR-53-R6-Reliable-Customer-Inquiries-and-Email-Delivery-Retries`; deployed application commit `87a673dfbecfe98ab8cdea1085bb815c9468df80`. Local/upstream matched and workspace was clean before these final notes. |
+| Production | `myrealhub.ca`, ready Production deployment `dpl_HwdDRdN1ZZF3yMyFLCySzDMedcnj`. Owner performed the deployment; project/commit/branch/alias were verified. |
+| Database | Supabase `eywzwkfeghbhwtsnjuti`, **47 migrations**, latest `20261208010000`. |
+| Sending | Named one-minute Supabase Cron schedule and private dispatch control enabled; revision `7` after the owner's live Pause → Resume test. |
 | Final queue | No ready/processing/retry/attention jobs. Two sent jobs, one retained cancelled failure generation, two accepted SMTP attempts and one administrator recovery audit. |
 | Provider preference | Owner explicitly chose to keep optional inbox email alerts **On**. No preference rollback is required. |
 | Secrets | Signing key in private Vault and Production-only Vercel Secret; enabled flag exactly `true`. Preview worker remains disabled. Temporary DPAPI key copy, setup helpers and private SQL were removed. No secret value was printed or committed. |
@@ -36,7 +37,7 @@ available. Existing historical inquiries were not automatically queued or replay
 | Failures are observable | Private job/attempt/error history, queue age, HTTP/worker health, safe administrator projection and Needs attention view verified. The earlier failed generation and error remain stored after recovery. |
 | Delivery and controls work live | Actual Cron → pg_net → HMAC-protected Production route → database/SMTP → acknowledgement succeeded. Owner confirmed one initial notification and exactly one recovery email, plus the saved MyRealHub messages. |
 | Restricted worker/admin operations | Full isolated role/ACL checks passed. Hosted catalog confirms private schema/tables/functions ungranted to API roles, service-only worker RPCs, administrator RPC grants/checks, fixed owners/search paths and RLS. Unsigned live HTTP returned 403; signed nonce replay returned `replayed` without another send. |
-| Pause and resume | Owner clicked the live administrator Pause control; both control and Cron became disabled. The operator separately resumed the schedule through Supabase after verifying recovery. No self-resume was performed by the recovery button. Sent history was preserved throughout. |
+| Pause and resume | Initial recovery test used owner-operated Pause and a separate operator Supabase resume. After the follow-up deployment, the owner used the application's Pause/Resume controls and confirmed both work. Hosted revision advanced from `5` to `7` with control and Cron enabled; no additional SMTP attempt or active job appeared. Recovery/status reads do not resume delivery automatically. |
 
 The live failure was a **deliberate, single-job preparation-failure simulation**
 through the existing service-only claim/pause RPCs, not a real SMTP outage.
@@ -93,9 +94,12 @@ Migration `20261208010000` was applied after an isolated pass and a dry run show
 only that migration. Hosted readback confirms 47 migrations and constrained
 Resume RPC ownership/search path/grants. Dispatch and Cron both stayed enabled,
 revision stayed `5`, accepted attempts stayed two, and provider alerts stayed On.
-No live pause/resume was performed to test this addition; the owner will operate
-the new controls after deployment. A notification already sending when paused
-may finish. Auth confirmation/password-reset emails follow their separate flow.
+After committing/deploying `87a673d`, the owner confirmed both live controls work.
+Readback then showed revision `7`, dispatch enabled, Cron active, two accepted
+attempts, no active/attention jobs, and provider alerts On. The operator did not
+toggle delivery during this owner check. A notification already sending when
+paused may finish. Auth confirmation/password-reset emails follow their
+separate flow.
 
 Public-launch capacity remains a later gate: the conservative current schedule
 attempts at most one notification per minute across the app (about 60 attempts
@@ -105,17 +109,11 @@ before treating volume capacity as established.
 
 The separately deferred R2 fresh-signup/resend retest remains unchanged.
 
-The owner should commit/sync:
-
-- `supabase/migrations/20261204050000_contract_inquiry_creation.sql`
-- `supabase/migrations/20261208010000_allow_admin_inquiry_email_resume.sql`
-- Resume action/component/error handling and their SQL/action/component tests.
-- R6 completion/rollout notes and the current readiness-plan update.
-
-After commit/sync, deploy that new R6 commit to Production. Verify its SHA and
-`myrealhub.ca` alias, then have the owner select Pause, confirm Paused, select
-Resume, and confirm delivery/schedule return to enabled. Refresh must retain that
-state. This follow-up remains pending live verification until those steps pass.
+Commit `87a673d` contains the application, tests, migrations 46–47 and the earlier
+notes. Its Production deployment and owner-operated controls check are complete.
+Only the completion/rollout/readiness documentation updated after that test
+needs commit/sync. No application redeployment is needed for this documentation
+handoff.
 
 Keep the current R6 branch through that handoff. Verify a clean workspace and
 the intended R7 branch before any R7 implementation. Pause dispatch before an
