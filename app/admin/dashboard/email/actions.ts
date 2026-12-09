@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentProfile } from "@/lib/auth/session";
+import { getInquiryWorkerSecret } from "@/lib/email/inquiry-worker-signature";
 import { emailOperationError, type EmailOperationFormState } from "@/lib/inquiries/email-operations";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -65,6 +66,29 @@ export async function pauseInquiryEmailDispatch(
     if (!data || data.enabled !== false) return emailOperationError(undefined, undefined);
     revalidatePath("/admin/dashboard/email");
     return { status: "success", message: "Scheduled delivery is paused. A message already sending may still finish." };
+  } catch {
+    return emailOperationError(undefined, undefined);
+  }
+}
+
+export async function resumeInquiryEmailDispatch(
+  _previous: EmailOperationFormState, form: FormData,
+): Promise<EmailOperationFormState> {
+  if (!await administratorMatches(form)) return emailOperationError("42501", undefined);
+  const expectedRevision = field(form, "expectedRevision");
+  if (!validRevision(expectedRevision)) return invalidForm();
+  if (!getInquiryWorkerSecret()) return {
+    status: "error",
+    message: "Configure and deploy the email worker before resuming scheduled delivery.",
+    refreshRequired: true,
+  };
+  try {
+    const supabase = await getServerSupabaseClient();
+    const { data, error } = await supabase.rpc("resume_inquiry_email_dispatch", { target_expected_revision: expectedRevision });
+    if (error) return emailOperationError(error.code, error.message);
+    if (!data || data.enabled !== true) return emailOperationError(undefined, undefined);
+    revalidatePath("/admin/dashboard/email");
+    return { status: "success", message: "Scheduled delivery resumed. Waiting notifications will be processed on the next scheduled run." };
   } catch {
     return emailOperationError(undefined, undefined);
   }

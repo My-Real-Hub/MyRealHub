@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
-import { pauseInquiryEmailDispatch, recoverInquiryEmail } from "@/app/admin/dashboard/email/actions";
+import { pauseInquiryEmailDispatch, recoverInquiryEmail, resumeInquiryEmailDispatch } from "@/app/admin/dashboard/email/actions";
 import { idleEmailOperationState, type EmailOperationFormState } from "@/lib/inquiries/email-operations";
 
 const buttonClass = "min-h-11 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-500";
@@ -76,23 +76,36 @@ export function InquiryEmailRecoveryForm({ administratorId, requestId, jobId, re
 export function InquiryEmailDispatchControls({ administratorId, revision, enabled }: {
   administratorId: string; revision: string; enabled: boolean;
 }) {
-  const [state, action, pending] = useActionState(pauseInquiryEmailDispatch, idleEmailOperationState);
+  const router = useRouter();
+  return (
+    <div>
+      <button type="button" onClick={() => router.refresh()} className="min-h-11 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold">Refresh status</button>
+      <InquiryEmailDispatchForm key={(enabled ? "pause:" : "resume:") + revision}
+        administratorId={administratorId} revision={revision} enabled={enabled} />
+    </div>
+  );
+}
+
+function InquiryEmailDispatchForm({ administratorId, revision, enabled }: {
+  administratorId: string; revision: string; enabled: boolean;
+}) {
+  const [state, action, pending] = useActionState(
+    enabled ? pauseInquiryEmailDispatch : resumeInquiryEmailDispatch, idleEmailOperationState,
+  );
   const formRef = useRef<HTMLFormElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const refresh = useOperationFeedback(state, formRef, feedbackRef);
   return (
-    <div>
-      <button type="button" onClick={refresh} className="min-h-11 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold">Refresh status</button>
-      {enabled ? (
-        <form ref={formRef} action={action} className="mt-3">
-          <input type="hidden" name="administratorId" value={administratorId} />
-          <input type="hidden" name="expectedRevision" value={revision} />
-          <button className={buttonClass} disabled={pending || state.status === "success" || state.refreshRequired}>
-            {pending ? "Pausing…" : state.status === "success" ? "Paused" : "Pause scheduled delivery"}
-          </button>
-          <OperationFeedback state={state} feedback={feedbackRef} refresh={refresh} />
-        </form>
-      ) : null}
-    </div>
+    <form ref={formRef} action={action} className="mt-3">
+      <input type="hidden" name="administratorId" value={administratorId} />
+      <input type="hidden" name="expectedRevision" value={revision} />
+      {!enabled ? <p className="mb-3 max-w-xs text-sm leading-6 text-stone-600">Delivery stays paused until resumed. Resuming starts processing queued notifications.</p> : null}
+      <button className={buttonClass} disabled={pending || state.status === "success" || state.refreshRequired}>
+        {enabled
+          ? pending ? "Pausing…" : state.status === "success" ? "Paused" : "Pause scheduled delivery"
+          : pending ? "Resuming…" : state.status === "success" ? "Resumed" : "Resume scheduled delivery"}
+      </button>
+      <OperationFeedback state={state} feedback={feedbackRef} refresh={refresh} />
+    </form>
   );
 }

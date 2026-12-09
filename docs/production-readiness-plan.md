@@ -13,7 +13,7 @@ The separate R2 fresh-signup/resend manual retest remains deferred and is not
 counted as passed. The original audit and estimates below remain historical;
 other R tasks retain their own acceptance gates.
 
-## R6 status update — December 4, 2026
+## R6 status update — December 8, 2026
 
 The R6 branch was verified before implementation:
 `MYR-53-R6-Reliable-Customer-Inquiries-and-Email-Delivery-Retries`.
@@ -24,25 +24,50 @@ The R6 branch was verified before implementation:
 [checkpoint 5 scheduled dispatch/administrator recovery](r6-checkpoint-5-verification.md)
 are complete locally. The worker uses durable leases, immutable MIME, classified
 attempt history and bounded retries. The signed Supabase Cron/pg_net dispatcher
-is installed inactive. Administrators can monitor delivery, pause dispatch and
+was installed inactive. Administrators can monitor delivery, pause dispatch and
 recover failed notifications without duplicating inquiries or losing history.
 Verification passed 1,072 SQL assertions, 280 unit/action tests, 25 complete local
 handler/database/SMTP/operations scenarios, 20 inquiry API checks and 41 offline
 component checks, plus lint, types and the production build. The unreleased
-42→43 migration publication gap was closed after verifying that production still
-has only 41 migrations. The final INSERT-revocation contract is reviewed under
+42→43 migration publication gap was closed after verifying that production then
+had only 41 migrations. The final INSERT-revocation contract was reviewed under
 `supabase/rollout/`, outside automatically applied migrations until the replacement
 application is deployed.
 
-[Checkpoint 6 rollout](r6-checkpoint-6-rollout.md) is in progress. Additive
-migrations 42–45 are now applied to hosted Supabase; its scheduler/control remain
-disabled, no signing key is installed and no historical email was queued.
-Production still serves the R5 application. The 1,097 SQL assertions pass both
+[Core R6 application work and deployed verification are complete](r6-completion-verification.md).
+The [checkpoint 6 rollout](r6-checkpoint-6-rollout.md) records the evidence. Additive
+migrations 42–45 and the final contract migration 46 are now applied to hosted
+Supabase; no historical email was queued. The owner rebuilt Production with its
+private worker Secret and exact `true` flag. The scheduler/control were enabled:
+the native signed dispatch returned HTTP 200, its durable nonce was observed and
+the first notification was accepted by SMTP on attempt 1. Unsigned access and
+signed nonce replay were rejected without additional attempts. Live administrator-page and inquiry-save/refresh
+checks passed. An explicit second inquiry after enabling the provider's optional
+alert saved one new inquiry, one initial message and one queued notification.
+The first alerts-off inquiry remains saved without a job; observed refreshes
+created no duplicate records. The live administrator view shows the one waiting
+notification, which has now reached `sent` with one attempt.
+The owner committed/synced `3148c58` and deployed it to Production; Vercel metadata
+confirms the R6 branch/SHA serves `myrealhub.ca`. The 1,097 SQL assertions pass both
 before and after the final contract locally, and all 25 worker/operations plus
 20 inquiry API scenarios pass against the contracted isolated database.
-The owner Git/deployment handoff, hosted contract migration, production secret
-configuration, activation and owner-operated live acceptance remain open.
-R6 is not complete; application changes remain uncommitted on the R6 branch.
+The owner confirmed the MyRealHub message and real notification email were
+received. The temporary local signing-key copy and setup helpers were removed.
+The owner paused scheduled delivery, then recovered a third explicit test inquiry
+after a controlled, zero-SMTP preparation-failure simulation. One administrator
+audit and one replacement generation were created without another inquiry or
+message. The schedule was resumed and its next run completed that notification
+with one SMTP acceptance; prior failure history remains intact. No active or
+attention jobs remain, and final hosted permission checks pass. The owner
+confirmed exactly one recovery email and chose to keep provider alerts On.
+Scheduled delivery is enabled and idle without error. Core R6 application/live
+work is complete. The owner then requested a manual Resume button. That
+follow-up is implemented and locally verified (1,137 SQL assertions / 19 suites,
+284 unit/action tests, 44 offline components, lint, types and build).
+Additive migration 47 is applied with dispatch/Cron/revision unchanged. Its
+application commit/sync and Production deployment, followed by the owner's live
+Pause → Resume check, remain. Keep the R6 branch through that handoff; do not
+start R7 until its branch has been verified.
 
 ## Decision and current position
 

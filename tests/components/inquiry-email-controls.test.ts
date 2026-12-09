@@ -12,7 +12,7 @@ const source = [
   "const initial={administratorId:'b2000000-0000-4000-8000-000000000091',requestId:'b2000000-0000-4000-8000-000000000001',jobId:'b2000000-0000-4000-8100-000000000001',revision:'2',updatedAt:'2026-12-04T12:00:00Z',operationId:'b2000000-0000-4000-8200-000000000001',needsConfirmation:false};",
   "function Fixture({options}){const[props,setProps]=useState({...initial,...options});window.__refresh=next=>startTransition(()=>setProps(current=>({...current,...next})));return options.dispatch?<InquiryEmailDispatchControls {...props} enabled={props.enabled}/>:<InquiryEmailRecoveryForm {...props}/>;}",
   "window.__act=async(previous,data)=>{window.__submissions.push(Object.fromEntries(data.entries()));if(window.__hold)await new Promise(resolve=>window.__release=resolve);return window.__result||{status:'success',message:'Queued for the original inquiry.'};};",
-  "window.__routerRefresh=()=>window.__refreshCalls++;window.__mount=options=>{window.__submissions=[];window.__refreshCalls=0;createRoot(document.getElementById('root')).render(<Fixture options={options}/>);};",
+  "window.__routerRefresh=()=>{window.__refreshCalls++;if(window.__saved)window.__refresh(window.__saved);};window.__mount=options=>{window.__submissions=[];window.__refreshCalls=0;createRoot(document.getElementById('root')).render(<Fixture options={options}/>);};",
 ].join("\n");
 let browser: Browser | undefined, bundle = "";
 before(async () => {
@@ -24,7 +24,7 @@ before(async () => {
       builder.onResolve({filter:/^@\/app\/admin\/dashboard\/email\/actions$/},()=>({path:"actions",namespace:"fixture"}));
       builder.onResolve({filter:/^next\/navigation$/},()=>({path:"router",namespace:"fixture"}));
       builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"js",contents:args.path==="actions"
-        ? "export const recoverInquiryEmail=(...args)=>window.__act(...args);export const pauseInquiryEmailDispatch=(...args)=>window.__act(...args);"
+        ? "export const recoverInquiryEmail=(...args)=>window.__act(...args);export const pauseInquiryEmailDispatch=(...args)=>window.__act(...args);export const resumeInquiryEmailDispatch=(...args)=>window.__act(...args);"
         : "const router={refresh:()=>window.__routerRefresh()};export const useRouter=()=>router;"}));
     }}],
   });
@@ -96,12 +96,58 @@ test("retryable review error and same-row server refresh keep original operation
     ]);
   });
 });
-test("paused controls allow status refresh and provide no client enable action",async()=>{
+test("paused controls require an explicit Resume click; opening and refreshing do not restart delivery",async()=>{
   await fixture({dispatch:true,enabled:false},async page=>{
-    await expect(page.getByRole("button")).toHaveCount(1);
-    await expect(page.getByRole("button",{name:/enable|resume|pause scheduled/i})).toHaveCount(0);
+    await expect(page.getByRole("button",{name:"Resume scheduled delivery"})).toBeEnabled();
+    await expect(page.getByRole("button",{name:"Pause scheduled delivery",exact:true})).toHaveCount(0);
+    await expect(page.getByText(/Delivery stays paused until resumed/)).toBeVisible();
     await page.getByRole("button",{name:"Refresh status"}).click();
     assert.equal(await page.evaluate("window.__refreshCalls"),1);
+    assert.deepEqual(await page.evaluate("window.__submissions"),[]);
+  });
+});
+
+test("resume disables immediately while pending and after success until refreshed server state arrives",async()=>{
+  await fixture({dispatch:true,enabled:false},async page=>{
+    await page.evaluate("window.__hold=true");
+    await page.getByRole("button",{name:"Resume scheduled delivery"}).click();
+    await expect(page.getByRole("button",{name:"Resuming…"})).toBeDisabled();
+    assert.equal(await page.evaluate("window.__submissions.length"),1);
+    assert.equal(await page.evaluate("window.__submissions[0].expectedRevision"),"2");
+    await page.evaluate("window.__release()");
+    await expect(page.getByRole("button",{name:"Resumed",exact:true})).toBeDisabled();
+    await page.waitForFunction("window.__refreshCalls===1");
+    await page.evaluate("window.__refresh({enabled:true,revision:'3'})");
+    await expect(page.getByRole("button",{name:"Pause scheduled delivery",exact:true})).toBeEnabled();
+    await expect(page.getByRole("button",{name:"Resume scheduled delivery",exact:true})).toHaveCount(0);
+    assert.equal(await page.evaluate("window.__submissions.length"),1);
+  });
+});
+
+test("pause and resume switch controls automatically when saved server props refresh",async()=>{
+  await fixture({dispatch:true,enabled:true},async page=>{
+    await page.evaluate("window.__saved={enabled:false,revision:'3'}");
+    await page.getByRole("button",{name:"Pause scheduled delivery"}).click();
+    await expect(page.getByRole("button",{name:"Resume scheduled delivery"})).toBeEnabled();
+    await page.evaluate("window.__saved={enabled:true,revision:'4'}");
+    await page.getByRole("button",{name:"Resume scheduled delivery"}).click();
+    await expect(page.getByRole("button",{name:"Pause scheduled delivery"})).toBeEnabled();
+    assert.deepEqual(await page.evaluate("window.__submissions.map(item=>item.expectedRevision)"),["2","3"]);
+    assert.equal(await page.evaluate("window.__refreshCalls"),2);
+  });
+});
+
+test("stale Resume takes focus, prevents another attempt, and waits for reviewed refresh",async()=>{
+  await fixture({dispatch:true,enabled:false},async page=>{
+    await page.evaluate("window.__result={status:'error',message:'This delivery changed. Refresh and review.',refreshRequired:true}");
+    await page.getByRole("button",{name:"Resume scheduled delivery"}).click();
+    await expect(page.getByRole("alert")).toBeFocused();
+    await expect(page.getByRole("button",{name:"Resume scheduled delivery"})).toBeDisabled();
+    assert.equal(await page.evaluate("window.__refreshCalls"),0);
+    await page.evaluate("window.__refresh({enabled:true,revision:'3'})");
+    await expect(page.getByRole("button",{name:"Pause scheduled delivery"})).toBeEnabled();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    assert.equal(await page.evaluate("window.__submissions.length"),1);
   });
 });
 test("pause stays disabled after success and submits the current revision",async()=>{

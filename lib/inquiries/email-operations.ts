@@ -91,6 +91,7 @@ const labels: Record<string, string> = {
   job_unavailable: "This notification is unavailable.",
   inquiry_email_contract_incomplete: "The rollout's database protection step is incomplete.",
   worker_signing_key_missing: "The worker signing key is not configured.",
+  inquiry_email_scheduler_missing: "The delivery schedule is missing. Deployment setup needs review.",
   dispatch_enqueue_failed: "The database could not schedule a worker request.",
   dispatch_transport_failed: "The worker request failed to connect or timed out.",
   dispatch_http_failed: "The worker endpoint returned an error.",
@@ -107,6 +108,9 @@ export function emailOperationError(code: string | undefined, detail: string | u
   if (code === "PT409") return {
     status: "error", message: "This delivery changed after you opened the page. Refresh and review its latest status.",
     refreshRequired: true,
+  };
+  if (code === "42501" && detail === "inquiry_email_contract_incomplete") return {
+    status: "error", message: labels.inquiry_email_contract_incomplete, refreshRequired: true,
   };
   if (code === "42501") return {
     status: "error", message: "Administrator access is required. Sign in again and refresh this page.", refreshRequired: true,
