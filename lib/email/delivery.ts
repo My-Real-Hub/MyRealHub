@@ -6,7 +6,7 @@ import { domainToASCII } from "node:url";
 import { normalizeEmail, validateEmail } from "@/lib/auth/validation";
 import { getSmtpConfig } from "./config";
 
-type SendEmailInput = {
+export type SendEmailInput = {
   html: string;
   replyTo?: string;
   subject: string;

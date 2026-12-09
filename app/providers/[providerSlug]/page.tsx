@@ -911,6 +911,7 @@ export default async function PublicProviderProfilePage({
                     defaultName={currentProfile.fullName ?? ""}
                     defaultSubject={getDefaultContactSubject(providerName)}
                     providerId={provider.id}
+                    userId={currentProfile.id}
                     returnPath={contactReturnPath}
                   />
                 )}

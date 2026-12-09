@@ -3,6 +3,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select no_plan();
+-- Exercise the independent delivery-field trigger even after the final
+-- contract removes ordinary INSERT. This fixture-only grant is uncommitted and
+-- rolls back with the suite. inquiry_contract.test.sql checks the real ACLs.
+grant insert on public.contact_requests to authenticated;
 
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('97000000-0000-4000-8000-000000000001','mail-customer@example.invalid',now(),'{"role":"user"}'),

@@ -23,6 +23,7 @@ const icons: Record<string, ProviderDashboardIconName> = {
   "Profile details": "listing",
   "Status controls": "check",
   Ratings: "inquiries",
+  "Email delivery": "mail",
 };
 
 export function AdminDashboardNavigation({
