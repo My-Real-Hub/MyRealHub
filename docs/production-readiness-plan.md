@@ -339,21 +339,27 @@ fixture session/cache/action transport. There was no schema change: checkpoint
 2's 79 R8 SQL assertions are inherited, not repeated. Schema 56 and final fixture
 cleanup are verified locally. No production change or Git handoff was performed.
 
-**R8 remains in progress pending coordinated rollout and the owner's live
-two-browser checks.** Migrations 55–56 remain isolated-only; the last verified
-live baseline is R7 `d5a9ab0` / schema 54. The separate R2 fresh-account
-confirmation/resend retest remains deferred, not passed.
+**R8 remains in progress pending the application release and the owner's live
+two-browser checks.** Migrations 55–56 are now applied to production; the
+database is schema 56. The live application still serves R7 `d5a9ab0`.
+The separate R2 fresh-account confirmation/resend retest remains deferred,
+not passed.
 
-[Checkpoint 4 rollout preparation](r8-checkpoint-4-rollout.md) is complete.
-Hosted migration history matches the 54-migration local prefix and a linked
-dry run lists only the two reviewed R8 migrations. The live alias still serves
-Ready R7 deployment `dpl_4dZFKoux5trgTK1Qs9VmupMBZt9G` at `d5a9ab0`.
-Delivery, scheduling and quota cleanup remain enabled. Prepared read-only
-before/after catalog validation passed against hosted schema 54 and isolated
-schema 56; eight synthetic rejection cases passed. The 30 verified non-document
-application/test source hashes are unchanged. Production was not modified.
-The owner must commit/sync the current R8 branch to establish the release SHA
-before the database rollout, Production deployment and live browser checks.
+[Checkpoint 4 database rollout](r8-checkpoint-4-rollout.md) is complete.
+The owner committed reviewed R8 source as `2af7a2d`. The branch, clean workspace,
+all 37 preflight file hashes, linked project, fresh schema-54 catalog and exact
+two-migration dry run were verified before apply. Both migrations applied
+successfully. Hosted schema 56 now matches all local names/versions; the five
+function definitions/signatures/ACLs and three valid indexes match the isolated
+reference. Delivery, scheduling and quota cleanup remain enabled. Account and
+message data were preserved; no email or application deployment was performed.
+The live alias still serves Ready R7 deployment
+`dpl_4dZFKoux5trgTK1Qs9VmupMBZt9G` at `d5a9ab0`.
+
+At the final lookup, GitHub's R8 branch still points to `8de1c3d`, one commit
+behind local `2af7a2d`; the R8 push has not reached that branch. The owner must
+finish publishing R8 (including the new verification notes), then deploy its
+verified revision with Production settings and complete the live browser checks.
 
 ## Decision and current position
 
