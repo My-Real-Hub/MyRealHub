@@ -229,12 +229,43 @@ email is sent. Raw reply-column access and unauthorized reply writes are denied.
 All 354 unit/action tests, 67 offline components, 1,488 SQL assertions / 26 suites,
 15 isolated Auth/Storage/API scenarios, lint, types, build, schema-54 catalog
 and rolled-back activation rehearsal passed. Isolated fixtures are zero.
-The linked dry run lists only `20261209040000_add_feedback_replies.sql`.
-Production is still `f5c4c16`/schema 53; no hosted reply change was made.
-The next step is commit/sync on R7, then exact-source/target/hash checks and
-migration 54 before the Production rebuild. Live reply/privacy, sender
-attachments, account isolation and remaining inquiry/reply/location UI checks
-follow. R7 is not complete.
+The owner committed/synced/deployed `1225cc1`. Its exact source is Ready at
+`dpl_HQ5nih4mpWxN9HTbjWSeUeg2Cppb` and a direct alias lookup confirms
+`myrealhub.ca` points there. All 53 hosted migration names/versions and the
+reviewed hash matched; a fresh dry run listed only
+`20261209040000_add_feedback_replies.sql`. It is now applied and schema-54
+production catalog/grant checks passed. All five reports and five receipts
+remain intact; inquiry delivery, its schedule and quota cleanup remain active.
+No redeploy is needed because the correct code is already live. The owner
+confirmed the explicit reply appears in the sender's report and internal notes
+stay hidden; the supplied screenshot shows the reply and its updated date.
+Reply editing also passed live after the owner logged back in; the live Refresh
+status click was not performed. An isolated loopback browser test of the actual
+GET button, detail page and loader passed: edited/cleared replies and changed
+status appear without logout, with fresh reads and private notes excluded.
+Auth/database transports were fixtures; all 13 targeted history/page tests
+passed. No application change or redeploy was needed. Reply clearing also
+passed live: the supplied sender screenshot shows No reply yet and no previous
+reply/date. The live account-privacy check passed: signed-out access goes to
+login and the unrelated signed-in account receives page not found, without
+report content. The attachment/reset check also passed live: text and selected
+file cleared after submission, and the correct private screenshot opened from
+sent feedback. The normal inquiry check passed live: owner confirmed one inquiry
+in Messages and one notification email. The supplied customer conversation
+screenshot also shows one provider reply in that inquiry and status Responded.
+The owner confirmed location suggestions, selection, map matching and provider
+search, but reported the address disappearing after search and requested less
+branding. The local fix uses Next Form navigation without remounting the
+selected location; matching results retain address/pin, and changing area or
+Clear filters clears them. Exact locations remain out of URLs and browser
+storage. The powered-by paragraph and optional Leaflet label/flag are removed;
+the current Free plan's required Geoapify/OSM credits remain compact on the map.
+All 354 unit/action tests, 68 component tests (including an actual disposable
+Next/Leaflet navigation fixture), lint, types and production build passed.
+No database migration or new environment variable is needed. Commit/sync the
+R7 follow-up, rebuild Production and verify the source/alias before the live
+retention/credits and map-pin checks. Final verification and Git handoff remain.
+R7 is not complete.
 
 ## Decision and current position
 

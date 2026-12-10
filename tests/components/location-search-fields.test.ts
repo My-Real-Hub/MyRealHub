@@ -53,8 +53,8 @@ test("map failures retain the pin and support an explicit retry without falsely 
  await page.evaluate("window.__mode='success'");await page.getByRole("button",{name:"Fixture map pin"}).click();
  await expect(page.getByRole("status").filter({hasText:"Matched to"})).toBeVisible();assert.equal(await page.evaluate("window.__calls.length"),2);
 });});
-test("required provider attribution and the exact-location privacy promise remain visible",async()=>{await run(async page=>{
- await expect(page.getByRole("link",{name:"Geoapify",exact:true})).toHaveAttribute("href","https://www.geoapify.com/");
+test("the exact-location privacy promise remains visible without a promotional heading",async()=>{await run(async page=>{
+ await expect(page.getByText(/Address search powered by/)).toHaveCount(0);
  await expect(page.getByText(/Your exact location is not saved or shared with providers/)).toBeVisible();
 });});
 

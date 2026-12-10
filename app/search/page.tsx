@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Form from "next/form";
 import { admitLocationSearch, LocationAdmissionError } from "@/lib/abuse/location";
 import { ProviderLocationSearchFields } from "@/components/providers/provider-location-search-fields";
 import { SaveProviderButton } from "@/components/providers/save-provider-button";
@@ -1372,17 +1373,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8"
         aria-label="Search directory"
       >
-        <form
+        <Form
           id={providerSearchFormId}
           action="/search"
-          method="get"
+          prefetch={false}
           className="hidden"
           aria-hidden="true"
         />
 
         <div className="rounded-2xl border border-stone-200 bg-white">
           <ProviderLocationSearchFields
-            key={`${searchData.filters.provinceCode}:${searchData.filters.regionId}`}
             formId={providerSearchFormId}
             initialProvinceCode={searchData.filters.provinceCode}
             initialRegionId={searchData.filters.regionId}

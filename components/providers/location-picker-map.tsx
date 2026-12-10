@@ -98,6 +98,9 @@ export function LocationPickerMap({
         const attribution =
           process.env.NEXT_PUBLIC_MAP_ATTRIBUTION?.trim() ||
           DEFAULT_ATTRIBUTION;
+        map.attributionControl.setPrefix(false).addAttribution(
+          '<a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>',
+        );
 
         leaflet
           .tileLayer(tileUrl, {
@@ -312,7 +315,13 @@ export function LocationPickerMap({
       </div>
       {mapError ? (
         <div className="absolute inset-0 grid place-items-center bg-stone-100 p-6 text-center text-sm font-medium text-red-700">
-          {mapError}
+          <div>
+            <p>{mapError}</p>
+            <p className="mt-3 text-xs text-stone-600">
+              Location data: <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer" className="underline">Geoapify</a>
+              {" · © "}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a>
+            </p>
+          </div>
         </div>
       ) : null}
     </div>

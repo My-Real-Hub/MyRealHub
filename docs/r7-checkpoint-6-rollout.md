@@ -1,20 +1,23 @@
 # R7 checkpoint 6: production rollout and live verification
 
-Status: **`f5c4c16` and schema 53 verified live; form clearing, saved-report
-navigation and sender status/privacy checks passed. Separate replies are
-verified locally and await commit, migration 54 and Production rebuild**.
-R7 is **not complete**. All six R7 migrations are applied to hosted Supabase.
-`myrealhub.ca` serves the verified `f5c4c16` release.
+Status: **`1225cc1` and schema 54 verified live; form clearing, saved-report
+navigation, sender status/privacy and separate reply/privacy checks passed.
+Reply editing passed live after login; Refresh status passed in isolation.
+Reply clearing, attachments, inquiry/email and reply display passed live.
+Address retention and compact map credits are verified locally and await release**.
+R7 is **not complete**. All seven R7 migrations are applied to hosted Supabase.
+`myrealhub.ca` serves the verified `1225cc1` release.
 
-Date: December 9, 2026 (America/Toronto).
+Date: December 10, 2026 (America/Toronto); earlier evidence retains its original dates.
 Branch verified: `MYR-54-R7-Rate-Limiting-and-Abuse-Prevention`.
 All earlier R7 work is preserved in synced commit
 `8974947b281d61d4d7042655fad8929c1e1567ad`. The optional feedback URL change
 and earlier verification notes are preserved in synced commit
 `a4884c189289ce08875f032502e40124f29c87a3`. Form reset and private feedback
 history/status are preserved in synced commit
-`f5c4c162d5be10cd2a57455d81e818ea985b9d4b`. Subsequent edits include the requested
-sender-visible reply feature and rollout notes.
+`f5c4c162d5be10cd2a57455d81e818ea985b9d4b`. The separate reply feature is preserved
+in synced commit `1225cc1c508c2e12d4462b569e7eb17d446b9511`. Subsequent edits include
+the requested address-retention/map-credit follow-up and rollout verification notes.
 
 ## Verified targets
 
@@ -321,17 +324,74 @@ Verification passed on fresh isolated schema 54:
 | Linked dry run | Only migration `20261209040000` is pending. No hosted mutation was performed. |
 
 Evidence and the normalized reviewed migration hash are retained under
-`audit-artifacts/r7/checkpoint6/feedback-replies/`. Production still runs schema
-53 and `f5c4c16`. After the owner commits/syncs on R7, recheck exact source,
-target/history and hash, apply only migration 54, then rebuild that committed
-source for Production and verify the domain alias. Preserve inquiry delivery
-and its schedule On, cleanup activation and the original signed-upload expiry
-bound. This follow-up does not change Storage or require an expiry wait.
+`audit-artifacts/r7/checkpoint6/feedback-replies/`.
+
+On December 10, the owner confirmed commit, sync and deployment. The clean R7
+workspace, upstream and remote branch all match
+`1225cc1c508c2e12d4462b569e7eb17d446b9511`. Production deployment
+`dpl_HQ5nih4mpWxN9HTbjWSeUeg2Cppb` is Ready for that exact source; a direct alias
+lookup confirms `myrealhub.ca` points there in the intended project/team.
+
+All 53 hosted migration names/versions matched the committed prefix. The
+normalized migration hash matched the reviewed source and the fresh dry run
+listed only `20261209040000`. Applying that migration succeeded. Production
+schema-54 catalog checks passed: nineteen public contracts, reply constraints,
+private-column denial, ten private tables and 45 unchanged quota rules.
+All five existing feedback reports and five receipts remain intact. Inquiry
+delivery, its schedule and quota cleanup remain active.
+
+The correct code was already deployed before the migration was applied.
+No further deployment is needed; reload the pages to use the new database
+functions. No environment variable, Auth setting, historical record backfill,
+Storage policy or maintenance toggle was changed. Preserve the original
+signed-upload expiry bound; this follow-up does not require another wait.
 
 The live check after deployment is: administrator saves a reply and a different
 internal note, then the sending customer refreshes that report. The reply and
 status should appear, with no internal note. Check reply editing/clearing and
 denial from another existing account without sending new feedback.
+
+## Location search follow-up
+
+The owner confirmed Canadian address suggestions, selection, map matching and
+Search providers work on the live release. They requested removal of the
+Geoapify promotional text and map branding, and reported that the selected
+address disappears after submitting the search.
+
+The directory now uses Next's Form navigation with prefetch disabled and no
+location-component remount on the newly selected region. A matching committed
+area retains the address and pin while results update. A different area or
+Clear filters clears the previous selection and input validity. Pending
+lookups/device responses cannot apply a stale location after the area changes.
+Exact addresses and coordinates remain in page memory; no URL parameter or
+browser-storage entry was added. A full browser reload starts without that
+transient address, as before.
+
+The separate Address search powered by paragraph is removed. The optional
+Leaflet prefix and flag are disabled using the supported attribution API.
+Geoapify and OpenStreetMap are compact linked map credits; the failure view
+also retains the required credits. The selected Geoapify Free plan requires
+its credit, and the tile/data source requires OpenStreetMap attribution:
+[Geoapify terms](https://www.geoapify.com/terms-and-conditions/),
+[OSM tile policy](https://operations.osmfoundation.org/policies/tiles/).
+No subscription or provider was changed.
+
+Verification passed:
+
+| Check | Result |
+| --- | --- |
+| Application | ESLint, TypeScript, all 354 unit/action tests and production build passed. |
+| Components/navigation | All 68 passed. A disposable Next 16.4.6 app runs the actual Search page, location component, Form and Leaflet. Both submit buttons retain the address/pin; other filters retain the address; changing area/Clear filters clears it. |
+| Privacy and usage | The browser test confirms no address/coordinate URL or storage entry, one upstream fixture call after repeated searches, no Leaflet prefix/flag, and visible required credits. |
+| Boundary | Auth/database/quota transports, geocoder and map tiles are fixtures. No actual app/account, hosted database, production API or live tile request was made by this test. |
+| Schema/configuration | No new migration or environment variable is required. Existing quota, email and Storage contracts are unchanged. |
+
+The fixture's server/browser stop and its checked temporary directory is
+removed after the test. Evidence is retained under
+`audit-artifacts/r7/checkpoint6/location-followup/`. Production remains
+`1225cc1` with schema 54. Commit/sync all current R7 changes, then rebuild that
+exact commit for Production. Recheck the alias/source and owner-operated
+address retention, compact credits and map-pin reverse lookup after release.
 
 ## Owner browser verification
 
@@ -354,12 +414,18 @@ Confirmed checks below use the original deployed R7 commit `8974947` at
 | Updated release: unchanged feedback retry with optional URL blank | Passed; owner received success again. Read-only production metadata confirms one report, one receipt and one feedback admission. |
 | Confirmed form reset and saved-report link | Passed for the submitted live test; owner confirmed fields cleared, View sent feedback appeared and a feedback page opened. Read-only metadata confirms one saved report and receipt. This report has no screenshot. |
 | Own history/detail contents and initial status | Passed; owner confirmed the title/description, New status, return navigation and report appearing in My feedback. |
-| Sender attachment reopening and reset with an attachment | Pending; the latest reset test did not include a screenshot. |
+| Sender attachment reopening and reset with an attachment | Passed live; owner confirmed text fields and selected file cleared after successful submission, and the correct private screenshot opened from sent feedback. |
 | Sender status refresh after an administrator change; internal notes hidden | Passed; owner confirmed the status and privacy check before requesting the separate reply field. |
-| Separate sender-visible reply, edit/clear and internal-note separation | Pending live; schema-54 isolated tests passed. |
-| Another account cannot open the sender's report detail | Pending live; isolated authorization tests passed. |
-| Inquiry save/refresh, one notification and a conversation reply | Pending. |
-| Deployed address suggestions/map matching and attribution | Pending; API path passed separately. |
+| Separate sender-visible reply and internal-note separation | Passed; owner confirmed the reply appears and internal notes do not. The supplied report screenshot shows the reply and its updated date; no attachment is present on this report. |
+| Reply editing and reopening | Passed live; owner edited the reply and saw the replacement text after logging out/in. This did not directly exercise Refresh status. |
+| Refresh status for edited replies | Passed in an isolated loopback browser using the actual detail page, loader and GET form with Auth/database fixtures. Clicking the button showed changed reply/status without logout; clearing also refreshed correctly. Three GET navigations caused three authorized data reads. No actual website/account access; live button click not directly observed. All 13 targeted history/page tests also passed. |
+| Reply clearing | Passed live; supplied sender report screenshot shows No reply yet, with the previous reply text and reply date removed. |
+| Logged-out visitor and unrelated account cannot open the sender's report detail | Passed live; owner reported login when signed out and page not found when signed in for the other-account check. No report content was displayed. |
+| Inquiry save/refresh and one notification email | Passed live; after the requested single-inquiry/refresh check, owner confirmed the inquiry appears once in Messages and one notification email was received. Notification-job count has not been independently queried for this live check. |
+| Normal conversation reply | Passed live; supplied customer conversation screenshot shows one provider reply in R7 inquiry test and status Responded. The screenshot confirms reply visibility/count; it does not independently show a reload being performed. |
+| Deployed address suggestions/map matching and provider search | Passed on the current release by owner confirmation; selected-address clearing was found and fixed locally. |
+| Address retained after search; compact map credits | Pending new release/live check; disposable Next/browser tests passed. |
+| Map-pin reverse lookup UI | Pending live; API path and isolated component tests passed separately. |
 
 ## Initial rollout order
 
@@ -445,14 +511,53 @@ notification queue and review capacity without sending bulk real email.
 
 ## Current handoff
 
-The separate Reply to user feature is locally verified. The owner should commit
-and sync all current R7 changes, then report completion. Apply migration 54
-after exact source/hash/target checks and before the owner rebuilds Production.
-The current live `f5c4c16` and schema 53 remain unchanged. After the release,
-perform the reply/privacy check described above. No additional permission
-question is required for the authorized work.
+The separate Reply to user feature is deployed at `1225cc1` with schema 54.
+No redeploy is needed. The owner confirmed the separate reply appears in the
+sender's report and the internal note is absent. The supplied screenshot also
+shows the reply and updated date. The owner also confirmed replacement text
+appears after editing and logging back in; the live Refresh status click was
+not performed. A separate isolated browser test of the actual GET button,
+server page and loader passed with edited/cleared replies and updated status,
+without logout. Auth and the database transport were fixtures. No application
+code changed and no redeploy is required.
 
-Sender attachment checks, live account isolation and remaining inquiry/reply/
-location UI checks remain. R7 is not complete; preserve all earlier verification
-notes during this commit and finish the remaining checks before an R8 handoff.
+The owner supplied the cleared report screenshot: No reply yet is visible and
+the previous reply/date are absent. Reply clearing is passed live. The next
+account-privacy check also passed: signed-out access opens login and the other
+signed-in account receives page not found, without report content.
+
+The attachment/reset check also passed live: the owner confirmed text fields
+and selected file cleared after submission and the correct screenshot opened
+from sent feedback. The feedback follow-up checks are now satisfied, with the
+Refresh status button separately verified in isolation as recorded above.
+
+The owner asked when the ten-minute feedback limit was added. It was proposed
+in checkpoint 1, implemented in the checkpoint-2 quota engine, enforced on
+feedback in checkpoint 4 and deployed with the initial R7 release on December 9
+(commit 8974947). The unchanged per-account rolling limits are two new reports
+per ten minutes, five per hour and ten per 24 hours; the application-wide limit
+is 100 per 24 hours. The server calculates the next available retry time.
+
+The live single-inquiry check passed: the owner confirmed it appears once in
+Messages and one notification email arrived. This is owner-observed application
+and inbox evidence; no separate live notification-job count was queried.
+
+The supplied customer conversation screenshot confirms the normal provider
+reply appears once in R7 inquiry test and the status is Responded. Reply
+visibility is passed live; the screenshot does not independently demonstrate
+the reload action.
+
+The owner confirmed the normal address-search flow, then requested compact
+credits and retention of the selected address. Both are implemented and verified
+locally as recorded above. Commit/sync all R7 changes and rebuild that source
+for Production; this follow-up has no pending migration or new environment
+variable. Verify the new deployment/alias, then repeat the address search and
+confirm it remains visible after submitting. The optional Leaflet label/flag
+should be absent and the required compact credits visible. Map-pin reverse
+lookup and final verification follow.
+R7 is not complete; preserve all earlier verification
+notes during the final Git handoff and finish the remaining checks before R8.
+The current uncommitted changes include application code, tests and preserved
+verification notes. R7 remains on its existing branch until the release checks
+and final Git handoff are complete.
 

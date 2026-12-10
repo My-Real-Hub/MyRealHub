@@ -7,6 +7,7 @@ const f={blocked:true,calls:0};
 before(async()=>{
  page=await loadServerModule<typeof Search>("app/search/page.tsx",{
   "next/link":"export default function Link(){return null}",
+  "next/form":"export default function Form(){return null}",
   "@/lib/abuse/location":String.raw`export class LocationAdmissionError extends Error{constructor(){super('Location search is busy. Try again in 2 minutes.');}}
   export const admitLocationSearch=async()=>{f.calls++;if(f.blocked)throw new LocationAdmissionError()};`,
   "@/lib/auth/session":"export const getCurrentProfile=async()=>{throw Error('Location quota must run before session or database reads')};",
