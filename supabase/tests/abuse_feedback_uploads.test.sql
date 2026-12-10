@@ -24,7 +24,7 @@ create function pg_temp.upload(n integer,purpose text default 'account_avatar') 
  select public.reserve_image_upload(pg_temp.id(100+n),purpose,'image/png',1,repeat('a',64));
 $$;
 create function pg_temp.feedback(n integer,title text default 'Report') returns jsonb language sql as $$
- select public.submit_platform_feedback_once(pg_temp.id(200+n),'bug',title,'Description','/feedback',null);
+ select public.submit_platform_feedback_once(pg_temp.id(200+n),'bug',title,'Description','https://myrealhub.ca/feedback',null);
 $$;
 create function pg_temp.usage(action text,actor integer) returns bigint language sql security definer as $$
  select count(*) from app_private.abuse_quota_events e where e.action=$1 and e.scope='account' and e.subject=pg_temp.id($2)::text;
@@ -83,7 +83,7 @@ select is(pg_temp.upload(1,'feedback_screenshot')->>'uploaded','true','lost uplo
 select set_config('r7.feedback',pg_temp.feedback(1)->>'id',true);
 select lives_ok($q$select pg_temp.feedback(2)$q$,'second feedback in burst allowed');
 select throws_ok($q$select pg_temp.feedback(3)$q$,'PT429','abuse_quota_exceeded','new keyed feedback is throttled');
-select throws_ok($q$select public.submit_platform_feedback('bug','Legacy','Description','/feedback',null)$q$,'PT429','abuse_quota_exceeded','legacy RPC cannot bypass feedback limit');
+select throws_ok($q$select public.submit_platform_feedback('bug','Legacy','Description','https://myrealhub.ca/feedback',null)$q$,'PT429','abuse_quota_exceeded','legacy RPC cannot bypass feedback limit');
 select is(pg_temp.feedback(1)->>'id',current_setting('r7.feedback'),'lost feedback response reuses saved report at quota');
 select is(pg_temp.feedback(1)->>'replayed','true','feedback replay acknowledged');
 select throws_ok($q$select pg_temp.feedback(1,'Changed')$q$,'PT409','feedback_intent_conflict','different report cannot reuse pending key');

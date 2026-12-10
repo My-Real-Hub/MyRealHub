@@ -21,6 +21,7 @@ import {
   feedbackTypeLabels,
   isPlatformFeedbackStatus,
   isPlatformFeedbackType,
+  normalizeFeedbackPageUrl,
   type PlatformFeedbackStatus,
   type PlatformFeedbackType,
 } from "@/lib/feedback";
@@ -114,7 +115,7 @@ type FeedbackQueueRow = {
   type: PlatformFeedbackType;
   title: string;
   description: string;
-  current_page_url: string;
+  current_page_url: string | null;
   reporter_user_id: string | null;
   reporter_name: string | null;
   reporter_email: string | null;
@@ -1110,6 +1111,20 @@ function ProviderPagination({
   );
 }
 
+function FeedbackPageUrl({ value }: { value: string | null }) {
+  const url = normalizeFeedbackPageUrl(value);
+  return url ? (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className="mt-1 block break-all font-medium text-emerald-800 hover:text-emerald-900"
+    >
+      {url}
+    </a>
+  ) : <p className="mt-1 text-stone-500">Not provided</p>;
+}
+
 function FeedbackStatusBadge({ status }: { status: PlatformFeedbackStatus }) {
   return (
     <span
@@ -1330,16 +1345,9 @@ function FeedbackQueueSection({
                   <div className="grid gap-3 rounded-xl bg-stone-50 p-4 text-sm text-stone-700">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-                        Page
+                        Reported page
                       </p>
-                      <a
-                        href={feedback.current_page_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-1 block break-all font-medium text-emerald-800 hover:text-emerald-900"
-                      >
-                        {feedback.current_page_url}
-                      </a>
+                      <FeedbackPageUrl value={feedback.current_page_url} />
                     </div>
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">

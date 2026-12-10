@@ -16,8 +16,27 @@ before(async()=>{actions=await loadServerModule<typeof Actions>("app/feedback/ac
 const previous={status:"idle" as const,message:"",fieldErrors:{}};
 function form(){
  f.profile={id:account};f.calls=[];f.error=null;f.throws=false;f.bad=false;f.refreshFails=false;f.missing=false;
- const data=new FormData();Object.entries({accountId:account,operationId:operation,type:"bug",title:" Report ",description:" Description ",currentPageUrl:"/feedback",screenshotPath:""}).forEach(([k,v])=>data.set(k,v));return data;
+ const data=new FormData();Object.entries({accountId:account,operationId:operation,type:"bug",title:" Report ",description:" Description ",currentPageUrl:"https://myrealhub.ca/feedback",screenshotPath:""}).forEach(([k,v])=>data.set(k,v));return data;
 }
+test("optional page URLs save as null and MyRealHub aliases normalize before the RPC",async()=>{
+ for(const value of ["","   "]){
+  const data=form();data.set("currentPageUrl",value);
+  assert.equal((await actions.submitPlatformFeedback(previous,data)).writeOutcome,"saved");
+  assert.equal(f.calls[0].args.target_current_page_url,null);
+ }
+ const data=form();data.set("currentPageUrl"," HTTPS://WWW.MYREALHUB.CA/search?q=home#results ");
+ assert.equal((await actions.submitPlatformFeedback(previous,data)).writeOutcome,"saved");
+ assert.equal(f.calls[0].args.target_current_page_url,"https://myrealhub.ca/search?q=home#results");
+});
+test("external and disguised page URLs are rejected before a database call",async()=>{
+ for(const value of ["https://outside.test","https://myrealhub.ca.outside.test","https://myrealhub.ca@outside.test",
+  "https://user@myrealhub.ca","http://myrealhub.ca","/search","https://myrealhub.ca:443/search","https://myrealhub.ca/search\n"]){
+  const data=form();data.set("currentPageUrl",value);
+  const result=await actions.submitPlatformFeedback(previous,data);
+  assert.equal(result.writeOutcome,"not_saved");assert.match(result.fieldErrors.currentPageUrl??"",/MyRealHub URL/);
+  assert.equal(f.calls.length,0,value);
+ }
+});
 test("feedback uses an account-bound stable submission ID and trims only validated fields",async()=>{
  const result=await actions.submitPlatformFeedback(previous,form());assert.equal(result.writeOutcome,"saved");
  assert.equal(f.calls[0].name,"submit_platform_feedback_once");assert.equal(f.calls[0].args.target_operation_id,operation);assert.equal(f.calls[0].args.target_title,"Report");

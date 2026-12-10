@@ -9,6 +9,7 @@ const root=fileURLToPath(new URL("../../",import.meta.url));
 const fixture=String.raw`
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {FeedbackForm} from '@/components/feedback/feedback-form';
+import {FeedbackLink} from '@/components/feedback/feedback-link';
 window.__calls=[];window.__uploads=[];window.__sequence=0;const values=new Map();
 Object.defineProperty(window,'sessionStorage',{value:{getItem:key=>{if(window.__blocked)throw Error('blocked');return values.get(key)??null;},
 setItem:(key,value)=>{if(window.__blocked||(window.__failFinish&&values.has(key)))throw Error('blocked');values.set(key,value);}},configurable:true});
@@ -24,7 +25,8 @@ return {status:'success',message:'Thanks, your feedback was saved.',fieldErrors:
 window.__recover=async()=>window.__recovered?'saved':'not_found';
 window.__upload=async(file,account,purpose)=>{window.__uploads.push({account,purpose});
 return window.__uploadFails?{status:'error',message:'Try again in 10 minutes.'}:{status:'success',path:account+'/_r7/b9300000-0000-4000-8100-000000000001.png',publicUrl:''};};
-createRoot(document.getElementById('root')).render(<FeedbackForm accountId="b9300000-0000-4000-8000-000000000001" initialCurrentPageUrl="/search" reporterLabel="Fixture account"/>);
+Object.defineProperty(document,'referrer',{value:'https://myrealhub.ca/settings',configurable:true});
+createRoot(document.getElementById('root')).render(<><FeedbackLink/><FeedbackForm accountId="b9300000-0000-4000-8000-000000000001" reporterLabel="Fixture account"/></>);
 `;
 let browser:Browser|undefined,bundle="";
 before(async()=>{
@@ -48,6 +50,22 @@ async function run(work:(page:Page)=>Promise<void>){
  }finally{await page.close();}
 }
 const send=(page:Page)=>page.getByRole("button",{name:"Send feedback",exact:true});
+test("page URL starts empty, stays optional and navigation omits the referring page",async()=>{await run(async page=>{
+ const url=page.getByLabel("Page URL (optional)",{exact:true});
+ await expect(url).toHaveValue("");await expect(send(page)).toBeEnabled();
+ await expect(page.getByRole("link",{name:"Feedback",exact:true})).toHaveAttribute("href","/feedback");
+ await send(page).click();await expect(page.getByRole("status").filter({hasText:"Thanks"})).toBeVisible();
+ const calls=await page.evaluate("window.__calls") as {currentPageUrl:string}[];assert.equal(calls[0].currentPageUrl,"");
+});});
+test("an external page URL is blocked without losing the draft and can be corrected",async()=>{await run(async page=>{
+ const url=page.getByLabel("Page URL (optional)",{exact:true});
+ await url.fill("https://myrealhub.ca.outside.test/search");await send(page).click();
+ await expect(url).toBeFocused();assert.equal(await page.evaluate("window.__calls.length"),0);
+ await expect(page.getByLabel("Description",{exact:true})).toHaveValue("Keep these details");
+ await url.fill("https://myrealhub.ca/search?q=home");await send(page).click();
+ await expect(page.getByRole("status").filter({hasText:"Thanks"})).toBeVisible();
+ await expect(url).toHaveValue("https://myrealhub.ca/search?q=home");
+});});
 test("feedback quota warning receives focus and preserves both draft fields",async()=>{await run(async page=>{
  await page.evaluate("window.__mode='limited'");await send(page).click();
  const error=page.getByRole("alert").filter({hasText:"feedback submissions"});await expect(error).toBeFocused();
@@ -101,6 +119,7 @@ test("a confirmed feedback result stays successful if the final tab-storage writ
 test("pending feedback disables repeated submission and screenshot selection",async()=>{await run(async page=>{
  await page.evaluate("window.__hold=true");await send(page).click();
  await expect(page.getByRole("button",{name:"Sending..."})).toBeDisabled();await expect(page.locator('input[type="file"]')).toBeDisabled();
+ await expect(page.getByLabel("Page URL (optional)",{exact:true})).toBeDisabled();
  await page.evaluate("window.__release()");await expect(page.getByRole("status").filter({hasText:"Thanks"})).toBeVisible();
  assert.equal(await page.evaluate("window.__calls.length"),1);
 });});

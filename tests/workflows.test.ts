@@ -67,7 +67,7 @@ const validProfile: ProviderProfileFormValues = {
 };
 const validFeedback = {
   accountId,
-  currentPageUrl: "/search?q=inspector",
+  currentPageUrl: "https://myrealhub.ca/search?q=inspector",
   description: "The filter could be clearer.",
   screenshotPath: "",
   title: "Search filter suggestion",
@@ -274,11 +274,11 @@ for (const [field, limit] of [["title", 160], ["description", 3000]] as const) {
   });
 }
 
-test("feedback URLs permit web pages and reject executable or malformed schemes", () => {
-  for (const value of ["/", "/search?q=home", "http://localhost:3000/search", "https://myrealhub.test/search"]) {
+test("feedback URLs are optional and restricted to MyRealHub HTTPS pages", () => {
+  for (const value of ["", "   ", "https://myrealhub.ca/", "https://myrealhub.ca/search?q=home", "https://www.myrealhub.ca/settings"]) {
     assert.equal(validateFeedbackPageUrl(value), true, value);
   }
-  for (const value of ["", "//outside.test", "/\\outside.test", "javascript:alert(1)", "data:text/html,hi", "ftp://outside.test", "not a URL", "/search\n", "/" + "x".repeat(2048)]) {
+  for (const value of ["/search", "//outside.test", "/\\outside.test", "javascript:alert(1)", "data:text/html,hi", "ftp://outside.test", "not a URL", "/search\n", "http://localhost:3000/search", "https://myrealhub.test/search", "https://myrealhub.ca/" + "x".repeat(2048)]) {
     assert.equal(validateFeedbackPageUrl(value), false, value);
   }
 });

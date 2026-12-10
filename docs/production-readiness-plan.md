@@ -139,16 +139,46 @@ remain pending production rollout; no commit/sync or deployment was performed.
 R7 remains in progress. Checkpoint 6 covers Git handoff, hosted migration and
 maintenance activation, coordinated deployment and real-account/location checks.
 
-[Checkpoint 6 rollout](r7-checkpoint-6-rollout.md) is prepared. Read-only hosted
-preflight confirms matching history through migration 47 and exactly four
-pending R7 migrations. Current photos have owned, existing objects; email
-dispatch is On with no queued/attention jobs. The live domain still serves R6.
-The guarded cleanup activation was rehearsed with rollback, and catalog
-validation passed for ten private tables, fifteen RPCs and 45 reviewed rules.
-All R7 changes are still uncommitted. The next handoff is owner commit/sync,
-followed by source verification, the reviewed database rollout, Production
-rebuild and live checks. No hosted migration or deployment has occurred;
-R7 is not complete.
+[Checkpoint 6 rollout](r7-checkpoint-6-rollout.md) has reached the Production
+application handoff. The owner committed/synced `8974947` on the R7 branch;
+the remote source matches and its preview is Ready. Fresh hosted preflight
+and all four reviewed migration hashes passed. Migrations 48–51 are now applied
+to production. Catalog validation passed for ten private tables, fifteen RPCs,
+45 reviewed rules, protected raw writes and restrictive Storage policies.
+Quota cleanup is active; inquiry email delivery and its schedule remain On.
+The owner rebuilt `8974947` for Production; authenticated metadata confirms
+that exact Ready commit serves `myrealhub.ca`. Thirteen live HTTP checks passed
+for Geoapify autocomplete/reverse, invalid inputs and anonymous RPC/raw-write
+denial. Private-ledger aggregates confirm three request/upstream admissions
+and one shared network identity despite forged forwarding headers.
+At 5:01 p.m. America/Toronto, quota cleanup had 31 successful scheduled runs and
+zero failures; the legacy signed-upload expiry bound had passed.
+The owner confirmed customer, provider and administrator login, refresh/session
+persistence and logout/protected-dashboard denial passed on the live site.
+The provider's new personal account photo saved and remained after refresh;
+the owner also confirmed the business listing photo stayed unchanged.
+The owner also confirmed the business listing photo changed after draft save/
+reload while the personal account photo stayed unchanged. Both photo checks
+passed. A screenshot-backed feedback submission returned success; read-only
+production metadata confirms one report, one receipt and an existing screenshot
+with an owned reservation in the private bucket. The unchanged retry also
+returned success, and a second read-only check confirmed exactly one report,
+one receipt and the original private screenshot remained. The owner confirmed
+the administrator view shows the feedback once. Administrator screenshot
+opening, inquiry/reply and location UI checks remain, starting with opening
+View screenshot on that report.
+The owner then requested an optional entered MyRealHub page URL in place of
+automatic page context. This follow-up is implemented locally with exact HTTPS
+host validation in the form/action/database, nullable URL storage, guarded
+direct writes and safe administrator links/Not provided display. All 335 unit/
+action tests, 66 components, 1,405 SQL assertions / 24 suites, ten isolated real
+API scenarios, lint, types and build passed on fresh isolated schema 52.
+An unchanged submission ID still recovers one report; an independent fresh ID
+can create identical text, subject to the same shared feedback limits.
+Only migration `20261209020000` is pending in the hosted dry run. The next step
+is commit/sync on R7, then verified migration 52 and Production rebuild before
+fresh optional-URL feedback checks. The earlier verification notes are
+preserved. R7 is not complete.
 
 ## Decision and current position
 

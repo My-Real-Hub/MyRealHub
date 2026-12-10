@@ -6,6 +6,7 @@ import { isInquiryUuid } from "@/lib/inquiries/submission";
 import { getCurrentProfile } from "@/lib/auth/session";
 import {
   validateFeedbackValues,
+  normalizeFeedbackPageUrl,
   type FeedbackFormFieldErrors,
   type PlatformFeedbackType,
 } from "@/lib/feedback";
@@ -56,7 +57,8 @@ export async function submitPlatformFeedback(
   const type = getFormString(formData, "type");
   const title = getFormString(formData, "title");
   const description = getFormString(formData, "description");
-  const currentPageUrl = getFormString(formData, "currentPageUrl");
+  const pageUrlValue = formData.get("currentPageUrl");
+  const currentPageUrl = typeof pageUrlValue === "string" ? pageUrlValue : "";
   const screenshotPath = getFormString(formData, "screenshotPath");
   const fieldErrors = validateFeedbackValues({
     accountId: profile.id,
@@ -80,7 +82,7 @@ export async function submitPlatformFeedback(
     const supabase = await getServerSupabaseClient();
     const { data, error } = await supabase.rpc("submit_platform_feedback_once", {
       target_operation_id: operationId,
-      target_current_page_url: currentPageUrl, target_description: description,
+      target_current_page_url: normalizeFeedbackPageUrl(currentPageUrl), target_description: description,
       target_screenshot_path: screenshotPath || null, target_title: title, target_type: type as PlatformFeedbackType,
     });
     if (error) {

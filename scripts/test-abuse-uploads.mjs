@@ -117,16 +117,23 @@ try{
   profile_fields:{...fields,avatar_path:listing.object_path,avatar_url:status.API_URL+'/storage/v1/object/public/provider-profile-images/'+listing.object_path}})).error?.code,'23514');
  passed('account and listing RPCs enforce ownership, completed upload and distinct image purpose');
  const feedbackId=randomUUID(),feedbackArgs={target_operation_id:feedbackId,target_type:'bug',target_title:'R7 API fixture',
-  target_description:'Synthetic feedback',target_current_page_url:'/feedback',target_screenshot_path:screenshot.object_path};
+  target_description:'Synthetic feedback',target_current_page_url:null,target_screenshot_path:screenshot.object_path};
  const reports=await Promise.all([call(first,'submit_platform_feedback_once',feedbackArgs),call(second,'submit_platform_feedback_once',feedbackArgs)]);
  assert.equal(reports[0].status,200);assert.equal(reports[1].status,200);assert.equal(reports[0].body.id,reports[1].body.id);
  assert.equal(usage('feedback_submit',provider.id),1);
  assert.equal((await provider.client.rpc('get_feedback_submission_receipt',{target_operation_id:feedbackId})).data.id,reports[0].body.id);
  assert.equal((await other.client.rpc('get_feedback_submission_receipt',{target_operation_id:feedbackId})).data,null);
+ assert.equal(sql('select current_page_url is null from public.platform_feedback where id='+quoted(reports[0].body.id)+';'),'t');
+ assert.equal((await provider.client.rpc('submit_platform_feedback_once',{...feedbackArgs,target_current_page_url:'   '})).data.id,reports[0].body.id);
+ for(const value of ['https://outside.test','https://myrealhub.ca.outside.test','https://myrealhub.ca@outside.test','http://myrealhub.ca']){
+  assert.equal((await provider.client.rpc('submit_platform_feedback_once',{...feedbackArgs,target_operation_id:randomUUID(),target_current_page_url:value})).error?.code,'23514');
+ }
+ assert.equal(usage('feedback_submit',provider.id),1);
+ passed('optional feedback URL stays null and blank retries replay; direct RPC rejects external URL disguises without quota charges');
  assert.equal((await provider.client.rpc('submit_platform_feedback_once',{...feedbackArgs,target_description:'Changed'})).error?.code,'PT409');
  assert.equal((await provider.client.rpc('submit_platform_feedback_once',{...feedbackArgs,target_operation_id:randomUUID(),target_screenshot_path:avatar.object_path})).error?.code,'23514');
- assert.equal((await provider.client.rpc('submit_platform_feedback',{target_type:'bug',target_title:'Second fixture',target_description:'Synthetic',target_current_page_url:'/feedback'})).error,null);
- assert.equal((await provider.client.rpc('submit_platform_feedback',{target_type:'bug',target_title:'Excess fixture',target_description:'Synthetic',target_current_page_url:'/feedback'})).error?.code,'PT429');
+ assert.equal((await provider.client.rpc('submit_platform_feedback',{target_type:'bug',target_title:'Second fixture',target_description:'Synthetic',target_current_page_url:'https://myrealhub.ca/feedback'})).error,null);
+ assert.equal((await provider.client.rpc('submit_platform_feedback',{target_type:'bug',target_title:'Excess fixture',target_description:'Synthetic',target_current_page_url:'https://myrealhub.ca/feedback'})).error?.code,'PT429');
  assert.equal((await provider.client.rpc('submit_platform_feedback_once',feedbackArgs)).data.id,reports[0].body.id);
  passed('feedback retries across processes create one report; legacy RPC and new UUIDs share the same burst limit');
  const payload=await reserve(other,uploadArgs()),payloadToken=await sign(payload);

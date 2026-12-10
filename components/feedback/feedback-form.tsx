@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { recoverPlatformFeedback, submitPlatformFeedback, type FeedbackFormState } from "@/app/feedback/actions";
 import { digestText, storedIntent } from "@/lib/abuse/stored-intent";
@@ -14,13 +14,14 @@ import {
 import {
   FEEDBACK_SCREENSHOT_MAX_SIZE,
   isFeedbackScreenshotMimeType,
+  FEEDBACK_PAGE_URL_ERROR,
+  validateFeedbackPageUrl,
   type PlatformFeedbackType,
 } from "@/lib/feedback";
 import { uploadControlledImage } from "@/lib/uploads/client";
 
 type FeedbackFormProps = {
   accountId: string;
-  initialCurrentPageUrl: string;
   reporterLabel: string;
 };
 
@@ -53,21 +54,8 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   ) : null;
 }
 
-function subscribeToPageUrl() {
-  return () => undefined;
-}
-
-function getBrowserPageUrl() {
-  return document.referrer || window.location.href;
-}
-
-function getServerPageUrl() {
-  return "";
-}
-
 export function FeedbackForm({
   accountId,
-  initialCurrentPageUrl,
   reporterLabel,
 }: FeedbackFormProps) {
   const uploadBusy = useRef(false);
@@ -99,12 +87,7 @@ export function FeedbackForm({
     },
     initialState,
   );
-  const browserPageUrl = useSyncExternalStore(
-    subscribeToPageUrl,
-    getBrowserPageUrl,
-    getServerPageUrl,
-  );
-  const currentPageUrl = initialCurrentPageUrl || browserPageUrl;
+  const [currentPageUrl, setCurrentPageUrl] = useState("");
   const [feedbackType, setFeedbackType] = useState<PlatformFeedbackType>("bug");
   const screenshotInputRef = useRef<HTMLInputElement>(null);
   const [screenshotPath, setScreenshotPath] = useState("");
@@ -194,7 +177,6 @@ export function FeedbackForm({
         aria-busy={isBusy}
         className="min-w-0 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6"
       >
-        <input type="hidden" name="currentPageUrl" value={currentPageUrl} />
         <input type="hidden" name="screenshotPath" value={screenshotPath} />
 
         <div>
@@ -331,6 +313,41 @@ export function FeedbackForm({
             />
           </div>
 
+          <div className="grid min-w-0 gap-2">
+            <label
+              htmlFor="feedback-page-url"
+              className="text-sm font-medium text-stone-800"
+            >
+              Page URL <span className="font-normal text-stone-500">(optional)</span>
+            </label>
+            <input
+              id="feedback-page-url"
+              name="currentPageUrl"
+              type="url"
+              value={currentPageUrl}
+              onChange={(event) => {
+                const input = event.currentTarget;
+                input.setCustomValidity(
+                  validateFeedbackPageUrl(input.value) ? "" : FEEDBACK_PAGE_URL_ERROR,
+                );
+                setCurrentPageUrl(input.value);
+              }}
+              maxLength={2048}
+              disabled={pending}
+              placeholder="https://myrealhub.ca/search"
+              className={`${inputClassName} ${fieldErrors.currentPageUrl ? "border-red-300" : ""}`}
+              aria-invalid={Boolean(fieldErrors.currentPageUrl)}
+              aria-describedby={`feedback-page-help${fieldErrors.currentPageUrl ? " feedback-page-error" : ""}`}
+            />
+            <p id="feedback-page-help" className="text-xs leading-5 text-stone-500">
+              Add the MyRealHub page your report relates to, or leave this blank.
+            </p>
+            <FieldError
+              id="feedback-page-error"
+              message={fieldErrors.currentPageUrl}
+            />
+          </div>
+
           <section
             className="rounded-xl border border-dashed border-stone-300 bg-stone-50/60 p-4 sm:p-5"
             aria-labelledby="feedback-screenshot-title"
@@ -422,7 +439,7 @@ export function FeedbackForm({
             </p>
             <button
               type="submit"
-              disabled={isBusy || !currentPageUrl}
+              disabled={isBusy}
               className={`${feedbackPrimaryButton} shrink-0`}
             >
               {pending ? "Sending..." : "Send feedback"}
@@ -445,7 +462,7 @@ export function FeedbackForm({
             Included automatically
           </h2>
           <p className="mt-2 text-sm leading-6 text-stone-500">
-            Your account and page context help the team understand your report.
+            Your account helps the team follow up on your report.
           </p>
           <dl className="mt-5 space-y-4">
             <div>
@@ -457,20 +474,7 @@ export function FeedbackForm({
                 {reporterLabel}
               </dd>
             </div>
-            <div className="border-t border-stone-100 pt-4">
-              <dt className="flex items-center gap-2 text-xs font-medium text-stone-500">
-                <ProviderDashboardIcon name="listing" className="size-4" />
-                Page context
-              </dt>
-              <dd className="mt-1.5 break-all text-xs leading-6 text-stone-600">
-                {currentPageUrl || "Capturing page context..."}
-              </dd>
-            </div>
           </dl>
-          <FieldError
-            id="feedback-page-error"
-            message={fieldErrors.currentPageUrl}
-          />
         </section>
       </aside>
     </div>

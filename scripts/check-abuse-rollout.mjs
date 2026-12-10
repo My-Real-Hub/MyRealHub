@@ -8,8 +8,10 @@ const parsed=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));
 const meta=parsed.rows?.[0]?.metadata??parsed.metadata??parsed;
 const expectedCleanup=!process.argv.includes('--expect-inactive');
 const expectedDispatch=!process.argv.includes('--expect-dispatch-paused');
-assert.equal(meta.migration_count,51,'Unexpected migration history');
-assert.equal(meta.latest_migration,'20261209010000','Unexpected last migration');
+assert.equal(meta.migration_count,52,'Unexpected migration history');
+assert.equal(meta.latest_migration,'20261209020000','Unexpected last migration');
+assert.equal(meta.feedback_page_url_optional,true,'Feedback page URL must be optional');
+assert.equal(meta.feedback_page_url_guard,true,'New feedback URLs must be guarded');
 const tables=['abuse_quota_actions','abuse_quota_scopes','abuse_quota_rules','abuse_quota_fences','abuse_quota_operations',
  'abuse_quota_events','abuse_quota_policy_audit','conversation_write_receipts','image_upload_reservations','feedback_submission_receipts'];
 assert.deepEqual(meta.tables.map(t=>t.name).sort(),tables.sort());
@@ -52,7 +54,7 @@ if(process.argv.includes('--reference')){
  const reference=JSON.parse(readFileSync(path,'utf8'));
  assert.deepEqual(ordered(meta.rules),ordered(reference.rules),'Deployed allowances differ from the reviewed policy');
 }
-console.log(JSON.stringify({schema:51,privateTables:meta.tables.length,publicFunctions:meta.public_functions.length,
+console.log(JSON.stringify({schema:52,privateTables:meta.tables.length,publicFunctions:meta.public_functions.length,
  rules:meta.rules.length,rawProtectedWritesClosed:true,privateHelpersClosed:true,storageWritesClosed:true,
  cleanupActive:meta.cleanup.active,dispatchEnabled:meta.dispatch_enabled,catalogChecks:'passed'}));
 

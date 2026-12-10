@@ -5,6 +5,9 @@ select json_build_object(
  'database_checked_at',clock_timestamp(),
  'migration_count',(select count(*) from supabase_migrations.schema_migrations),
  'latest_migration',(select max(version) from supabase_migrations.schema_migrations),
+ 'feedback_page_url_optional',(select not attnotnull from pg_attribute where attrelid='public.platform_feedback'::regclass and attname='current_page_url'),
+ 'feedback_page_url_guard',exists(select 1 from pg_trigger where tgrelid='public.platform_feedback'::regclass
+  and tgname='platform_feedback_page_url_guard' and tgenabled='O' and not tgisinternal),
  'tables',(select json_agg(json_build_object('name',c.relname,'owner',c.relowner::regrole::text,'rls',c.relrowsecurity,
   'client_or_service_raw_grant',exists(select 1 from unnest(array['anon','authenticated','service_role']) r
    where has_table_privilege(r,c.oid,'SELECT') or has_table_privilege(r,c.oid,'INSERT')
@@ -27,7 +30,8 @@ select json_build_object(
   ('require_abuse_account','require_abuse_server','require_abuse_operator','consume_abuse_quota','ensure_abuse_quota',
    'configure_abuse_quota_allowance','prune_abuse_quota_usage','apply_conversation_write','lock_abuse_conversation',
    'send_contact_request_message_base','update_contact_request_conversation_status_base','mark_contact_request_conversation_read_base',
-   'submit_platform_feedback_base','require_uploaded_image','validate_provider_listing_content_base')
+   'submit_platform_feedback_base','require_uploaded_image','validate_provider_listing_content_base',
+   'normalize_feedback_page_url','guard_feedback_page_url')
   and exists(select 1 from unnest(array['anon','authenticated','service_role']) r where has_function_privilege(r,p.oid,'EXECUTE'))),
  'protected_raw_writes',(select json_agg(json_build_object('table',t,'role',r,
   'insert',has_table_privilege(r,'public.'||t,'INSERT') or has_any_column_privilege(r,'public.'||t,'INSERT'),
