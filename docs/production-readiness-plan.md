@@ -203,11 +203,38 @@ status with refresh. New RPCs expose no administrator notes or reviewer fields.
 All 346 unit/action tests, 67 components, 1,435 SQL assertions / 25 suites,
 twelve isolated API/Storage scenarios, lint, types, build and schema-53 catalog/
 activation rehearsal passed. Isolated fixtures were cleaned up.
-Only migration `20261209030000` is pending in the hosted dry run; it is not
-applied and the new app is not deployed. Next: owner commit/sync on R7, verified
-migration 53, then Production rebuild and owner history/reset/status checks.
-Inquiry/reply and location UI checks remain. Earlier rollout notes are
-preserved for Git handoff. R7 is not complete.
+The owner committed/synced `f5c4c16` on R7. Remote/local identity, a clean tree
+and the reviewed migration hash matched; its exact Vercel preview is Ready.
+The hosted history prefix matched all 52 existing migrations and only
+`20261209030000` was pending. It is now applied. Schema-53 catalog/grant checks
+passed; both owner-history RPCs are present and all four existing reports/
+receipts remain intact. Inquiry delivery and quota cleanup remain active.
+The owner rebuilt `f5c4c16` for Production. Its exact source is Ready at
+`dpl_ERJKqmdVK2k3ytqi6dvgqGsHbUG5`; a direct alias lookup confirms
+`myrealhub.ca` points there. Post-deployment schema-53 validation passed with
+delivery and cleanup active. The owner confirmed a live submission cleared the
+fields, showed View sent feedback and opened a feedback page. Read-only
+metadata confirms one new saved report/receipt with New status and no attached
+screenshot. The owner confirmed correct title/description, New status, return
+navigation and the report appearing in My feedback. The owner then confirmed
+the status refresh/privacy check passed: the changed status is visible and
+internal notes stay private.
+
+The requested separate Reply to user field is now verified locally. Its value
+appears only in the sender's report details (with a reply date), and the history
+list marks Reply received. Internal notes remain separate and administrator-only.
+Admin status, notes and reply save atomically with a stale-form check. Replies
+can be edited/cleared; no internal note is copied into a reply and no reply
+email is sent. Raw reply-column access and unauthorized reply writes are denied.
+All 354 unit/action tests, 67 offline components, 1,488 SQL assertions / 26 suites,
+15 isolated Auth/Storage/API scenarios, lint, types, build, schema-54 catalog
+and rolled-back activation rehearsal passed. Isolated fixtures are zero.
+The linked dry run lists only `20261209040000_add_feedback_replies.sql`.
+Production is still `f5c4c16`/schema 53; no hosted reply change was made.
+The next step is commit/sync on R7, then exact-source/target/hash checks and
+migration 54 before the Production rebuild. Live reply/privacy, sender
+attachments, account isolation and remaining inquiry/reply/location UI checks
+follow. R7 is not complete.
 
 ## Decision and current position
 

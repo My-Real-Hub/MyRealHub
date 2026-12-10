@@ -7,6 +7,11 @@ select json_build_object(
  'latest_migration',(select max(version) from supabase_migrations.schema_migrations),
  'feedback_private_select_closed',(select bool_and(not has_column_privilege(r,'public.platform_feedback',c,'SELECT'))
   from unnest(array['anon','authenticated']) r cross join unnest(array['internal_notes','reviewed_by','reviewed_at']) c),
+ 'feedback_reply_columns_closed',(select bool_and(not has_column_privilege(r,'public.platform_feedback',c,'SELECT')
+  and not has_column_privilege(r,'public.platform_feedback',c,'UPDATE'))
+  from unnest(array['anon','authenticated']) r cross join unnest(array['user_reply','user_reply_updated_at']) c),
+ 'feedback_reply_constraints',(select count(*) from pg_constraint where conrelid='public.platform_feedback'::regclass
+  and conname in ('platform_feedback_user_reply_length','platform_feedback_user_reply_timestamp') and convalidated),
  'feedback_page_url_optional',(select not attnotnull from pg_attribute where attrelid='public.platform_feedback'::regclass and attname='current_page_url'),
  'feedback_page_url_guard',exists(select 1 from pg_trigger where tgrelid='public.platform_feedback'::regclass
   and tgname='platform_feedback_page_url_guard' and tgenabled='O' and not tgisinternal),
@@ -28,6 +33,7 @@ select json_build_object(
    'update_contact_request_conversation_status','update_contact_request_status_once','mark_contact_request_conversation_read',
    'get_conversation_write_receipt','submit_platform_feedback','submit_platform_feedback_once','get_feedback_submission_receipt',
    'reserve_image_upload','get_my_platform_feedback','get_my_platform_feedback_entry',
+   'get_admin_platform_feedback_with_replies','update_platform_feedback_with_reply',
    'admit_location_request','admit_location_search','admit_geocoder_call','start_inquiry_email_attempt')),
  'private_helper_api_grants',(select count(*) from pg_proc p where p.pronamespace='app_private'::regnamespace and p.proname in
   ('require_abuse_account','require_abuse_server','require_abuse_operator','consume_abuse_quota','ensure_abuse_quota',

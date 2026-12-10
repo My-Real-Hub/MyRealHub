@@ -98,7 +98,7 @@ type DashboardCountKey =
 
 type FeedbackStatusFilter = PlatformFeedbackStatus | "all";
 type FeedbackTypeFilter = PlatformFeedbackType | "all";
-type FeedbackAction = "updated" | "invalid" | "error";
+type FeedbackAction = "updated" | "invalid" | "error" | "conflict";
 
 type AdminGrowthCountsRow = {
   user_count: number | string;
@@ -123,6 +123,8 @@ type FeedbackQueueRow = {
   screenshotUrl: string | null;
   status: PlatformFeedbackStatus;
   internal_notes: string | null;
+  user_reply: string | null;
+  user_reply_updated_at: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
   created_at: string;
@@ -286,11 +288,15 @@ const feedbackActionMessages: Record<
   invalid: {
     tone: "error",
     message:
-      "Choose a valid status and keep internal notes under 3,000 characters.",
+      "Choose a valid status and keep the reply and internal notes within 3,000 characters each.",
   },
   error: {
     tone: "error",
     message: "Feedback could not be updated. Please try again.",
+  },
+  conflict: {
+    tone: "error",
+    message: "This feedback changed before your save. Review the latest values below and try again.",
   },
 };
 
@@ -727,7 +733,7 @@ async function getFeedbackQueueData(
   typeFilter: FeedbackTypeFilter,
 ) {
   const supabase = await getServerSupabaseClient();
-  const { data, error } = await supabase.rpc("get_admin_platform_feedback", {
+  const { data, error } = await supabase.rpc("get_admin_platform_feedback_with_replies", {
     result_limit: 50,
     target_status: statusFilter === "all" ? null : statusFilter,
     target_type: typeFilter === "all" ? null : typeFilter,
@@ -1392,10 +1398,12 @@ function FeedbackQueueSection({
                 </div>
 
                 <form
+                  key={feedback.updated_at}
                   action={updateFeedbackSubmission}
                   className="grid gap-4 rounded-xl border border-stone-200 bg-stone-50 p-4"
                 >
                   <input name="feedbackId" type="hidden" value={feedback.id} />
+                  <input name="expectedUpdatedAt" type="hidden" value={feedback.updated_at} />
                   <input
                     name="returnFeedbackStatus"
                     type="hidden"
@@ -1430,6 +1438,7 @@ function FeedbackQueueSection({
                       className="grid min-w-0 gap-2 text-sm font-medium text-stone-800"
                     >
                       Internal notes
+                      <span className="text-xs font-normal text-stone-500">Only administrators can see these notes.</span>
                       <textarea
                         id={`feedback-${feedback.id}-notes`}
                         name="internalNotes"
@@ -1440,6 +1449,28 @@ function FeedbackQueueSection({
                       />
                     </label>
                   </div>
+                  <label
+                    htmlFor={`feedback-${feedback.id}-reply`}
+                    className="grid min-w-0 gap-2 text-sm font-medium text-stone-800"
+                  >
+                    Reply to user
+                    <span className="text-xs font-normal leading-5 text-stone-500">
+                      Visible to the sender in My feedback when you save.
+                    </span>
+                    <textarea
+                      id={`feedback-${feedback.id}-reply`}
+                      name="userReply"
+                      defaultValue={feedback.user_reply ?? ""}
+                      maxLength={3000}
+                      placeholder="Write a response for the person who sent this feedback."
+                      className={textareaClassName}
+                    />
+                    {feedback.user_reply_updated_at ? (
+                      <span className="text-xs font-normal text-stone-500">
+                        Reply updated {formatDateTime(feedback.user_reply_updated_at)}
+                      </span>
+                    ) : null}
+                  </label>
                   <div className="flex justify-end">
                     <button
                       type="submit"

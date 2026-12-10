@@ -19,6 +19,7 @@ const sql=statement=>execFileSync(docker,['exec','supabase_db_'+project,'psql','
  {encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
 assert.equal(sql('select count(*) from auth.users;'),'0');
 assert.equal(sql("select count(*) from supabase_migrations.schema_migrations where version='20261208040000';"),'1');
+assert.equal(sql('select count(*) from supabase_migrations.schema_migrations;'),'54');
 assert.equal(sql('select count(*) from app_private.abuse_quota_operations;'),'0');
 const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
 const admin=createClient(status.API_URL,status.SERVICE_ROLE_KEY,opts),anonymous=createClient(status.API_URL,status.ANON_KEY,opts);
@@ -151,6 +152,35 @@ try{
  const updatedEntry=await provider.client.rpc('get_my_platform_feedback_entry',{target_feedback_id:reports[0].body.id});
  assert.equal(updatedEntry.data.status,'reviewing');assert.ok(!JSON.stringify(updatedEntry.data).includes('PRIVATE'));
  passed('administrator status changes are visible to the sender while internal notes remain private');
+ const replyArgs={target_feedback_id:reports[0].body.id,target_status:'planned',
+  target_internal_notes:'PRIVATE R7 REPLY TRIAGE',target_user_reply:'Thanks for reporting this. It is planned.',
+  target_expected_updated_at:updatedEntry.data.updated_at};
+ const replyQueue=await operator.client.rpc('get_admin_platform_feedback_with_replies');
+ assert.equal(replyQueue.error,null);assert.equal(replyQueue.data.length,2);
+ assert.equal((await operator.client.rpc('update_platform_feedback_with_reply',replyArgs)).error,null);
+ const withReply=await provider.client.rpc('get_my_platform_feedback_entry',{target_feedback_id:reports[0].body.id});
+ assert.equal(withReply.data.user_reply,replyArgs.target_user_reply);assert.equal(withReply.data.has_reply,true);
+ assert.equal(withReply.data.status,'planned');assert.ok(withReply.data.user_reply_updated_at);
+ assert.ok(!JSON.stringify(withReply.data).includes('PRIVATE'));
+ const repliedHistory=await provider.client.rpc('get_my_platform_feedback');
+ assert.equal(repliedHistory.data.items.find(row=>row.id===reports[0].body.id).has_reply,true);
+ assert.equal((await other.client.rpc('get_my_platform_feedback_entry',{target_feedback_id:reports[0].body.id})).data,null);
+ passed('administrator reply reaches only its sender and stays separate from private notes in real API results');
+ for(const client of [provider.client,other.client,anonymous,admin]){
+  assert.ok((await client.rpc('update_platform_feedback_with_reply',replyArgs)).error);
+  assert.ok((await client.rpc('get_admin_platform_feedback_with_replies')).error);
+ }
+ assert.equal((await operator.client.rpc('update_platform_feedback_with_reply',{...replyArgs,
+  target_status:'closed',target_user_reply:'STALE REPLY'})).error?.code,'PT409');
+ assert.equal((await provider.client.rpc('get_my_platform_feedback_entry',{target_feedback_id:reports[0].body.id})).data.user_reply,replyArgs.target_user_reply);
+ passed('direct callers cannot forge administrator replies and stale admin requests cannot overwrite a saved reply');
+ const latestQueue=await operator.client.rpc('get_admin_platform_feedback_with_replies');
+ assert.equal(latestQueue.data.find(row=>row.id===reports[0].body.id).user_reply,replyArgs.target_user_reply);
+ assert.equal((await operator.client.rpc('update_platform_feedback_with_reply',{...replyArgs,target_user_reply:' ',
+  target_expected_updated_at:withReply.data.updated_at})).error,null);
+ const cleared=await provider.client.rpc('get_my_platform_feedback_entry',{target_feedback_id:reports[0].body.id});
+ assert.equal(cleared.data.user_reply,null);assert.equal(cleared.data.user_reply_updated_at,null);assert.equal(cleared.data.has_reply,false);
+ passed('administrator can clear the reply without exposing private notes or altering the original report');
  const payload=await reserve(other,uploadArgs()),payloadToken=await sign(payload);
  assert.ok((await upload(other,payload,payloadToken,Buffer.alloc(5242881))).error);
  assert.ok((await upload(other,payload,payloadToken,Buffer.from('<svg/>'),'image/svg+xml')).error);

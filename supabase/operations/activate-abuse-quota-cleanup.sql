@@ -1,4 +1,4 @@
--- R7 rollout operation; run only after the six reviewed migrations on the
+-- R7 rollout operation; run only after the seven reviewed migrations on the
 -- verified MyRealHub target. It changes only this job's active flag and checks
 -- one bounded expired-usage cleanup. Business records are never pruned here.
 begin;
@@ -11,10 +11,10 @@ declare job_row record;
 begin
  perform app_private.require_abuse_operator();
  if current_database()<>'postgres'
-  or (select count(*) from supabase_migrations.schema_migrations)<>53
-  or (select max(version) from supabase_migrations.schema_migrations)<>'20261209030000'
+  or (select count(*) from supabase_migrations.schema_migrations)<>54
+  or (select max(version) from supabase_migrations.schema_migrations)<>'20261209040000'
   or (select count(*) from supabase_migrations.schema_migrations where version in
-   ('20261208020000','20261208030000','20261208040000','20261209010000','20261209020000','20261209030000'))<>6 then
+   ('20261208020000','20261208030000','20261208040000','20261209010000','20261209020000','20261209030000','20261209040000'))<>7 then
   raise exception 'unexpected_r7_migration_history';
  end if;
  if (select count(*) from app_private.abuse_quota_actions)<>9

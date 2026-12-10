@@ -8,11 +8,13 @@ const parsed=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));
 const meta=parsed.rows?.[0]?.metadata??parsed.metadata??parsed;
 const expectedCleanup=!process.argv.includes('--expect-inactive');
 const expectedDispatch=!process.argv.includes('--expect-dispatch-paused');
-assert.equal(meta.migration_count,53,'Unexpected migration history');
-assert.equal(meta.latest_migration,'20261209030000','Unexpected last migration');
+assert.equal(meta.migration_count,54,'Unexpected migration history');
+assert.equal(meta.latest_migration,'20261209040000','Unexpected last migration');
 assert.equal(meta.feedback_page_url_optional,true,'Feedback page URL must be optional');
 assert.equal(meta.feedback_page_url_guard,true,'New feedback URLs must be guarded');
 assert.equal(meta.feedback_private_select_closed,true,'Feedback administrator fields must stay inaccessible to clients');
+assert.equal(meta.feedback_reply_columns_closed,true,'Feedback replies must use authorized RPCs');
+assert.equal(meta.feedback_reply_constraints,2,'Feedback reply constraints must be present');
 const tables=['abuse_quota_actions','abuse_quota_scopes','abuse_quota_rules','abuse_quota_fences','abuse_quota_operations',
  'abuse_quota_events','abuse_quota_policy_audit','conversation_write_receipts','image_upload_reservations','feedback_submission_receipts'];
 assert.deepEqual(meta.tables.map(t=>t.name).sort(),tables.sort());
@@ -24,7 +26,8 @@ const serverOnly=new Set(['admit_location_request','admit_location_search','admi
 const names=['create_inquiry_submission','send_contact_request_message','send_contact_request_message_once',
  'update_contact_request_conversation_status','update_contact_request_status_once','mark_contact_request_conversation_read',
  'get_conversation_write_receipt','submit_platform_feedback','submit_platform_feedback_once','get_feedback_submission_receipt',
- 'reserve_image_upload','get_my_platform_feedback','get_my_platform_feedback_entry',...serverOnly];
+ 'reserve_image_upload','get_my_platform_feedback','get_my_platform_feedback_entry',
+ 'get_admin_platform_feedback_with_replies','update_platform_feedback_with_reply',...serverOnly];
 assert.deepEqual(meta.public_functions.map(f=>f.name).sort(),names.sort(),'Public RPC set differs from reviewed contract');
 for(const fn of meta.public_functions){
  assert.equal(fn.owner,'postgres',fn.name+' owner');assert.equal(fn.security_definer,true,fn.name+' security mode');
@@ -55,7 +58,7 @@ if(process.argv.includes('--reference')){
  const reference=JSON.parse(readFileSync(path,'utf8'));
  assert.deepEqual(ordered(meta.rules),ordered(reference.rules),'Deployed allowances differ from the reviewed policy');
 }
-console.log(JSON.stringify({schema:53,privateTables:meta.tables.length,publicFunctions:meta.public_functions.length,
+console.log(JSON.stringify({schema:54,privateTables:meta.tables.length,publicFunctions:meta.public_functions.length,
  rules:meta.rules.length,rawProtectedWritesClosed:true,privateHelpersClosed:true,storageWritesClosed:true,
  cleanupActive:meta.cleanup.active,dispatchEnabled:meta.dispatch_enabled,catalogChecks:'passed'}));
 

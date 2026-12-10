@@ -37,7 +37,7 @@ type LookupOutcome =
 
 type LookupPayload = Record<string, string | boolean | null>;
 
-type FeedbackOutcome = "updated" | "invalid" | "error";
+type FeedbackOutcome = "updated" | "invalid" | "error" | "conflict";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -339,6 +339,8 @@ export async function updateFeedbackSubmission(formData: FormData) {
   const feedbackId = getFeedbackId(formData);
   const status = getFeedbackStatus(formData);
   const internalNotes = getFormString(formData, "internalNotes");
+  const userReply = getFormString(formData, "userReply");
+  const expectedUpdatedAt = getFormString(formData, "expectedUpdatedAt");
   const returnStatus = getFeedbackFilter(
     getFormString(formData, "returnFeedbackStatus"),
   );
@@ -346,19 +348,22 @@ export async function updateFeedbackSubmission(formData: FormData) {
     getFormString(formData, "returnFeedbackType"),
   );
 
-  if (internalNotes.length > 3000) {
+  if (internalNotes.length > 3000 || userReply.length > 3000 ||
+    !expectedUpdatedAt || !Number.isFinite(Date.parse(expectedUpdatedAt))) {
     redirect(getFeedbackDashboardPath(returnStatus, returnType, "invalid"));
   }
 
   const supabase = await getServerSupabaseClient();
-  const { error } = await supabase.rpc("update_platform_feedback", {
+  const { error } = await supabase.rpc("update_platform_feedback_with_reply", {
     target_feedback_id: feedbackId,
     target_internal_notes: internalNotes || null,
     target_status: status,
+    target_user_reply: userReply || null,
+    target_expected_updated_at: expectedUpdatedAt,
   });
 
   if (error) {
-    redirect(getFeedbackDashboardPath(returnStatus, returnType, "error"));
+    redirect(getFeedbackDashboardPath(returnStatus, returnType, error.code === "PT409" ? "conflict" : "error"));
   }
 
   try {

@@ -10,10 +10,12 @@ import {
 export type FeedbackSummary = {
   id: string; type: PlatformFeedbackType; title: string; preview: string;
   status: PlatformFeedbackStatus; createdAt: string; updatedAt: string;
+  hasReply: boolean; replyUpdatedAt: string | null;
 };
 export type FeedbackEntry = Omit<FeedbackSummary, "preview"> & {
   description: string; pageUrl: string | null;
   hasScreenshot: boolean; screenshotUrl: string | null;
+  userReply: string | null;
 };
 type RecordValue = Record<string, unknown>;
 function record(value: unknown): value is RecordValue {
@@ -25,9 +27,12 @@ function date(value: unknown): value is string {
 function summary(value: unknown): Omit<FeedbackSummary, "preview"> | null {
   if (!record(value) || !isInquiryUuid(value.id) || !isPlatformFeedbackType(value.type) ||
     !isPlatformFeedbackStatus(value.status) || typeof value.title !== "string" ||
-    !value.title.trim() || value.title.length > 160 || !date(value.created_at) || !date(value.updated_at)) return null;
+    !value.title.trim() || value.title.length > 160 || !date(value.created_at) || !date(value.updated_at) ||
+    typeof value.has_reply !== "boolean" ||
+    !(value.has_reply ? date(value.user_reply_updated_at) : value.user_reply_updated_at === null)) return null;
   return { id: value.id, type: value.type, title: value.title, status: value.status,
-    createdAt: value.created_at, updatedAt: value.updated_at };
+    createdAt: value.created_at, updatedAt: value.updated_at,
+    hasReply: value.has_reply, replyUpdatedAt: value.user_reply_updated_at as string | null };
 }
 export function parseFeedbackHistoryPage(value: string | string[] | undefined) {
   const text = Array.isArray(value) ? value[0] : value;
@@ -69,7 +74,9 @@ export async function getMyFeedbackEntry(id: string, viewerId: string): Promise<
     if (!row || row.id !== id || !record(data) || typeof data.description !== "string" ||
       data.description.length > 3000 || !data.description.trim() ||
       !(data.current_page_url === null || typeof data.current_page_url === "string") ||
-      !(data.screenshot_path === null || typeof data.screenshot_path === "string")) return { status: "error" };
+      !(data.screenshot_path === null || typeof data.screenshot_path === "string") ||
+      !(row.hasReply ? typeof data.user_reply === "string" && Boolean(data.user_reply.trim()) &&
+        data.user_reply.length <= 3000 : data.user_reply === null)) return { status: "error" };
     const screenshotPath = typeof data.screenshot_path === "string" ? data.screenshot_path : "";
     let screenshotUrl: string | null = null;
     if (screenshotPath && validateFeedbackScreenshotPath(screenshotPath, viewerId)) {
@@ -84,6 +91,7 @@ export async function getMyFeedbackEntry(id: string, viewerId: string): Promise<
       } catch { /* The report remains readable while the attachment is unavailable. */ }
     }
     return { status: "success", entry: { ...row, description: data.description,
-      pageUrl: normalizeFeedbackPageUrl(data.current_page_url), hasScreenshot: Boolean(screenshotPath), screenshotUrl } };
+      pageUrl: normalizeFeedbackPageUrl(data.current_page_url), hasScreenshot: Boolean(screenshotPath), screenshotUrl,
+      userReply: data.user_reply as string | null } };
   } catch { return { status: "error" }; }
 }

@@ -47,6 +47,13 @@ export default async function SentFeedbackPage({ params }: { params: Promise<{ f
             <div><dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Last updated</dt>
               <dd className="mt-1 text-sm text-stone-700">{formatFeedbackDate(entry.updatedAt)}</dd></div>
           </dl>
+          <section aria-labelledby="feedback-reply-heading" className="rounded-xl border border-emerald-200 bg-emerald-50 p-5">
+            <h2 id="feedback-reply-heading" className="text-lg font-semibold text-stone-950">Reply from MyRealHub</h2>
+            {entry.userReply ? <>
+              <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-stone-800">{entry.userReply}</p>
+              <p className="mt-3 text-xs text-stone-500">Reply updated {formatFeedbackDate(entry.replyUpdatedAt!)}</p>
+            </> : <p className="mt-3 text-sm text-stone-600">No reply yet.</p>}
+          </section>
           <p className="text-xs text-stone-500">Times shown in Toronto time.</p>
         </article>
       )}

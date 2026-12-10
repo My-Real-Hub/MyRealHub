@@ -42,6 +42,7 @@ export default async function FeedbackHistoryPage({
               <h2 className="mt-3 text-lg font-semibold"><Link href={`/feedback/history/${item.id}`}
                 className="break-words text-emerald-800 underline-offset-4 hover:underline focus-visible:underline">{item.title}</Link></h2>
               <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-stone-600">{item.preview}</p>
+              {item.hasReply ? <p className="mt-3 text-sm font-semibold text-emerald-800">Reply received</p> : null}
               <p className="mt-4 text-xs text-stone-500">Sent {formatFeedbackDate(item.createdAt)} · Updated {formatFeedbackDate(item.updatedAt)}</p>
             </li>)}
           </ul>
