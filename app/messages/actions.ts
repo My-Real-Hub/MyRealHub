@@ -20,6 +20,7 @@ import {
   type ConversationMessage,
 } from "@/lib/messages";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
+import { getInboxThread, type InboxThread } from "@/lib/messages/inbox";
 
 type ConversationActionResult = {
   status: "success" | "error";
@@ -29,6 +30,7 @@ type ConversationActionResult = {
   writeOutcome?: "saved" | "not_saved" | "unknown" | "conflict";
   operationId?: string;
   readWarning?: string;
+  thread?: InboxThread;
 };
 
 type ConversationActionInput = {
@@ -171,17 +173,14 @@ function writeFailure(error: unknown, feature: "messages" | "conversation update
       : "We could not confirm this action. Keep your draft and retry the same action." };
 }
 async function savedWriteResult(
-  input: ConversationActionInput, viewerId: string, receipt: ConversationWriteReceipt,
+  input: ConversationActionInput, receipt: ConversationWriteReceipt,
 ): Promise<ConversationActionResult> {
   try {
-    const [messages, patch] = await Promise.all([
-      getConversationMessages(input.conversationId, viewerId, input.mode),
-      getConversationPatch({ conversationId: input.conversationId, mode: input.mode, viewerId }),
-    ]);
-    if (!patch) throw new Error("Conversation refresh unavailable");
+    const result = await getInboxThread({ mode: input.mode, conversationId: input.conversationId });
+    if (result.status !== "success") throw new Error("Conversation refresh unavailable");
     revalidateMessageSurfaces();
     return { status: "success", writeOutcome: "saved", operationId: receipt.operationId,
-      message: receipt.kind === "message" ? "Message saved." : "Conversation updated.", messages, patch };
+      message: receipt.kind === "message" ? "Message saved." : "Conversation updated.", thread: result.thread };
   } catch {
     // A read/cache failure cannot turn a checked committed write into failure.
     return { status: "success", writeOutcome: "saved", operationId: receipt.operationId,
@@ -210,7 +209,7 @@ export async function sendConversationMessage(input: SendConversationMessageInpu
     const receipt = parseConversationWriteReceipt(data);
     if (!receipt || receipt.kind !== "message" || receipt.operationId !== input.operationId.toLowerCase() ||
       receipt.conversationId !== input.conversationId.toLowerCase()) return writeFailure(null, "messages");
-    return savedWriteResult(input, profile.id, receipt);
+    return savedWriteResult(input, receipt);
   } catch { return writeFailure(null, "messages"); }
 }
 export async function updateConversationStatus(input: UpdateConversationStatusInput): Promise<ConversationActionResult> {
@@ -234,7 +233,7 @@ export async function updateConversationStatus(input: UpdateConversationStatusIn
     const receipt = parseConversationWriteReceipt(data);
     if (!receipt || receipt.kind !== "status" || receipt.operationId !== input.operationId.toLowerCase() ||
       receipt.conversationId !== input.conversationId.toLowerCase()) return writeFailure(null, "conversation updates");
-    return savedWriteResult(input, profile.id, receipt);
+    return savedWriteResult(input, receipt);
   } catch { return writeFailure(null, "conversation updates"); }
 }
 export async function recoverConversationWrite(input: ConversationActionInput & {
@@ -253,6 +252,6 @@ export async function recoverConversationWrite(input: ConversationActionInput & 
     const receipt = parseConversationWriteReceipt(data);
     if (!receipt || receipt.operationId !== input.operationId.toLowerCase() ||
       receipt.conversationId !== input.conversationId.toLowerCase() || receipt.kind !== input.kind) return writeFailure(null, "messages");
-    return savedWriteResult(input, profile.id, receipt);
+    return savedWriteResult(input, receipt);
   } catch { return writeFailure(null, "messages"); }
 }

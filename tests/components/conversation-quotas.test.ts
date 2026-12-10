@@ -17,13 +17,14 @@ const conversation={id:request,providerProfileId:'b9000000-0000-4000-8110-000000
  createdAt:'2026-12-08T15:00:00Z',updatedAt:'2026-12-08T15:00:00Z',lastMessageAt:'2026-12-08T15:00:00Z',
  providerLastReadAt:null,senderLastReadAt:null,preview:'Initial inquiry',unread:false,lastSenderUserId:account,
  participant:{name:'Fixture provider',subtitle:null,avatarUrl:null,href:null},senderContact:null};
-window.__saved=()=>({status:'success',writeOutcome:'saved',message:'Message saved.',messages:[],patch:{...conversation}});
-window.__open=async()=>({status:'success',message:'Opened',messages:[],patch:{...conversation}});
+window.__thread=()=>({summary:{...conversation,threadKey:window.__mode==='provider'?'p:'+'a'.repeat(64):'c:'+request},messages:[],pageSize:50,hasOlder:false,nextCursor:null});
+window.__saved=()=>({status:'success',writeOutcome:'saved',message:'Message saved.',thread:window.__thread()});
+window.__open=async()=>({status:'success',thread:window.__thread()});
 window.__write=async(kind,input)=>{window.__calls.push({kind,input});if(window.__hold)await new Promise(resolve=>window.__release=resolve);return window.__result||window.__saved();};
 window.__recover=async input=>{window.__recoveries.push(input);return window.__recovery||{status:'not_found'}};
 let instance;window.__mount=()=>{instance?.unmount();instance=createRoot(document.getElementById('root'));
  instance.render(<ConversationCenter data={{mode:window.__mode||'consumer',viewer:{id:account,name:'Fixture viewer',email:null,avatarUrl:null},
- conversations:[conversation],selectedConversationId:request,selectedMessages:[],total:1,unreadCount:0,limit:100,errorMessage:null}}/>)};
+ inbox:{mode:window.__mode||'consumer',items:[window.__thread().summary],page:1,pageSize:25,totalCount:1,totalConversations:1,unreadCount:0},selectedThread:window.__thread(),total:1,unreadCount:0,errorMessage:null}}/>)};
 window.__calls=[];window.__recoveries=[];window.__sequence=0;const storage=new Map();
 Object.defineProperty(window,'sessionStorage',{value:{getItem:key=>{if(window.__storageBlocked)throw Error('blocked');return storage.get(key)||null;},
  setItem:(key,value)=>{if(window.__storageBlocked)throw Error('blocked');storage.set(key,value);}},configurable:true});
@@ -35,8 +36,11 @@ before(async()=>{
     jsx:"automatic",tsconfig:root+"tsconfig.json",define:{"process.env.NODE_ENV":'"development"'},
     plugins:[{name:"offline-conversation",setup(builder){
       builder.onResolve({filter:/^@\/app\/messages\/actions$/},()=>({path:"actions",namespace:"fixture"}));
+      builder.onResolve({filter:/^@\/app\/messages\/inbox-actions$/},()=>({path:"inbox",namespace:"fixture"}));
       builder.onResolve({filter:/^next\/link$/},()=>({path:"link",namespace:"fixture"}));
-      builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"js",resolveDir:root,contents:args.path==="actions"
+      builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"js",resolveDir:root,contents:args.path==="inbox"
+        ? "export const openInboxThread=(...args)=>window.__open(...args);export const loadInboxThread=(...args)=>window.__open(...args);export const loadInboxPage=async()=>({status:'success',page:{mode:window.__mode||'consumer',items:[window.__thread().summary],page:1,pageSize:25,totalCount:1,totalConversations:1,unreadCount:0}});"
+        : args.path==="actions"
         ? "export const openConversation=(...args)=>window.__open(...args);export const sendConversationMessage=input=>window.__write('message',input);export const updateConversationStatus=input=>window.__write('status',input);export const recoverConversationWrite=input=>window.__recover(input);"
         : "import React from 'react';export default props=>React.createElement('a',props,props.children);"}));
     }}]});

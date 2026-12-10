@@ -86,6 +86,7 @@ export default async function UserDashboardPage({
       </section>
 
       <ConversationCenter
+        key={conversationData.viewer.id}
         appearance="workspace"
         copy={{
           eyebrow: "",

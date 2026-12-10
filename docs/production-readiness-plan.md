@@ -75,11 +75,11 @@ and verify the intended R7 branch before implementation.
 
 ## R7 status update — December 8, 2026
 
-**Current outcome — December 10:** R7 application work is complete and verified
-in Production at `d5a9ab0` / schema 54. Only the final verification-note
-commit/sync and normal Git handoff remain. No redeploy is needed for note
-changes. Remain on `MYR-54-R7-Rate-Limiting-and-Abuse-Prevention` for that commit;
-name/verify the R8 branch before implementing its requirements.
+**Current outcome — December 10:** R7 is complete, including its Git handoff.
+Application work is verified in Production at `d5a9ab0` / schema 54. The owner
+committed/synced final notes as `e8840ea` and merged PR #43 into `develop`
+at `8de1c3d`. No redeploy was needed for those notes. The R8 branch was then
+verified before its implementation, as recorded below.
 [Final R7 verification](r7-checkpoint-6-rollout.md) records the release evidence.
 
 The following checkpoint history retains its original boundaries and dates.
@@ -289,6 +289,71 @@ R7 application work is complete. Commit/sync final verification notes on R7 and
 finish its normal Git handoff; no note-only deployment is needed. Verify the
 intended R8 branch before implementation. The separately deferred R2 fresh
 signup/confirmation/resend test remains an outside-R7 launch item.
+
+## R8 status update — December 10, 2026
+
+The workspace was clean on the owner-created branch
+`MYR-55-R8-Provider-Profile-Links-and-Messaging-Reliability`, based on `8de1c3d`,
+before implementation. [Checkpoint 1 verification](r8-checkpoint-1-verification.md)
+records the completed server query foundation: complete authorized inbox
+pagination/search, provider grouping before pagination, and cursor-based older
+messages. R4 already preserves provider slugs on rename; that completed work
+and the applicable R1–R7 interfaces are reused without repeating their manual
+acceptance checks. R9–R12 remain future tasks.
+
+All 54 new SQL assertions, five authenticated local API scenarios, nine new
+unit/action tests and the required application check (363 tests, lint, types,
+production build) passed. A new seed-free isolated R8 stack has schema 55 and
+no remaining fixture data. Migration 55 has not been applied to production;
+no deployment or commit/sync was performed. The live baseline remains the
+previously verified R7 release at `d5a9ab0` / schema 54.
+
+[Checkpoint 2 verification](r8-checkpoint-2-verification.md) records the completed
+dashboard integration: 25-conversation pages, search across the full authorized
+history, unread filtering, independent older shared links, and 50-message cursor
+pages. Navigation retains the open thread and its own reply/rejection drafts;
+stale responses and failed reads preserve the last usable state. Successful
+replies retain loaded history and older-page progress, using R7's existing
+operation identities and duplicate prevention.
+
+A scoped snapshot read marker replaces per-inquiry read calls for one visible
+provider group. It reuses R7's shared activity quotas, charges one changed thread
+snapshot, and leaves newer activity unread. All 79 R8 SQL assertions, seven
+authenticated local API scenarios, 375 unit/action tests, 19 related offline
+component/layout checks, lint, types and build passed. The isolated R8 stack is
+now schema 56 with zero remaining fixture data. Migrations 55–56 remain
+unapplied to production; there was no deployment or commit/sync.
+
+[Checkpoint 3 verification](r8-checkpoint-3-verification.md) records the completed
+incoming-message refresh. Visible/online inboxes refresh about every 15 seconds,
+on focus/reconnect and through a manual control. Hidden/offline work pauses;
+errors back off and stale requests cannot overwrite a new page, selection or
+write. Drafts, notes, caret and reading anchors are preserved. Large gaps are
+joined through bounded cursor pages, with no missing or duplicate replies;
+background reads do not mark history read or trigger notification work.
+
+All 389 unit/action tests, 28 related offline UI/layout checks, lint, types and
+build passed. Five two-session integration scenarios passed through the actual
+components/refresh handler/actions and local Auth/PostgREST/SQL, using explicit
+fixture session/cache/action transport. There was no schema change: checkpoint
+2's 79 R8 SQL assertions are inherited, not repeated. Schema 56 and final fixture
+cleanup are verified locally. No production change or Git handoff was performed.
+
+**R8 remains in progress pending coordinated rollout and the owner's live
+two-browser checks.** Migrations 55–56 remain isolated-only; the last verified
+live baseline is R7 `d5a9ab0` / schema 54. The separate R2 fresh-account
+confirmation/resend retest remains deferred, not passed.
+
+[Checkpoint 4 rollout preparation](r8-checkpoint-4-rollout.md) is complete.
+Hosted migration history matches the 54-migration local prefix and a linked
+dry run lists only the two reviewed R8 migrations. The live alias still serves
+Ready R7 deployment `dpl_4dZFKoux5trgTK1Qs9VmupMBZt9G` at `d5a9ab0`.
+Delivery, scheduling and quota cleanup remain enabled. Prepared read-only
+before/after catalog validation passed against hosted schema 54 and isolated
+schema 56; eight synthetic rejection cases passed. The 30 verified non-document
+application/test source hashes are unchanged. Production was not modified.
+The owner must commit/sync the current R8 branch to establish the release SHA
+before the database rollout, Production deployment and live browser checks.
 
 ## Decision and current position
 

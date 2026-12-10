@@ -1,9 +1,7 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -11,7 +9,6 @@ import {
 import Link from "next/link";
 import { conversationIntentStore, conversationWriteFingerprint, type ConversationWriteKind } from "@/lib/messages/write-intent";
 import {
-  openConversation as openConversationAction,
   sendConversationMessage,
   updateConversationStatus,
   recoverConversationWrite,
@@ -28,9 +25,10 @@ import type {
   ConversationCenterData,
   ConversationMessage,
   ConversationMode,
-  ConversationPatch,
-  ConversationSummary,
 } from "@/lib/messages";
+import type { InboxSummary } from "@/lib/messages/inbox";
+import { mergeInboxMessages } from "@/lib/messages/inbox-state";
+import { useInbox } from "./use-inbox";
 
 type ConversationCenterCopy = {
   description: string;
@@ -110,25 +108,6 @@ function getInitials(name: string) {
   return initials || "MR";
 }
 
-function getConversationTime(value: string) {
-  const time = Date.parse(value);
-
-  return Number.isFinite(time) ? time : 0;
-}
-
-function getSearchableText(conversation: ConversationSummary) {
-  return [
-    conversation.participant.name,
-    conversation.participant.subtitle,
-    conversation.subject,
-    conversation.preview,
-    contactRequestStatusLabels[conversation.status],
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-}
-
 function getMessagePreview(value: string) {
   return value.replace(/\s+/g, " ").trim();
 }
@@ -180,7 +159,7 @@ function StatusBadge({ status }: { status: ContactRequestStatus }) {
 function EmailDeliveryBadge({
   conversation,
 }: {
-  conversation: ConversationSummary;
+  conversation: InboxSummary;
 }) {
   if (conversation.emailDeliveryStatus !== "failed") {
     return null;
@@ -212,48 +191,25 @@ function EmptyState({
   );
 }
 
-function applyConversationPatch(
-  conversations: ConversationSummary[],
-  patch: ConversationPatch,
-) {
-  return conversations
-    .map((conversation) =>
-      conversation.id === patch.id
-        ? {
-            ...conversation,
-            lastMessageAt: patch.lastMessageAt,
-            lastSenderUserId: patch.lastSenderUserId,
-            preview: patch.preview,
-            providerLastReadAt: patch.providerLastReadAt,
-            senderLastReadAt: patch.senderLastReadAt,
-            status: patch.status,
-            unread: patch.unread,
-            updatedAt: patch.updatedAt,
-          }
-        : conversation,
-    )
-    .sort(
-      (first, second) =>
-        getConversationTime(second.lastMessageAt) -
-        getConversationTime(first.lastMessageAt),
-    );
-}
-
 function ConversationListItem({
   conversation,
   isSelected,
   onSelect,
   workspace = false,
+  disabled = false,
 }: {
-  conversation: ConversationSummary;
+  conversation: InboxSummary;
   isSelected: boolean;
-  onSelect: (conversationId: string) => void;
+  onSelect: (conversation: InboxSummary) => void;
+  disabled?: boolean;
   workspace?: boolean;
 }) {
   return (
     <button
       type="button"
-      onClick={() => onSelect(conversation.id)}
+      data-thread-key={conversation.threadKey}
+      onClick={() => onSelect(conversation)}
+      disabled={disabled}
       aria-current={isSelected ? "true" : undefined}
       className={`w-full border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${workspace ? "rounded-xl" : "rounded-md"} ${
         isSelected
@@ -320,6 +276,7 @@ function ConversationListItem({
 function MessageBubble({ message }: { message: ConversationMessage }) {
   return (
     <div
+      data-message-id={message.id}
       className={`flex gap-3 ${
         message.isOwn ? "justify-end" : "justify-start"
       }`}
@@ -367,154 +324,24 @@ export function ConversationCenter({
   const isConsumerWorkspace = isWorkspace && data.mode === "consumer";
   const text = { ...defaultCopy[data.mode], ...copy };
   const sectionId = data.mode === "provider" ? "inquiries" : "sent-messages";
-  const queryParam = data.mode === "provider" ? "inquiry" : "message";
-  const openedConversationIds = useRef(new Set<string>());
   const optimisticMessageCounter = useRef(0);
   const writeBusy = useRef(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
-  const [conversations, setConversations] = useState(data.conversations);
-  const [selectedConversationId, setSelectedConversationId] = useState(
-    data.selectedConversationId,
-  );
-  const [messagesByConversation, setMessagesByConversation] = useState<
-    Record<string, ConversationMessage[]>
-  >(() =>
-    data.selectedConversationId
-      ? { [data.selectedConversationId]: data.selectedMessages }
-      : {},
-  );
-  const [searchTerm, setSearchTerm] = useState("");
-  const [showUnreadOnly, setShowUnreadOnly] = useState(false);
-  const [messageBody, setMessageBody] = useState("");
-  const [rejectionNote, setRejectionNote] = useState("");
-  const [loadingConversationId, setLoadingConversationId] = useState<
-    string | null
-  >(null);
   const [pendingSend, setPendingSend] = useState(false);
-  const [pendingStatus, setPendingStatus] = useState<
-    "rejected" | "archived" | null
-  >(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(
-    data.errorMessage,
-  );
+  const [pendingStatus, setPendingStatus] = useState<"rejected" | "archived" | null>(null);
+  const {
+    inbox, selectedConversation, selectedKey, selectedMessages, hasOlder, messageListRef, conversationListRef,
+    loadingPage, loadingOlder, loadingConversationId, searchTerm, setSearchTerm, query,
+    showUnreadOnly, messageBody, setMessageBody, rejectionNote, setRejectionNote,
+    messageTarget, statusTarget, clearDraft, errorMessage, setErrorMessage,
+    noticeMessage, setNoticeMessage, handleOpenConversation, loadOlder, storeThread,
+    updateMessages, handleConversationPatch, search, toggleUnread, goToPage, refreshPage,
+    refreshing, refreshMessage, refreshMessages, newMessageCount, showLatest, pauseRefresh, markSelectedRead,
+  } = useInbox(data, pendingSend || Boolean(pendingStatus));
+  const conversations = inbox.items;
+  const totalPages = Math.max(1, Math.ceil(inbox.totalCount / inbox.pageSize));
 
   useEffect(() => { if (errorMessage) errorRef.current?.focus(); }, [errorMessage]);
-
-  const updateConversationUrl = useCallback(
-    (conversationId: string) => {
-      if (typeof window === "undefined") {
-        return;
-      }
-
-      const params = new URLSearchParams(window.location.search);
-      params.set(queryParam, conversationId);
-      const query = params.toString();
-
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}${query ? `?${query}` : ""}#${sectionId}`,
-      );
-    },
-    [queryParam, sectionId],
-  );
-
-  const handleConversationPatch = useCallback((patch: ConversationPatch) => {
-    setConversations((current) => applyConversationPatch(current, patch));
-  }, []);
-
-  const handleOpenConversation = useCallback(
-    async (conversationId: string, replaceUrl = true) => {
-      setSelectedConversationId(conversationId);
-      setErrorMessage(null);
-
-      if (replaceUrl) {
-        updateConversationUrl(conversationId);
-      }
-
-      const cachedMessages = messagesByConversation[conversationId];
-
-      setConversations((current) =>
-        current.map((conversation) =>
-          conversation.id === conversationId
-            ? { ...conversation, unread: false }
-            : conversation,
-        ),
-      );
-
-      if (!cachedMessages) {
-        setLoadingConversationId(conversationId);
-      }
-
-      const result = await openConversationAction({
-        conversationId,
-        mode: data.mode,
-      });
-
-      setLoadingConversationId((current) =>
-        current === conversationId ? null : current,
-      );
-
-      if (result.status === "error" || !result.messages || !result.patch) {
-        setErrorMessage(result.message);
-        return;
-      }
-
-      setMessagesByConversation((current) => ({
-        ...current,
-        [conversationId]: result.messages ?? [],
-      }));
-      handleConversationPatch(result.patch);
-      if (result.readWarning) setNoticeMessage(result.readWarning);
-    },
-    [
-      data.mode,
-      handleConversationPatch,
-      messagesByConversation,
-      updateConversationUrl,
-    ],
-  );
-
-  useEffect(() => {
-    if (
-      !selectedConversationId ||
-      openedConversationIds.current.has(selectedConversationId)
-    ) {
-      return;
-    }
-
-    openedConversationIds.current.add(selectedConversationId);
-    void handleOpenConversation(selectedConversationId, false);
-  }, [handleOpenConversation, selectedConversationId]);
-
-  const filteredConversations = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-
-    return conversations.filter((conversation) => {
-      if (showUnreadOnly && !conversation.unread) {
-        return false;
-      }
-
-      if (!normalizedSearch) {
-        return true;
-      }
-
-      return getSearchableText(conversation).includes(normalizedSearch);
-    });
-  }, [conversations, searchTerm, showUnreadOnly]);
-
-  const selectedConversation =
-    conversations.find(
-      (conversation) => conversation.id === selectedConversationId,
-    ) ?? null;
-  const selectedMessages = selectedConversationId
-    ? (messagesByConversation[selectedConversationId] ?? [])
-    : [];
-  const unreadCount = conversations.filter(
-    (conversation) => conversation.unread,
-  ).length;
-  const hasLoadedAll = data.total <= data.limit;
 
   async function beginWrite(kind: ConversationWriteKind, conversationId: string, text: string, status?: string) {
     const scope = { kind, conversationId, accountId: data.viewer.id };
@@ -525,7 +352,8 @@ export function ConversationCenter({
       const recovered = await recoverConversationWrite({ ...scope, mode: data.mode, operationId: intent.operationId });
       if (recovered.status === "success" && recovered.writeOutcome === "saved") {
         store.finish(scope, intent.operationId, "saved");
-        if (recovered.messages) setMessagesByConversation(current => ({ ...current, [conversationId]: recovered.messages! }));
+        if (recovered.thread) storeThread(recovered.thread);
+        else if (recovered.messages && selectedKey) updateMessages(selectedKey, current => mergeInboxMessages(current, recovered.messages!));
         if (recovered.patch) handleConversationPatch(recovered.patch);
         setNoticeMessage("Your earlier action was saved. Review the conversation before sending your new changes.");
       } else {
@@ -540,19 +368,20 @@ export function ConversationCenter({
 
   async function handleSendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedConversation || writeBusy.current) return;
-    const conversation = selectedConversation;
+    if (!selectedConversation || writeBusy.current || loadingConversationId) return;
+    const conversation = { ...selectedConversation, id: messageTarget ?? selectedConversation.id };
+    const threadKey = selectedConversation.threadKey;
     const body = messageBody.trim();
     if (!body || body.length > 2000) {
       setErrorMessage(!body ? "Write a message before sending." : "Messages must be 2,000 characters or fewer.");
       return;
     }
+    pauseRefresh();
     writeBusy.current = true;
     setPendingSend(true); setErrorMessage(null); setNoticeMessage(null);
     let optimisticId: string | null = null;
     const removeOptimistic = () => {
-      if (optimisticId) setMessagesByConversation(current => ({ ...current,
-        [conversation.id]: (current[conversation.id] ?? []).filter(message => message.id !== optimisticId) }));
+      if (optimisticId) updateMessages(threadKey, current => current.filter(message => message.id !== optimisticId));
     };
     try {
       const write = await beginWrite("message", conversation.id, body);
@@ -564,7 +393,7 @@ export function ConversationCenter({
         isOwn: true, senderAvatarUrl: data.viewer.avatarUrl, senderEmail: data.viewer.email,
         senderName: data.viewer.name, senderUserId: data.viewer.id,
       };
-      setMessagesByConversation(current => ({ ...current, [conversation.id]: [...(current[conversation.id] ?? []), optimistic] }));
+      updateMessages(threadKey, current => [...current, optimistic]);
       const result = await sendConversationMessage({
         body, conversationId: conversation.id, mode: data.mode,
         accountId: data.viewer.id, operationId: write.intent.operationId,
@@ -575,12 +404,15 @@ export function ConversationCenter({
         if (result.writeOutcome === "not_saved") write.store.finish(write.scope, write.intent.operationId, "rejected");
         return;
       }
-      setMessageBody("");
+      clearDraft(threadKey, "body");
+      removeOptimistic();
       try { write.store.finish(write.scope, write.intent.operationId, "saved"); }
       catch { setNoticeMessage("Your message is saved. Refresh the conversation before starting another."); }
-      if (result.messages) setMessagesByConversation(current => ({ ...current, [conversation.id]: result.messages! }));
+      if (result.thread) storeThread(result.thread);
+      else if (result.messages) updateMessages(threadKey, current => mergeInboxMessages(current, result.messages!));
       if (result.patch) handleConversationPatch(result.patch);
-      else setNoticeMessage(result.message);
+      else if (!result.thread) setNoticeMessage(result.message);
+      await refreshPage();
     } catch {
       removeOptimistic();
       setErrorMessage("We could not confirm this message. Keep your draft and retry the same message.");
@@ -590,10 +422,12 @@ export function ConversationCenter({
   }
 
   async function handleStatusUpdate(status: "rejected" | "archived") {
-    if (!selectedConversation || writeBusy.current) return;
+    if (!selectedConversation || writeBusy.current || loadingConversationId) return;
     if (status === "archived" && !window.confirm("Move this conversation to Deleted?")) return;
-    const conversation = selectedConversation;
+    const conversation = { ...selectedConversation, id: statusTarget ?? selectedConversation.id };
+    const threadKey = selectedConversation.threadKey;
     const note = status === "rejected" ? rejectionNote.trim() : "";
+    pauseRefresh();
     writeBusy.current = true;
     setPendingStatus(status); setErrorMessage(null); setNoticeMessage(null);
     try {
@@ -608,12 +442,14 @@ export function ConversationCenter({
         if (result.writeOutcome === "not_saved") write.store.finish(write.scope, write.intent.operationId, "rejected");
         return;
       }
-      setRejectionNote("");
+      clearDraft(threadKey, "note");
       try { write.store.finish(write.scope, write.intent.operationId, "saved"); }
       catch { setNoticeMessage("Your action is saved. Refresh the conversation before starting another."); }
-      if (result.messages) setMessagesByConversation(current => ({ ...current, [conversation.id]: result.messages! }));
+      if (result.thread) storeThread(result.thread);
+      else if (result.messages) updateMessages(threadKey, current => mergeInboxMessages(current, result.messages!));
       if (result.patch) handleConversationPatch(result.patch);
-      else setNoticeMessage(result.message);
+      else if (!result.thread) setNoticeMessage(result.message);
+      await refreshPage();
     } catch {
       setErrorMessage("We could not confirm this update. Keep your note and retry the same action.");
     } finally {
@@ -653,21 +489,20 @@ export function ConversationCenter({
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
+          <button type="button" onClick={refreshMessages}
+            disabled={refreshing || loadingPage || loadingOlder || Boolean(loadingConversationId) || pendingSend || Boolean(pendingStatus)}
+            className="min-h-11 rounded-xl border border-stone-200 bg-white px-4 text-sm font-semibold text-stone-700 hover:border-stone-400 disabled:opacity-50">
+            {refreshing ? "Refreshing messages…" : "Refresh messages"}
+          </button>
           <span className="w-fit rounded-full bg-stone-50 px-3 py-1 text-xs font-semibold text-stone-600 ring-1 ring-inset ring-stone-200">
-            {conversations.length} shown
+            {conversations.length} of {inbox.totalCount} shown
           </span>
           <span className="w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-100">
-            {unreadCount} unread
+            {inbox.unreadCount} unread
           </span>
         </div>
       </div>
-
-      {!hasLoadedAll ? (
-        <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
-          Showing the latest {data.limit} of {data.total} conversations. Use
-          search or unread filtering to narrow the list.
-        </p>
-      ) : null}
+      <p aria-live="polite" className="mt-2 text-xs text-stone-500">{refreshMessage}</p>
 
       {errorMessage ? (
         <p
@@ -688,22 +523,28 @@ export function ConversationCenter({
             : "mt-6 rounded-xl border border-stone-200 bg-stone-50/60"
         }
       >
-        {!isWorkspace || conversations.length > 0 ? (
-          <div className="grid gap-3 border-b border-stone-200 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <form onSubmit={event => { event.preventDefault(); search(); }}
+          className="flex flex-wrap items-center gap-3 border-b border-stone-200 p-4">
             <label className="sr-only" htmlFor={`${sectionId}-search`}>
               Search conversations
             </label>
             <input
               id={`${sectionId}-search`}
               type="search"
+              maxLength={200}
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search by name, subject, or message"
-              className="h-11 min-w-0 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-950 outline-none transition placeholder:text-stone-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100"
+              className="h-11 min-w-0 w-full flex-1 basis-48 rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-950 outline-none transition placeholder:text-stone-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100"
             />
+            <button type="submit" disabled={pendingSend || Boolean(pendingStatus) || Boolean(loadingConversationId)}
+              className="min-h-11 rounded-xl border border-stone-300 px-4 text-sm font-semibold text-stone-800 disabled:opacity-60">
+              Search inbox
+            </button>
             <button
               type="button"
-              onClick={() => setShowUnreadOnly((current) => !current)}
+              disabled={loadingPage || pendingSend || Boolean(pendingStatus)}
+              onClick={toggleUnread}
               aria-pressed={showUnreadOnly}
               className={`inline-flex h-11 items-center justify-center rounded-xl border px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
                 showUnreadOnly
@@ -713,10 +554,12 @@ export function ConversationCenter({
             >
               {showUnreadOnly ? "Showing unread" : "Unread only"}
             </button>
-          </div>
-        ) : null}
+        </form>
+        {query ? <p className="border-b border-stone-200 px-4 py-2 text-sm text-stone-600">
+          Search results for “{query}” across your full inbox.
+        </p> : null}
 
-        {conversations.length === 0 ? (
+        {inbox.totalConversations === 0 && !selectedConversation ? (
           <div
             className={isWorkspace ? "px-5 py-12 text-center sm:px-8" : "p-4"}
           >
@@ -758,19 +601,23 @@ export function ConversationCenter({
             className={`grid gap-0 ${isConsumerWorkspace ? "min-[1200px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" : isWorkspace ? "xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" : "xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.2fr)]"}`}
           >
             <aside
+              aria-label="Conversation list"
+              aria-busy={loadingPage}
               className={`min-w-0 border-b border-stone-200 bg-white p-4 ${isConsumerWorkspace ? "min-[1200px]:border-b-0 min-[1200px]:border-r" : "xl:border-b-0 xl:border-r"}`}
             >
               <div
+                ref={conversationListRef}
                 className={`max-h-[28rem] space-y-3 overflow-y-auto pr-1 ${isConsumerWorkspace ? "min-[1200px]:max-h-[44rem]" : "xl:max-h-[44rem]"}`}
               >
-                {filteredConversations.length > 0 ? (
-                  filteredConversations.map((conversation) => (
+                {conversations.length > 0 ? (
+                  conversations.map((conversation) => (
                     <ConversationListItem
-                      key={conversation.id}
+                      key={conversation.threadKey}
                       conversation={conversation}
-                      isSelected={conversation.id === selectedConversationId}
+                      isSelected={conversation.threadKey === selectedKey}
                       onSelect={handleOpenConversation}
                       workspace={isWorkspace}
+                      disabled={pendingSend || Boolean(pendingStatus)}
                     />
                   ))
                 ) : (
@@ -780,6 +627,21 @@ export function ConversationCenter({
                   />
                 )}
               </div>
+              <nav aria-label="Inbox pages" className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 pt-4">
+                <button type="button" onClick={() => goToPage(inbox.page - 1)}
+                  disabled={inbox.page <= 1 || loadingPage || pendingSend || Boolean(pendingStatus)}
+                  className="min-h-11 rounded-xl border border-stone-200 px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50">
+                  Previous page
+                </button>
+                <p aria-live="polite" className="text-xs text-stone-600">
+                  {loadingPage ? "Loading conversations…" : `Page ${inbox.page} of ${totalPages}`}
+                </p>
+                <button type="button" onClick={() => goToPage(inbox.page + 1)}
+                  disabled={inbox.page >= totalPages || loadingPage || pendingSend || Boolean(pendingStatus)}
+                  className="min-h-11 rounded-xl border border-stone-200 px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50">
+                  Next page
+                </button>
+              </nav>
             </aside>
 
             <section className="min-w-0 bg-white p-4">
@@ -827,6 +689,11 @@ export function ConversationCenter({
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2 lg:justify-end">
+                      {selectedConversation.unread ? <button type="button" onClick={markSelectedRead}
+                        disabled={Boolean(loadingConversationId) || pendingSend || Boolean(pendingStatus)}
+                        className="min-h-11 rounded-xl border border-stone-200 px-3 text-sm font-semibold disabled:opacity-50">
+                        Mark as read
+                      </button> : null}
                       <StatusBadge status={selectedConversation.status} />
                       <EmailDeliveryBadge conversation={selectedConversation} />
                       <span className="w-fit rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-700">
@@ -882,12 +749,21 @@ export function ConversationCenter({
                   ) : null}
 
                   <div className="mt-5 min-h-0 flex-1 rounded-lg border border-stone-200 bg-stone-50 p-4">
-                    {loadingConversationId === selectedConversation.id ? (
+                    {newMessageCount > 0 ? <button type="button" onClick={showLatest}
+                      className="mb-3 min-h-11 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white">
+                      {newMessageCount} new {newMessageCount === 1 ? "message" : "messages"} · Show latest
+                    </button> : null}
+                    {hasOlder ? <button type="button" onClick={() => void loadOlder()}
+                      disabled={loadingOlder || Boolean(loadingConversationId) || pendingSend || Boolean(pendingStatus)}
+                      className="mb-4 min-h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-semibold disabled:opacity-50">
+                      {loadingOlder ? "Loading older messages…" : "Load older messages"}
+                    </button> : null}
+                    {loadingConversationId ? (
                       <div className="flex min-h-64 items-center justify-center text-sm font-medium text-stone-600">
                         Loading conversation...
                       </div>
                     ) : selectedMessages.length > 0 ? (
-                      <div className="max-h-[34rem] space-y-4 overflow-y-auto pr-1">
+                      <div ref={messageListRef} role="log" aria-label="Conversation messages" aria-live="off" className="max-h-[34rem] space-y-4 overflow-y-auto pr-1">
                         {selectedMessages.map((message) => (
                           <MessageBubble key={message.id} message={message} />
                         ))}
@@ -901,10 +777,18 @@ export function ConversationCenter({
                   </div>
 
                   {selectedConversation.status === "archived" ? (
-                    <p className="mt-4 rounded-md border border-stone-200 bg-stone-50 px-4 py-3 text-sm leading-6 text-stone-600">
+                    <div className="mt-4 space-y-3 rounded-md border border-stone-200 bg-stone-50 px-4 py-3 text-sm leading-6 text-stone-600">
+                      <p>
                       This conversation is in Deleted and cannot receive new
                       messages.
-                    </p>
+                      </p>
+                      {messageBody ? <label className="block">Unsent reply draft
+                        <textarea value={messageBody} readOnly className="mt-2 min-h-24 w-full rounded-xl border border-stone-200 bg-white p-3" />
+                      </label> : null}
+                      {rejectionNote ? <label className="block">Unsent rejection note
+                        <textarea value={rejectionNote} readOnly className="mt-2 min-h-24 w-full rounded-xl border border-stone-200 bg-white p-3" />
+                      </label> : null}
+                    </div>
                   ) : (
                     <form
                       onSubmit={handleSendMessage}
@@ -919,7 +803,7 @@ export function ConversationCenter({
                       <textarea
                         id={`${sectionId}-reply`}
                         value={messageBody}
-                        readOnly={pendingSend || Boolean(pendingStatus)}
+                        readOnly={pendingSend || Boolean(pendingStatus) || Boolean(loadingConversationId)}
                         onChange={(event) =>
                           setMessageBody(event.target.value.slice(0, 2000))
                         }
@@ -933,7 +817,7 @@ export function ConversationCenter({
                         </p>
                         <button
                           type="submit"
-                          disabled={pendingSend || Boolean(pendingStatus)}
+                          disabled={pendingSend || Boolean(pendingStatus) || Boolean(loadingConversationId)}
                           className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {pendingSend ? "Sending..." : "Send message"}
@@ -958,7 +842,7 @@ export function ConversationCenter({
                         <textarea
                           id={`${sectionId}-reject-note`}
                           value={rejectionNote}
-                          readOnly={pendingSend || Boolean(pendingStatus)}
+                          readOnly={pendingSend || Boolean(pendingStatus) || Boolean(loadingConversationId)}
                           onChange={(event) =>
                             setRejectionNote(event.target.value.slice(0, 2000))
                           }
@@ -970,7 +854,7 @@ export function ConversationCenter({
                           <button
                             type="button"
                             onClick={() => void handleStatusUpdate("rejected")}
-                            disabled={pendingSend || Boolean(pendingStatus)}
+                            disabled={pendingSend || Boolean(pendingStatus) || Boolean(loadingConversationId)}
                             className="inline-flex h-10 items-center justify-center rounded-md border border-red-300 px-4 text-sm font-semibold text-red-700 transition hover:border-red-700 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {pendingStatus === "rejected"
@@ -980,7 +864,7 @@ export function ConversationCenter({
                           <button
                             type="button"
                             onClick={() => void handleStatusUpdate("archived")}
-                            disabled={pendingSend || Boolean(pendingStatus)}
+                            disabled={pendingSend || Boolean(pendingStatus) || Boolean(loadingConversationId)}
                             className="inline-flex h-10 items-center justify-center rounded-md border border-stone-300 px-4 text-sm font-semibold text-stone-700 transition hover:border-stone-950 hover:text-stone-950 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {pendingStatus === "archived"
