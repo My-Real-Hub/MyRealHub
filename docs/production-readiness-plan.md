@@ -175,10 +175,39 @@ action tests, 66 components, 1,405 SQL assertions / 24 suites, ten isolated real
 API scenarios, lint, types and build passed on fresh isolated schema 52.
 An unchanged submission ID still recovers one report; an independent fresh ID
 can create identical text, subject to the same shared feedback limits.
-Only migration `20261209020000` is pending in the hosted dry run. The next step
-is commit/sync on R7, then verified migration 52 and Production rebuild before
-fresh optional-URL feedback checks. The earlier verification notes are
-preserved. R7 is not complete.
+The owner committed/synced `a4884c1` on R7; local/remote source and the reviewed
+migration hash matched, and its Vercel preview is Ready. A fresh hosted dry run
+listed only migration `20261209020000`; it is now applied. Production schema-52
+catalog checks passed, including optional URL storage, the active URL guard,
+private helper closure and unchanged active cleanup/inquiry delivery.
+Read-only normalization checks rejected eight unsafe URL cases, with the
+existing single feedback report and receipt preserved. The owner rebuilt
+`a4884c1` for Production; its exact source is Ready, and a direct alias lookup
+confirms `myrealhub.ca` targets deployment `dpl_AyyDjzeqn2yCndsas94UTUoLeJm3`.
+Post-deployment schema-52 catalog validation passed with cleanup and inquiry
+delivery active. The owner confirmed live feedback submitted with both a blank
+URL and a MyRealHub URL, and an incorrect URL showed the MyRealHub-only warning.
+Both accepted reports appear in the administrator view. Read-only metadata
+confirms exactly two new reports/receipts/admissions: one null URL, one
+MyRealHub URL and no external URL. The owner confirmed the administrator
+Reported page display shows Not provided for the blank case, the actual URL
+for the supplied case and a working link to the correct page. The URL form/
+display change is verified live. The owner also confirmed the administrator
+screenshot link opens the uploaded image. The customer unchanged retry also
+passed; production metadata confirms one report, one receipt and one admission.
+The owner then requested clearing confirmed submissions and private sent
+feedback history with status. This is implemented locally: known saves reset
+all fields/files and link to the sent report, errors retain drafts, and My
+feedback provides paginated owner-only reports, private attachments and current
+status with refresh. New RPCs expose no administrator notes or reviewer fields.
+All 346 unit/action tests, 67 components, 1,435 SQL assertions / 25 suites,
+twelve isolated API/Storage scenarios, lint, types, build and schema-53 catalog/
+activation rehearsal passed. Isolated fixtures were cleaned up.
+Only migration `20261209030000` is pending in the hosted dry run; it is not
+applied and the new app is not deployed. Next: owner commit/sync on R7, verified
+migration 53, then Production rebuild and owner history/reset/status checks.
+Inquiry/reply and location UI checks remain. Earlier rollout notes are
+preserved for Git handoff. R7 is not complete.
 
 ## Decision and current position
 

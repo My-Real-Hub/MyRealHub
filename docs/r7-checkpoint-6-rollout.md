@@ -1,15 +1,17 @@
 # R7 checkpoint 6: production rollout and live verification
 
-Status: **original Production release verified; optional feedback URL follow-up
-passed isolated verification and awaits commit, migration and rebuild**.
-R7 is **not complete**. All four R7 migrations are applied to hosted Supabase,
-and `myrealhub.ca` serves the verified R7 commit.
+Status: **live URL/screenshot/retry checks passed; form reset, private history
+and sender status follow-up passed isolated verification and await release**.
+R7 is **not complete**. The initial four R7 migrations and URL follow-up are
+applied to hosted Supabase. `myrealhub.ca` serves follow-up commit `a4884c1`.
 
 Date: December 9, 2026 (America/Toronto).
 Branch verified: `MYR-54-R7-Rate-Limiting-and-Abuse-Prevention`.
 All earlier R7 work is preserved in synced commit
-`8974947b281d61d4d7042655fad8929c1e1567ad`. Subsequent verification notes and
-the requested optional feedback URL change remain uncommitted on this branch.
+`8974947b281d61d4d7042655fad8929c1e1567ad`. The optional feedback URL change
+and earlier verification notes are preserved in synced commit
+`a4884c189289ce08875f032502e40124f29c87a3`. The newly requested form reset and
+private feedback history/status feature, plus subsequent notes, are uncommitted.
 
 ## Verified targets
 
@@ -161,26 +163,109 @@ Verification passed against fresh isolated schema 52:
 | Catalog and activation | Schema-52 private helpers, optional column, enabled URL guard, 45 reviewed rules and permissions passed. Activation rehearsal rolled back. |
 | Cleanup | Zero fixture users, reports, Storage objects, quota operations/events; nine fixed fences remain. |
 
-The linked production dry run lists only migration 52 as pending. It has
-**not** been applied; the new application has **not** been deployed. Source
+The linked production dry run listed only migration 52 as pending. It is now
+applied and verified; the new application is now verified on Production. Source
 hashes and sanitized test evidence are saved under ignored
 `audit-artifacts/r7/checkpoint6/feedback-url/`.
 
 Follow-up release order:
 
-1. Owner commits and syncs all changes on the existing R7 branch.
-2. Verify remote/source identity and the reviewed migration hash; recheck
-   production history 51 and that only migration 52 is pending.
-3. Apply migration 52, verify schema 52/catalog and preserve existing active
-   inquiry delivery and cleanup. No Auth/configuration push or seed is needed.
-4. Owner rebuilds that exact commit for Production. Verify its Ready state and
-   live alias, then test fresh feedback with a blank URL, valid MyRealHub URL,
-   rejected external URL and unchanged retry. Confirm the administrator's
-   Reported page display and outstanding screenshot opening.
+1. Completed: owner committed/synced `a4884c1` on the existing R7 branch.
+2. Completed: remote/local source matched with a clean workspace; the migration
+   hash matched the reviewed source, all 51 hosted history names/versions
+   matched, and only migration 52 was pending.
+3. Completed: migration 52 applied and schema-52 catalog passed, including the
+   nullable URL column, enabled URL trigger and private helper permissions.
+   Inquiry delivery, its schedule and quota cleanup remain active. No
+   Auth/configuration push, seed or maintenance reactivation was performed.
+4. Production rebuild completed: the exact `a4884c1` source is Ready and the
+   live alias matches. The owner confirmed a blank URL and a MyRealHub URL both
+   submitted and appeared in the administrator view; an incorrect URL showed
+   the MyRealHub-only warning. Administrator display also passed: the blank
+   report shows Not provided, the supplied URL is shown and its link opens the
+   correct page. The administrator also confirmed the uploaded screenshot opens.
+   Follow-up unchanged retry remains.
+
+Vercel preview `dpl_C4NU84jF2fDo2xFhN4JE3Lqrote9` is Ready for exact source
+`a4884c189289ce08875f032502e40124f29c87a3`. Read-only production checks confirmed
+null/blank URL support, canonical MyRealHub alias handling and rejection of
+eight unsafe URL cases. Existing feedback and receipt counts both remain one.
+The normal production catalog validator passed: schema 52, ten private tables,
+fifteen public RPCs, 45 reviewed rules and closed raw/helper access. The URL
+guard is active. The owner rebuilt the follow-up; deployment
+`dpl_AyyDjzeqn2yCndsas94UTUoLeJm3` is Ready/Production for exact commit
+`a4884c189289ce08875f032502e40124f29c87a3` in the intended project/team.
+A direct alias lookup independently confirms `myrealhub.ca` points to that
+deployment. Post-deployment schema-52 catalog validation also passed with
+cleanup and inquiry delivery active.
+
+Live form verification confirms the two accepted cases created exactly two
+reports, two receipts and two feedback admissions. One report stores a null
+URL, one stores a canonical MyRealHub URL and none stores an external URL.
+Read-only aggregate checks returned no report content, addresses or identities.
+The owner also confirmed both accepted reports are visible to the administrator.
 
 The prior signed-upload expiry bound remains satisfied; this migration changes
 no Storage capabilities. Retain the earlier role/photo results and finish the
 remaining inquiry/reply and location UI checks afterward. R7 stays open.
+
+## Form reset and private sent-feedback status follow-up
+
+The owner completed the unchanged customer retry on `a4884c1`. Read-only
+production metadata confirms exactly one `R7 retry test` report, one receipt
+and one feedback admission, with a null URL. Success was correct: the repeat
+recovered an already saved report. The owner then requested a cleared form on
+success and a way to reopen sent feedback and see its status.
+
+Confirmed saves now clear title, description, type, optional URL and screenshot
+path/name/file selection, focus the confirmation and link to the saved report.
+Failed or uncertain saves retain the draft and stable retry ID. Recovering an
+earlier uncertain submission preserves a changed draft. Already-sent receipts
+use a clear acknowledgement rather than a failure. Blank required fields
+prevent an accidental second submission after clearing.
+
+The Feedback page now offers My feedback. Authenticated customers, providers
+and administrators can reopen their own reports at `/feedback/history` and
+`/feedback/history/[feedbackId]`. The list is paginated at twenty entries and
+shows status and dates. Details include the submitted description, optional
+reported-page link, own private screenshot and current status. Refresh status
+loads a fresh view. Existing historical reports remain available to their
+sender; no report is deleted when the form clears.
+
+Migration `20261209030000_add_private_feedback_history.sql` adds two bounded
+owner-scoped RPCs. Both require a canonical confirmed account/profile and derive
+the sender from Auth; callers cannot choose another user. A missing or unrelated
+report returns no content. Explicit response fields exclude internal notes,
+reviewer identifiers and reporter snapshots. Existing column permissions are
+unchanged; administrator-only raw fields remain denied. Screenshot signing uses
+the sender's authenticated client and existing Storage RLS. The app's protected
+route capability admits all three roles to their own history only.
+
+Verification passed on fresh isolated schema 53:
+
+| Check | Result |
+| --- | --- |
+| Full application check | ESLint, TypeScript, 346 unit/action tests and production build passed. |
+| Offline components | 67 passed, including confirmed reset of every field/file, failure draft retention, stable retries and saved-report link. |
+| SQL regression | 1,435 assertions / 25 suites passed; history pagination, account isolation, missing/unconfirmed profiles, notes privacy and status visibility covered. |
+| Real isolated Auth/Storage/API | 12 scenarios passed, including own-history access, denial to other/anonymous/service callers and admin status changes visible without internal notes. |
+| Catalog and activation | Schema 53, seventeen public RPC contracts, ten private tables, 45 unchanged rules and administrator-field denial passed. Activation rehearsal rolled back. |
+| Final isolated state | Zero users, feedback, Storage objects, quota operations/events; nine fixed fences remain. |
+
+Only migration 53 is pending in the linked hosted dry run. It has **not** been
+applied and these application changes are **not** deployed. Evidence and the
+reviewed migration hash are in ignored
+`audit-artifacts/r7/checkpoint6/feedback-history/`.
+
+Release order: owner commit/sync on R7; verify source/remote/preview and the
+reviewed migration hash; verify hosted history 52 and apply only migration 53;
+check schema-53 permissions/quotas with delivery and cleanup preserved; owner
+rebuilds the exact commit for Production. Verify the live alias and deployed
+source, then manually check reset, reopening own historical/new reports,
+attachments, status refresh after an admin update and another account's denied
+detail access. Finish inquiry/reply and location UI checks afterward.
+No broad Auth/configuration push, seed or restart of the old upload expiry
+timer is part of this follow-up. R7 remains open.
 
 ## Owner browser verification
 
@@ -197,8 +282,11 @@ Confirmed checks below use the original deployed R7 commit `8974947` at
 | Feedback submission with a private screenshot | Passed; owner received success. Read-only production metadata confirms one report, one receipt, one existing screenshot and a matching owned reservation in the private bucket. |
 | Unchanged feedback retry recovers the original report | Passed; owner received success on the unchanged retry. A second read-only production check still found exactly one report, one receipt and one private screenshot with its owned reservation. |
 | Administrator sees one feedback report | Passed; owner confirmed the report appears once in the administrator view. |
-| Administrator can open the feedback screenshot | Pending; screenshot opening has not yet been confirmed. |
-| Optional entered MyRealHub URL and administrator Reported page display | Isolated checks passed; pending follow-up deployment and fresh live feedback cases. |
+| Administrator can open the feedback screenshot | Passed; owner confirmed View screenshot opens the uploaded image on the deployed follow-up. |
+| Optional entered page URL: blank, MyRealHub and external cases | Passed live; owner confirmed both valid cases submitted/appeared to the administrator and the incorrect URL showed a warning. Read-only metadata confirms one null URL, one MyRealHub URL, no external URL, two receipts and two admissions. |
+| Administrator Reported page display for blank and supplied URLs | Passed; owner confirmed Not provided for the blank case, the actual URL for the supplied case and that the link opens the correct page. |
+| Updated release: unchanged feedback retry with optional URL blank | Passed; owner received success again. Read-only production metadata confirms one report, one receipt and one feedback admission. |
+| Confirmed form reset and private My feedback/history/status | Implemented and verified in isolation; pending migration 53, deployment and owner checks. |
 | Inquiry save/refresh, one notification and a conversation reply | Pending. |
 | Deployed address suggestions/map matching and attribution | Pending; API path passed separately. |
 
@@ -286,11 +374,11 @@ notification queue and review capacity without sending bulk real email.
 
 ## Current handoff
 
-The next required action is owner commit/sync of the optional feedback URL
-follow-up and retained verification notes on
-`MYR-54-R7-Rate-Limiting-and-Abuse-Prevention`. Do not deploy the new application
-until migration 52 is applied and verified. Then rebuild the exact synced
-commit for Production and continue the manual checks above. The earlier
-administrator single-report check passed; screenshot opening is still pending.
-No additional permission question is required for the already-authorized work.
+The next action is owner commit/sync of the new form-reset/history/status
+feature and retained notes on `MYR-54-R7-Rate-Limiting-and-Abuse-Prevention`.
+Do not rebuild Production until reviewed migration 53 is applied and verified.
+The current live version remains `a4884c1` with schema 52. Its URL, screenshot
+and unchanged retry checks passed. After the new deployment, verify reset,
+private history/status and the remaining inquiry/reply/location UI steps.
+No additional permission question is required for the authorized work.
 

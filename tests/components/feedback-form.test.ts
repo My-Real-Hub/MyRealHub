@@ -20,7 +20,7 @@ window.__calls.push(Object.fromEntries(data));
 if(window.__hold)await new Promise(resolve=>window.__release=resolve);
 if(window.__mode==='unknown')return {status:'error',message:'Retry the same feedback to safely check it.',fieldErrors:{},writeOutcome:'unknown'};
 if(window.__mode==='limited')return {status:'error',message:'You have made several feedback submissions. Try again in 10 minutes.',fieldErrors:{},writeOutcome:'not_saved'};
-return {status:'success',message:'Thanks, your feedback was saved.',fieldErrors:{},writeOutcome:'saved'};
+return {status:'success',message:'Thanks, your feedback was saved.',fieldErrors:{},writeOutcome:'saved',feedbackId:'b9300000-0000-4000-8200-000000000001'};
 };
 window.__recover=async()=>window.__recovered?'saved':'not_found';
 window.__upload=async(file,account,purpose)=>{window.__uploads.push({account,purpose});
@@ -35,7 +35,9 @@ before(async()=>{
  plugins:[{name:"offline-feedback",setup(builder){
   builder.onResolve({filter:/^@\/app\/feedback\/actions$/},()=>({path:"actions",namespace:"fixture"}));
   builder.onResolve({filter:/^@\/lib\/uploads\/client$/},()=>({path:"uploads",namespace:"fixture"}));
-  builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"js",contents:args.path==="actions"?
+  builder.onResolve({filter:/^next\/link$/},()=>({path:"link",namespace:"fixture"}));
+  builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"js",resolveDir:root,contents:args.path==="link"?
+   "import React from 'react';export default function Link(props){return React.createElement('a',props,props.children);}":args.path==="actions"?
    "export const submitPlatformFeedback=(...args)=>window.__submit(...args);export const recoverPlatformFeedback=(...args)=>window.__recover(...args);":
    "export const uploadControlledImage=(...args)=>window.__upload(...args);"}));
  }}]});bundle=result.outputFiles[0].text;browser=await chromium.launch({headless:true});
@@ -64,7 +66,7 @@ test("an external page URL is blocked without losing the draft and can be correc
  await expect(page.getByLabel("Description",{exact:true})).toHaveValue("Keep these details");
  await url.fill("https://myrealhub.ca/search?q=home");await send(page).click();
  await expect(page.getByRole("status").filter({hasText:"Thanks"})).toBeVisible();
- await expect(url).toHaveValue("https://myrealhub.ca/search?q=home");
+ await expect(url).toHaveValue("");
 });});
 test("feedback quota warning receives focus and preserves both draft fields",async()=>{await run(async page=>{
  await page.evaluate("window.__mode='limited'");await send(page).click();
@@ -82,6 +84,8 @@ test("uncertain feedback retries reuse the operation and preserve controlled tit
  await page.evaluate("window.__mode='saved'");await send(page).click();
  await expect(page.getByRole("status").filter({hasText:"Thanks"})).toBeVisible();
  const calls=await page.evaluate("window.__calls") as {operationId:string}[];assert.equal(calls.length,2);assert.equal(calls[0].operationId,calls[1].operationId);
+ await expect(page.getByLabel("Title",{exact:true})).toHaveValue("");
+ await expect(page.getByLabel("Description",{exact:true})).toHaveValue("");
 });});
 test("changed uncertain reports require receipt recovery before a new operation",async()=>{await run(async page=>{
  await page.evaluate("window.__mode='unknown'");await send(page).click();await expect(page.getByRole("alert").filter({hasText:"Retry the same"})).toBeVisible();
@@ -90,9 +94,27 @@ test("changed uncertain reports require receipt recovery before a new operation"
  assert.equal(await page.evaluate("window.__calls.length"),1);
  await page.evaluate("window.__recovered=true;window.__mode='saved'");await send(page).click();
  await expect(page.getByRole("status").filter({hasText:"earlier feedback was saved"})).toBeVisible();
+ await expect(page.getByLabel("Description",{exact:true})).toHaveValue("Changed report");
  assert.equal(await page.evaluate("window.__calls.length"),1);await send(page).click();
  await expect(page.getByRole("status").filter({hasText:"Thanks"})).toBeVisible();
  const calls=await page.evaluate("window.__calls") as {operationId:string}[];assert.equal(calls.length,2);assert.notEqual(calls[0].operationId,calls[1].operationId);
+});});
+test("confirmed feedback clears every draft field and exposes a link to the saved report",async()=>{await run(async page=>{
+ await page.getByLabel("Suggestion",{exact:false}).check();
+ await page.getByLabel("Page URL (optional)",{exact:true}).fill("https://myrealhub.ca/search");
+ await page.locator('input[type="file"]').setInputFiles({name:"fixture.png",mimeType:"image/png",buffer:Buffer.from([1,2,3])});
+ await expect(page.locator('[name="screenshotPath"]')).toHaveValue(/\/_r7\//);
+ await send(page).click();
+ const success=page.getByRole("status").filter({hasText:"Thanks"});await expect(success).toBeFocused();
+ await expect(page.getByLabel("Title",{exact:true})).toHaveValue("");
+ await expect(page.getByLabel("Description",{exact:true})).toHaveValue("");
+ await expect(page.getByLabel("Page URL (optional)",{exact:true})).toHaveValue("");
+ await expect(page.locator('[name="screenshotPath"]')).toHaveValue("");
+ await expect(page.locator('input[type="file"]')).toHaveValue("");
+ await expect(page.getByRole("radio",{name:/Bug report/})).toBeChecked();
+ await expect(page.getByRole("link",{name:"View sent feedback"})).toHaveAttribute("href","/feedback/history/b9300000-0000-4000-8200-000000000001");
+ await send(page).click();assert.equal(await page.evaluate("window.__calls.length"),1);
+ await page.getByLabel("Title",{exact:true}).fill("New draft");await expect(success).toHaveCount(0);
 });});
 test("screenshot upload quotas retain the report and successful uploads use private screenshot purpose",async()=>{await run(async page=>{
  await page.evaluate("window.__uploadFails=true");await page.locator('input[type="file"]').setInputFiles({name:"fixture.png",mimeType:"image/png",buffer:Buffer.from([1,2,3])});

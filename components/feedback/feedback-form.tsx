@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { recoverPlatformFeedback, submitPlatformFeedback, type FeedbackFormState } from "@/app/feedback/actions";
@@ -59,6 +60,29 @@ export function FeedbackForm({
   reporterLabel,
 }: FeedbackFormProps) {
   const uploadBusy = useRef(false);
+  const [currentPageUrl, setCurrentPageUrl] = useState("");
+  const [feedbackType, setFeedbackType] = useState<PlatformFeedbackType>("bug");
+  const screenshotInputRef = useRef<HTMLInputElement>(null);
+  const pageUrlInputRef = useRef<HTMLInputElement>(null);
+  const [screenshotPath, setScreenshotPath] = useState("");
+  const [uploadStatus, setUploadStatus] = useState<UploadStatus>({ type: "idle", message: "" });
+  const [screenshotName, setScreenshotName] = useState("");
+  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState("");
+  const messageRef = useRef<HTMLParagraphElement>(null);
+
+  function clearSentDraft() {
+    setTitle("");
+    setDescription("");
+    setCurrentPageUrl("");
+    setFeedbackType("bug");
+    setScreenshotPath("");
+    setScreenshotName("");
+    setUploadStatus({ type: "idle", message: "" });
+    if (screenshotInputRef.current) screenshotInputRef.current.value = "";
+    pageUrlInputRef.current?.setCustomValidity("");
+  }
+
   const [state, formAction, pending] = useActionState(
     async (previous: FeedbackFormState, data: FormData): Promise<FeedbackFormState> => {
       try {
@@ -78,6 +102,7 @@ export function FeedbackForm({
         const result = await submitPlatformFeedback(previous, data);
         if (result.writeOutcome === "saved") {
           try { intent.finish("saved"); } catch { /* Retaining the original pending ID still makes a retry safe. */ }
+          clearSentDraft();
         }
         else if (result.writeOutcome === "not_saved") intent.finish("rejected");
         return result;
@@ -87,20 +112,8 @@ export function FeedbackForm({
     },
     initialState,
   );
-  const [currentPageUrl, setCurrentPageUrl] = useState("");
-  const [feedbackType, setFeedbackType] = useState<PlatformFeedbackType>("bug");
-  const screenshotInputRef = useRef<HTMLInputElement>(null);
-  const [screenshotPath, setScreenshotPath] = useState("");
-  const [uploadStatus, setUploadStatus] = useState<UploadStatus>({
-    type: "idle",
-    message: "",
-  });
-  const [screenshotName, setScreenshotName] = useState("");
-  const [description, setDescription] = useState("");
-  const [title, setTitle] = useState("");
-  const messageRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (state.status === "error" && !pending) {
+    if (state.status !== "idle" && !pending) {
       messageRef.current?.focus({ preventScroll: true });
       messageRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
     }
@@ -108,6 +121,9 @@ export function FeedbackForm({
   const isUploading = uploadStatus.type === "uploading";
   const isBusy = pending || isUploading;
   const fieldErrors = state.fieldErrors;
+  const hasDraft = Boolean(title || description || currentPageUrl || screenshotPath || feedbackType !== "bug");
+  const showMessage = state.status !== "idle" &&
+    (state.status !== "success" || state.writeOutcome !== "saved" || !hasDraft);
 
   async function handleScreenshotChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -191,7 +207,7 @@ export function FeedbackForm({
           </p>
         </div>
 
-        {state.status !== "idle" ? (
+        {showMessage ? (
           <p
             className={`mt-5 rounded-xl border px-4 py-3 text-sm leading-6 ${state.status === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-800"}`}
             ref={messageRef}
@@ -200,6 +216,14 @@ export function FeedbackForm({
             aria-live="polite"
           >
             {state.message}
+            {state.status === "success" ? (
+              <Link
+                href={state.feedbackId ? `/feedback/history/${state.feedbackId}` : "/feedback/history"}
+                className="mt-2 block w-fit font-semibold underline underline-offset-4"
+              >
+                View sent feedback
+              </Link>
+            ) : null}
           </p>
         ) : null}
 
@@ -322,6 +346,7 @@ export function FeedbackForm({
             </label>
             <input
               id="feedback-page-url"
+              ref={pageUrlInputRef}
               name="currentPageUrl"
               type="url"
               value={currentPageUrl}
@@ -429,7 +454,7 @@ export function FeedbackForm({
               className="mt-4 flex items-start gap-2 text-xs leading-5 text-stone-500"
             >
               <FeedbackIcon name="lock" className="mt-0.5 size-3.5 shrink-0" />
-              Screenshots are private and visible only to the admin team.
+              Screenshots are private and visible only to you and the admin team.
             </p>
           </section>
 

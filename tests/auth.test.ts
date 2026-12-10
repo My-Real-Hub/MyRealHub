@@ -235,6 +235,9 @@ test("protected destinations and their query strings survive the trip through lo
 });
 
 test("authenticated return destinations respect capabilities and cannot redirect back to login", () => {
+  for (const role of ["user","provider","admin"] as const) {
+    assert.equal(getPostAuthRedirectPath(role, "/feedback/history?page=2"), "/feedback/history?page=2");
+  }
   assert.equal(getPostAuthRedirectPath("user", "/admin/dashboard"), "/dashboard");
   assert.equal(getPostAuthRedirectPath("user", "/provider/dashboard"), "/dashboard");
   assert.equal(getPostAuthRedirectPath("provider", "/dashboard/saved"), "/dashboard/saved");

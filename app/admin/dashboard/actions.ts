@@ -361,7 +361,11 @@ export async function updateFeedbackSubmission(formData: FormData) {
     redirect(getFeedbackDashboardPath(returnStatus, returnType, "error"));
   }
 
-  revalidatePath("/admin/dashboard");
+  try {
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/feedback/history");
+    revalidatePath(`/feedback/history/${feedbackId}`);
+  } catch { /* The status update is already committed. */ }
   redirect(getFeedbackDashboardPath(returnStatus, returnType, "updated"));
 }
 

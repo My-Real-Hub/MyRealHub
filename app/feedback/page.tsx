@@ -30,7 +30,7 @@ function SignInPrompt() {
       </h2>
       <p className="mt-2 max-w-lg text-sm leading-6 text-stone-600">
         Use your MyRealHub account to report a problem or share an idea. You can
-        also attach a screenshot that only the admin team can view.
+        also attach a private screenshot that you and the admin team can view.
       </p>
       <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <Link
@@ -70,16 +70,21 @@ export default async function FeedbackPage() {
               Report a problem or share an idea to help improve MyRealHub.
             </p>
           </div>
-          <Link
-            href={profile ? getDashboardPathForRole(profile.role) : "/search"}
-            className={`${feedbackSecondaryButton} shrink-0 self-start sm:self-auto`}
-          >
-            <ProviderDashboardIcon
-              name={profile ? "arrow" : "search"}
-              className={`size-[18px] ${profile ? "rotate-180" : ""}`}
-            />
-            {profile ? "Back to dashboard" : "Browse directory"}
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            {profile ? (
+              <Link href="/feedback/history" className={feedbackSecondaryButton}>My feedback</Link>
+            ) : null}
+            <Link
+              href={profile ? getDashboardPathForRole(profile.role) : "/search"}
+              className={`${feedbackSecondaryButton} shrink-0 self-start sm:self-auto`}
+            >
+              <ProviderDashboardIcon
+                name={profile ? "arrow" : "search"}
+                className={`size-[18px] ${profile ? "rotate-180" : ""}`}
+              />
+              {profile ? "Back to dashboard" : "Browse directory"}
+            </Link>
+          </div>
         </header>
         {profile ? (
           <FeedbackForm

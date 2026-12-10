@@ -19,6 +19,7 @@ export type FeedbackFormState = {
   message: string;
   fieldErrors: FeedbackFormFieldErrors;
   writeOutcome?: "saved" | "not_saved" | "unknown";
+  feedbackId?: string;
 };
 
 function getFormString(formData: FormData, key: string) {
@@ -95,8 +96,17 @@ export async function submitPlatformFeedback(
     if (!data || data.operation_id !== operationId || !isInquiryUuid(data.id) || typeof data.replayed !== "boolean") {
       return { ...getBaseErrorState("The result could not be confirmed. Retry the same feedback to safely check it."), writeOutcome: "unknown" };
     }
-    try { revalidatePath("/admin/dashboard"); } catch { /* The feedback is already committed. */ }
-    return { status: "success", message: "Thanks — your feedback has been sent to the MyRealHub admin team.", fieldErrors: {}, writeOutcome: "saved" };
+    try {
+      revalidatePath("/admin/dashboard");
+      revalidatePath("/feedback/history");
+    } catch { /* The feedback is already committed. */ }
+    return {
+      status: "success",
+      message: data.replayed
+        ? "This feedback was already sent. You can view it in My feedback."
+        : "Thanks — your feedback has been sent to the MyRealHub admin team.",
+      fieldErrors: {}, writeOutcome: "saved", feedbackId: data.id,
+    };
   } catch {
     return { ...getBaseErrorState("The result could not be confirmed. Retry the same feedback to safely check it."), writeOutcome: "unknown" };
   }

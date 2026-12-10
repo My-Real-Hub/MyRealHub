@@ -136,6 +136,21 @@ try{
  assert.equal((await provider.client.rpc('submit_platform_feedback',{target_type:'bug',target_title:'Excess fixture',target_description:'Synthetic',target_current_page_url:'https://myrealhub.ca/feedback'})).error?.code,'PT429');
  assert.equal((await provider.client.rpc('submit_platform_feedback_once',feedbackArgs)).data.id,reports[0].body.id);
  passed('feedback retries across processes create one report; legacy RPC and new UUIDs share the same burst limit');
+ const ownHistory=await provider.client.rpc('get_my_platform_feedback',{target_page:1});
+ assert.equal(ownHistory.error,null);assert.equal(ownHistory.data.total_count,2);assert.equal(ownHistory.data.items.length,2);
+ const ownEntry=await provider.client.rpc('get_my_platform_feedback_entry',{target_feedback_id:reports[0].body.id});
+ assert.equal(ownEntry.error,null);assert.equal(ownEntry.data.screenshot_path,screenshot.object_path);
+ assert.ok(!Object.hasOwn(ownEntry.data,'internal_notes'));assert.ok(!Object.hasOwn(ownEntry.data,'reporter_email_snapshot'));
+ assert.equal((await other.client.rpc('get_my_platform_feedback_entry',{target_feedback_id:reports[0].body.id})).data,null);
+ assert.equal((await other.client.rpc('get_my_platform_feedback',{target_page:1})).data.total_count,0);
+ assert.ok((await anonymous.rpc('get_my_platform_feedback',{target_page:1})).error);
+ assert.ok((await admin.rpc('get_my_platform_feedback',{target_page:1})).error);
+ passed('real history RPCs expose only the sender own reports and attachments; other users, anonymous and service role are denied');
+ assert.equal((await operator.client.rpc('update_platform_feedback',{target_feedback_id:reports[0].body.id,
+  target_status:'reviewing',target_internal_notes:'PRIVATE R7 HISTORY FIXTURE'})).error,null);
+ const updatedEntry=await provider.client.rpc('get_my_platform_feedback_entry',{target_feedback_id:reports[0].body.id});
+ assert.equal(updatedEntry.data.status,'reviewing');assert.ok(!JSON.stringify(updatedEntry.data).includes('PRIVATE'));
+ passed('administrator status changes are visible to the sender while internal notes remain private');
  const payload=await reserve(other,uploadArgs()),payloadToken=await sign(payload);
  assert.ok((await upload(other,payload,payloadToken,Buffer.alloc(5242881))).error);
  assert.ok((await upload(other,payload,payloadToken,Buffer.from('<svg/>'),'image/svg+xml')).error);
