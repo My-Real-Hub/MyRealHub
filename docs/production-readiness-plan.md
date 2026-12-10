@@ -73,6 +73,223 @@ follow-up. Only the final verification-note commit/sync remains; no application
 redeployment is needed for those notes. Keep the R6 branch through that handoff,
 and verify the intended R7 branch before implementation.
 
+## R7 status update — December 8, 2026
+
+**Current outcome — December 10:** R7 application work is complete and verified
+in Production at `d5a9ab0` / schema 54. Only the final verification-note
+commit/sync and normal Git handoff remain. No redeploy is needed for note
+changes. Remain on `MYR-54-R7-Rate-Limiting-and-Abuse-Prevention` for that commit;
+name/verify the R8 branch before implementing its requirements.
+[Final R7 verification](r7-checkpoint-6-rollout.md) records the release evidence.
+
+The following checkpoint history retains its original boundaries and dates.
+
+Checkpoints 1–5 are complete locally/in isolation. The branch is verified as
+`MYR-54-R7-Rate-Limiting-and-Abuse-Prevention`, based on the R6 merge `8078ca2`,
+with a clean workspace before the checkpoint notes.
+[Entry points, starting limits and verification requirements](r7-checkpoint-1-policy.md)
+cover shared account/pair/global quotas, direct RPCs, alternate message creation,
+quota-controlled Storage tickets, location/geocoder budgets, native Auth
+verification and email deferral that preserves the saved inquiry.
+
+Hosted read-only metadata confirms 47 migrations, closed ordinary writes to
+inquiries/messages/feedback, and the current Storage restrictions. No runtime or
+hosted configuration changed. Auth production limits, the actual Resend allowance
+and production geocoder suitability remain explicit later checks. The current
+Photon fallback is a demo endpoint; our proposed limits do not establish its
+permission/capacity for regular public use.
+
+[Checkpoint 2 verification](r7-checkpoint-2-verification.md) records the private
+rolling quota engine, audited configuration, atomic count/byte admission,
+account-scoped replay and bounded cleanup. All 1,219 SQL assertions / 20 suites,
+15 independent-process scenarios, 284 unit/action tests and lint passed.
+Migration 48 is applied only to the dedicated seed-free isolated database.
+At the end of checkpoint 2 its maintenance job was inactive and feature
+integration was still pending; checkpoint 3 subsequently connected inquiries
+and conversation/message paths.
+No hosted migration, deployment, commit/sync or live behavior change was made
+during checkpoint 2. Earlier checkpoint-1 notes are preserved.
+
+[Checkpoint 3 verification](r7-checkpoint-3-verification.md) records transactional
+inquiry/message/activity enforcement, durable keyed message/status receipts,
+legacy RPC coverage and SMTP budget deferral that preserves the saved inquiry.
+All 1,280 SQL assertions / 21 suites, 8 real Auth/API business scenarios,
+15 shared-store process scenarios, 303 unit/action tests, 51 offline components,
+lint, types and production build passed. The dedicated stack has schema 49;
+both pending R7 migrations remain unapplied to the hosted project by this work.
+No production deployment or real-inbox email was performed. R7 remains in
+progress; checkpoint 4 covers feedback and uploads/Storage access.
+
+[Checkpoint 4 verification](r7-checkpoint-4-verification.md) records durable
+feedback receipts and limits, canonical fixed-cost image reservations,
+server-only signed upload issuance, closed raw Storage writes and image-purpose
+validation for account and listing saves. All 1,338 SQL assertions / 22 suites,
+318 unit/action tests, 60 offline components, 9 real Auth/Storage scenarios,
+the earlier 23 process/business scenarios, lint, types and production build
+passed. The dedicated stack has schema 50 and no remaining account/file/data
+fixtures. Migrations 48–50 remain unapplied to the hosted project by this work;
+there was no production deployment or commit/sync. R7 remains in progress.
+Checkpoint 5 covers location/geocoding, remaining network protections and
+hosted Auth/upstream configuration verification. The checkpoint-4 report also
+records coordinated rollout and existing signed-capability expiry requirements.
+
+[Checkpoint 5 verification](r7-checkpoint-5-verification.md) records shared
+location/search/upstream quotas, trusted network identity, the owner-selected
+Geoapify adapter, safe retry guidance and native Auth abuse verification.
+All 1,368 SQL assertions / 23 suites, 330 unit/action tests, 64 offline components,
+8 location integration scenarios, 8 native Auth scenarios and the earlier
+32 process/API scenarios passed, together with lint, types and production build.
+The owner saved the Geoapify Production Secret; metadata confirms its presence
+without revealing its value. Hosted Auth was reviewed without configuration
+changes. Resend remains on its shared 100/day, 3,000/month free allowance;
+Auth and inquiry caps do not reserve separate provider capacity.
+The dedicated stack has schema 51. Migrations 48–51 and the R7 application
+remain pending production rollout; no commit/sync or deployment was performed.
+R7 remains in progress. Checkpoint 6 covers Git handoff, hosted migration and
+maintenance activation, coordinated deployment and real-account/location checks.
+
+[Checkpoint 6 rollout](r7-checkpoint-6-rollout.md) has reached the Production
+application handoff. The owner committed/synced `8974947` on the R7 branch;
+the remote source matches and its preview is Ready. Fresh hosted preflight
+and all four reviewed migration hashes passed. Migrations 48–51 are now applied
+to production. Catalog validation passed for ten private tables, fifteen RPCs,
+45 reviewed rules, protected raw writes and restrictive Storage policies.
+Quota cleanup is active; inquiry email delivery and its schedule remain On.
+The owner rebuilt `8974947` for Production; authenticated metadata confirms
+that exact Ready commit serves `myrealhub.ca`. Thirteen live HTTP checks passed
+for Geoapify autocomplete/reverse, invalid inputs and anonymous RPC/raw-write
+denial. Private-ledger aggregates confirm three request/upstream admissions
+and one shared network identity despite forged forwarding headers.
+At 5:01 p.m. America/Toronto, quota cleanup had 31 successful scheduled runs and
+zero failures; the legacy signed-upload expiry bound had passed.
+The owner confirmed customer, provider and administrator login, refresh/session
+persistence and logout/protected-dashboard denial passed on the live site.
+The provider's new personal account photo saved and remained after refresh;
+the owner also confirmed the business listing photo stayed unchanged.
+The owner also confirmed the business listing photo changed after draft save/
+reload while the personal account photo stayed unchanged. Both photo checks
+passed. A screenshot-backed feedback submission returned success; read-only
+production metadata confirms one report, one receipt and an existing screenshot
+with an owned reservation in the private bucket. The unchanged retry also
+returned success, and a second read-only check confirmed exactly one report,
+one receipt and the original private screenshot remained. The owner confirmed
+the administrator view shows the feedback once. Administrator screenshot
+opening, inquiry/reply and location UI checks remain, starting with opening
+View screenshot on that report.
+The owner then requested an optional entered MyRealHub page URL in place of
+automatic page context. This follow-up is implemented locally with exact HTTPS
+host validation in the form/action/database, nullable URL storage, guarded
+direct writes and safe administrator links/Not provided display. All 335 unit/
+action tests, 66 components, 1,405 SQL assertions / 24 suites, ten isolated real
+API scenarios, lint, types and build passed on fresh isolated schema 52.
+An unchanged submission ID still recovers one report; an independent fresh ID
+can create identical text, subject to the same shared feedback limits.
+The owner committed/synced `a4884c1` on R7; local/remote source and the reviewed
+migration hash matched, and its Vercel preview is Ready. A fresh hosted dry run
+listed only migration `20261209020000`; it is now applied. Production schema-52
+catalog checks passed, including optional URL storage, the active URL guard,
+private helper closure and unchanged active cleanup/inquiry delivery.
+Read-only normalization checks rejected eight unsafe URL cases, with the
+existing single feedback report and receipt preserved. The owner rebuilt
+`a4884c1` for Production; its exact source is Ready, and a direct alias lookup
+confirms `myrealhub.ca` targets deployment `dpl_AyyDjzeqn2yCndsas94UTUoLeJm3`.
+Post-deployment schema-52 catalog validation passed with cleanup and inquiry
+delivery active. The owner confirmed live feedback submitted with both a blank
+URL and a MyRealHub URL, and an incorrect URL showed the MyRealHub-only warning.
+Both accepted reports appear in the administrator view. Read-only metadata
+confirms exactly two new reports/receipts/admissions: one null URL, one
+MyRealHub URL and no external URL. The owner confirmed the administrator
+Reported page display shows Not provided for the blank case, the actual URL
+for the supplied case and a working link to the correct page. The URL form/
+display change is verified live. The owner also confirmed the administrator
+screenshot link opens the uploaded image. The customer unchanged retry also
+passed; production metadata confirms one report, one receipt and one admission.
+The owner then requested clearing confirmed submissions and private sent
+feedback history with status. This is implemented locally: known saves reset
+all fields/files and link to the sent report, errors retain drafts, and My
+feedback provides paginated owner-only reports, private attachments and current
+status with refresh. New RPCs expose no administrator notes or reviewer fields.
+All 346 unit/action tests, 67 components, 1,435 SQL assertions / 25 suites,
+twelve isolated API/Storage scenarios, lint, types, build and schema-53 catalog/
+activation rehearsal passed. Isolated fixtures were cleaned up.
+The owner committed/synced `f5c4c16` on R7. Remote/local identity, a clean tree
+and the reviewed migration hash matched; its exact Vercel preview is Ready.
+The hosted history prefix matched all 52 existing migrations and only
+`20261209030000` was pending. It is now applied. Schema-53 catalog/grant checks
+passed; both owner-history RPCs are present and all four existing reports/
+receipts remain intact. Inquiry delivery and quota cleanup remain active.
+The owner rebuilt `f5c4c16` for Production. Its exact source is Ready at
+`dpl_ERJKqmdVK2k3ytqi6dvgqGsHbUG5`; a direct alias lookup confirms
+`myrealhub.ca` points there. Post-deployment schema-53 validation passed with
+delivery and cleanup active. The owner confirmed a live submission cleared the
+fields, showed View sent feedback and opened a feedback page. Read-only
+metadata confirms one new saved report/receipt with New status and no attached
+screenshot. The owner confirmed correct title/description, New status, return
+navigation and the report appearing in My feedback. The owner then confirmed
+the status refresh/privacy check passed: the changed status is visible and
+internal notes stay private.
+
+The requested separate Reply to user field is now verified locally. Its value
+appears only in the sender's report details (with a reply date), and the history
+list marks Reply received. Internal notes remain separate and administrator-only.
+Admin status, notes and reply save atomically with a stale-form check. Replies
+can be edited/cleared; no internal note is copied into a reply and no reply
+email is sent. Raw reply-column access and unauthorized reply writes are denied.
+All 354 unit/action tests, 67 offline components, 1,488 SQL assertions / 26 suites,
+15 isolated Auth/Storage/API scenarios, lint, types, build, schema-54 catalog
+and rolled-back activation rehearsal passed. Isolated fixtures are zero.
+The owner committed/synced/deployed `1225cc1`. Its exact source is Ready at
+`dpl_HQ5nih4mpWxN9HTbjWSeUeg2Cppb` and a direct alias lookup confirms
+`myrealhub.ca` points there. All 53 hosted migration names/versions and the
+reviewed hash matched; a fresh dry run listed only
+`20261209040000_add_feedback_replies.sql`. It is now applied and schema-54
+production catalog/grant checks passed. All five reports and five receipts
+remain intact; inquiry delivery, its schedule and quota cleanup remain active.
+No redeploy is needed because the correct code is already live. The owner
+confirmed the explicit reply appears in the sender's report and internal notes
+stay hidden; the supplied screenshot shows the reply and its updated date.
+Reply editing also passed live after the owner logged back in; the live Refresh
+status click was not performed. An isolated loopback browser test of the actual
+GET button, detail page and loader passed: edited/cleared replies and changed
+status appear without logout, with fresh reads and private notes excluded.
+Auth/database transports were fixtures; all 13 targeted history/page tests
+passed. No application change or redeploy was needed. Reply clearing also
+passed live: the supplied sender screenshot shows No reply yet and no previous
+reply/date. The live account-privacy check passed: signed-out access goes to
+login and the unrelated signed-in account receives page not found, without
+report content. The attachment/reset check also passed live: text and selected
+file cleared after submission, and the correct private screenshot opened from
+sent feedback. The normal inquiry check passed live: owner confirmed one inquiry
+in Messages and one notification email. The supplied customer conversation
+screenshot also shows one provider reply in that inquiry and status Responded.
+The owner confirmed location suggestions, selection, map matching and provider
+search, but reported the address disappearing after search and requested less
+branding. The local fix uses Next Form navigation without remounting the
+selected location; matching results retain address/pin, and changing area or
+Clear filters clears them. Exact locations remain out of URLs and browser
+storage. The powered-by paragraph and optional Leaflet label/flag are removed;
+the current Free plan's required Geoapify/OSM credits remain compact on the map.
+All 354 unit/action tests, 68 component tests (including an actual disposable
+Next/Leaflet navigation fixture), lint, types and production build passed.
+The owner committed/synced/deployed `d5a9ab0` and confirmed the fixes work live.
+All six reviewed application/test hashes match the committed source; local,
+upstream and remote SHAs match and the workspace was clean before new notes.
+Ready Production deployment `dpl_4dZFKoux5trgTK1Qs9VmupMBZt9G` serves that exact
+commit and a direct alias lookup confirms `myrealhub.ca` points there.
+Post-deployment schema-54 catalog/rule/permission checks passed; delivery and
+cleanup remain active and the remote database has no pending migration.
+The owner passed map-pin reverse lookup and searching the newly matched area.
+Final read-only metadata confirms one test inquiry/submission ID, one original
+message, one provider reply/receipt, one notification job/generation and one
+accepted delivery attempt. No waiting/attention jobs remain; cleanup and
+dispatch are active with recent successful runs and zero failures over the
+preceding day. Final schema-54 permissions/rules and the unchanged Production
+source/alias are verified. The legacy signed-upload expiry bound has passed.
+R7 application work is complete. Commit/sync final verification notes on R7 and
+finish its normal Git handoff; no note-only deployment is needed. Verify the
+intended R8 branch before implementation. The separately deferred R2 fresh
+signup/confirmation/resend test remains an outside-R7 launch item.
+
 ## Decision and current position
 
 **Keep the application in one repository.** It already has a backend: Next.js server actions/HTTP handlers and Supabase Postgres, Auth, and Storage. That is appropriate for this directory. A separate API repository would add deployments, authentication boundaries, and coordination without fixing the current problems. A background email worker can later live in this repository; consider a separate service when another client, workload isolation, or measured scaling needs justify it.

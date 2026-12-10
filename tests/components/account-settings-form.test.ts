@@ -10,6 +10,11 @@ const fixtureSource = `
 import React, {useState, startTransition} from 'react';
 import {createRoot} from 'react-dom/client';
 import {AccountSettingsForm} from '@/components/settings/account-settings-form';
+
+window.URL.createObjectURL=()=>'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6f1sAAAAASUVORK5CYII=';
+window.__uploads=[];
+window.__upload=async(file,account,purpose)=>{window.__uploads.push({account,purpose});if(window.__uploadFails)return {status:'error',message:'You have made several uploads. Try again in 10 minutes.'};return {status:'success',path:account+'/_r7/11111111-2222-4333-8444-555555555556.png',publicUrl:URL.createObjectURL(file)};};
+
 const initial={settingsRevision:'1',accountId:'96000000-0000-4000-8000-000000000001',avatarPath:null,avatarUrl:null,bio:'Original biography',displayName:'Original name',email:'fixture@example.invalid',phone:'555-0100',roleLabel:'Customer'};
 function Fixture({options}){const [props,setProps]=useState({...initial,...options});window.__refresh=next=>startTransition(()=>setProps(current=>({...current,...next})));return <AccountSettingsForm {...props}/>;}
 window.__save=async(previous,data)=>{
@@ -32,6 +37,8 @@ before(async () => {
     plugins: [{ name: "offline-account-actions", setup(builder) {
       builder.onResolve({ filter: /^@\/app\/settings\/actions$/ }, () => ({ path: "actions", namespace: "fixture" }));
       builder.onResolve({ filter: /^@\/lib\/supabase\/client$/ }, () => ({ path: "client", namespace: "fixture" }));
+      builder.onResolve({ filter: /^@\/lib\/uploads\/client$/ }, () => ({ path: "uploads", namespace: "fixture" }));
+      builder.onLoad({ filter: /^uploads$/, namespace: "fixture" }, () => ({ loader: "js", contents: "export const uploadControlledImage=(file,account,purpose)=>window.__upload(file,account,purpose);" }));
       builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ loader: "js", contents: args.path === "actions"
         ? "export const saveAccountSettings=(...args)=>window.__save(...args);"
         : "export const getSupabaseClient=()=>{throw new Error('Network forbidden');};" }));
@@ -120,5 +127,21 @@ test("edits typed while a save is pending remain in the account form", async () 
 test("a missing account version disables saving until a valid snapshot is loaded", async () => {
   await fixture({ settingsRevision: null }, async page => {
     await expect(save(page)).toBeDisabled();
+  });
+});
+
+test("photo uploads use the correct purpose and preserve the edited form on quota failure",async()=>{
+  await fixture({}, async page => {
+    const draft=page.getByLabel("Display name", {exact:true});await draft.fill("Keep these unsaved details");
+    await page.evaluate("window.__uploadFails=true");
+    await page.locator('input[type="file"]').setInputFiles({name:"fixture.png",mimeType:"image/png",buffer:Buffer.from([1,2,3])});
+    await expect(page.getByRole("alert").filter({hasText:"10 minutes"})).toBeVisible();
+    await expect(draft).toHaveValue("Keep these unsaved details");
+    await expect(page.locator('[name="profileImagePath"]')).toHaveValue("");
+    await page.evaluate("window.__uploadFails=false");
+    await page.locator('input[type="file"]').setInputFiles({name:"fixture.png",mimeType:"image/png",buffer:Buffer.from([1,2,3])});
+    await expect(page.locator('[name="profileImagePath"]')).toHaveValue(/\/_r7\//);
+    const uploads=await page.evaluate("window.__uploads") as {purpose:string}[];
+    assert.equal(uploads.length,2);assert.ok(uploads.every((row:{purpose:string})=>row.purpose==="account_avatar"));
   });
 });

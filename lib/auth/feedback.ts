@@ -24,8 +24,14 @@ export function getAuthErrorMessage(error: unknown, fallback: string) {
       return EXISTING_ACCOUNT_MESSAGE;
     case "email_address_not_authorized":
       return "This website cannot currently send account emails to this address. Please contact support.";
-    case "over_email_send_rate_limit":
+    case "over_email_send_rate_limit": {
+      const message = error && typeof error === "object" && "message" in error ? error.message : null;
+      const match = typeof message === "string" && message.length <= 256
+        ? message.match(/^For security purposes, you can only request this after (\d+) seconds?\.?$/i) : null;
+      const seconds = match ? Number(match[1]) : 0;
+      if (seconds >= 1 && seconds <= 86400) return "Too many email requests. Please wait " + seconds + (seconds === 1 ? " second" : " seconds") + " before requesting another email.";
       return "Too many email requests. Please wait before requesting another email.";
+    }
     case "over_request_rate_limit":
       return "Too many attempts. Please wait before trying again.";
   }

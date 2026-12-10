@@ -160,7 +160,8 @@ reset role;
 drop trigger r4_region_failure on public.provider_service_regions;
 
 select set_config('r4.aggregate_before', pg_temp.aggregate_a()::text, true);
-update public.profiles set full_name='Private name', bio='Private biography', avatar_path='private-photo.png', avatar_url='https://example.invalid/private-photo.png'
+insert into storage.objects(bucket_id,name) values ('provider-profile-images','98000000-0000-4000-8000-000000000001/private-photo.png');
+update public.profiles set full_name='Private name', bio='Private biography', avatar_path='98000000-0000-4000-8000-000000000001/private-photo.png', avatar_url='https://fixture.supabase.co/storage/v1/object/public/provider-profile-images/98000000-0000-4000-8000-000000000001/private-photo.png'
 where id = '98000000-0000-4000-8000-000000000001';
 select is(pg_temp.aggregate_a(), current_setting('r4.aggregate_before')::jsonb, 'personal name, biography, and photo do not rewrite public listing');
 update public.profiles set phone=phone, email=email where id = '98000000-0000-4000-8000-000000000001';

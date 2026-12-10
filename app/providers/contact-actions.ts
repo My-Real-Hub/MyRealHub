@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { abuseFeedbackMessage } from "@/lib/abuse/feedback";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { getDashboardPathForRole, hasProfileCapability } from "@/lib/auth/roles";
 import { getSafeRedirectPath } from "@/lib/auth/redirects";
@@ -105,6 +106,9 @@ export async function submitContactRequest(
       refreshInquiryViews(formString(formData, "returnPath"));
       return savedState(result.receipt, getDashboardPathForRole(profile.role));
     }
+    if (result.status === "limited") return failure("error", abuseFeedbackMessage("inquiries",
+      { kind: "limited", retryAfterSeconds: result.retryAfterSeconds }));
+    if (result.status === "unavailable") return failure("error", abuseFeedbackMessage("inquiries", { kind: "unavailable" }));
     if (result.status === "conflict") {
       return failure("conflict", "This inquiry was already submitted with different details. Check the saved inquiry before starting another.");
     }

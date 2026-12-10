@@ -3,13 +3,14 @@ import {
   RequestBodyTooLargeError,
 } from "@/lib/http/json";
 import {
-  autocompletePhotonAddress,
   getPhotonAddressLabel,
   getPhotonCoordinates,
   getPhotonProperty,
-  reversePhotonLocation,
   type PhotonFeature,
-} from "@/lib/location/photon";
+} from "@/lib/location/photon-data";
+import { autocompleteAddress, reverseLocation } from "@/lib/location/geocoder";
+import { getCurrentProfile } from "@/lib/auth/session";
+import { admitLocationRequest, LocationAdmissionError } from "@/lib/abuse/location";
 import {
   getServiceRegionMatchRows,
   matchServiceRegion,
@@ -44,18 +45,21 @@ function errorResponse(
   code: LocationApiErrorCode,
   message: string,
   status: number,
+  retryAfterSeconds?: number,
 ) {
   return Response.json(
     {
       error: {
         code,
         message,
+        ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
       },
     } satisfies LocationApiErrorResponse,
     {
       status,
       headers: {
         "Cache-Control": "no-store",
+        ...(retryAfterSeconds === undefined ? {} : { "Retry-After": String(retryAfterSeconds) }),
       },
     },
   );
@@ -170,21 +174,19 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Reject invalid inputs before admission and any paid upstream work.
+    if (locationRequest.mode === "autocomplete" && (locationRequest.query.length < 3 || locationRequest.query.length > MAX_ADDRESS_LENGTH)) {
+      return errorResponse("INVALID_REQUEST", "Enter between 3 and 120 characters.", 400);
+    }
+    if (locationRequest.mode === "reverse" && !isWithinSupportedAreaBounds(locationRequest.latitude, locationRequest.longitude)) {
+      return errorResponse("OUTSIDE_SUPPORTED_AREA", "Choose a location within the supported service area.", 422);
+    }
+    const profile = await getCurrentProfile();
+    await admitLocationRequest(request.headers, profile?.id ?? null);
     if (locationRequest.mode === "autocomplete") {
-      if (
-        locationRequest.query.length < 3 ||
-        locationRequest.query.length > MAX_ADDRESS_LENGTH
-      ) {
-        return errorResponse(
-          "INVALID_REQUEST",
-          "Enter between 3 and 120 characters.",
-          400,
-        );
-      }
-
       const [regionRows, features] = await Promise.all([
         getServiceRegionMatchRows(),
-        autocompletePhotonAddress(locationRequest.query),
+        autocompleteAddress(locationRequest.query),
       ]);
       const rejectedOutsideSupportedArea = features.some(
         (feature) =>
@@ -226,22 +228,9 @@ export async function POST(request: Request) {
       );
     }
 
-    if (
-      !isWithinSupportedAreaBounds(
-        locationRequest.latitude,
-        locationRequest.longitude,
-      )
-    ) {
-      return errorResponse(
-        "OUTSIDE_SUPPORTED_AREA",
-        "Choose a location within the supported service area.",
-        422,
-      );
-    }
-
     const [regionRows, features] = await Promise.all([
       getServiceRegionMatchRows(),
-      reversePhotonLocation(locationRequest.latitude, locationRequest.longitude),
+      reverseLocation(locationRequest.latitude, locationRequest.longitude),
     ]);
     const feature = features[0];
 
@@ -281,7 +270,11 @@ export async function POST(request: Request) {
         },
       },
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof LocationAdmissionError) {
+      return errorResponse(error.retryAfterSeconds === null ? "LOCATION_UNAVAILABLE" : "LOCATION_LIMITED",
+        error.message, error.retryAfterSeconds === null ? 503 : 429, error.retryAfterSeconds ?? undefined);
+    }
     return errorResponse(
       "GEOCODER_UNAVAILABLE",
       "Address search is temporarily unavailable. Please try again.",

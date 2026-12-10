@@ -60,6 +60,7 @@ async function resolveLocation(
 
 export function ProviderLocationSearchFields({
   formId,
+  initialProvinceCode,
   initialRegionId,
   initialRegionName,
   regionControlId,
@@ -68,6 +69,7 @@ export function ProviderLocationSearchFields({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const autocompleteControllerRef = useRef<AbortController | null>(null);
   const reverseControllerRef = useRef<AbortController | null>(null);
+  const deviceControllerRef = useRef<AbortController | null>(null);
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<ResolvedSearchLocation[]>([]);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
@@ -90,6 +92,27 @@ export function ProviderLocationSearchFields({
         },
   );
   const [isLocatingDevice, setIsLocatingDevice] = useState(false);
+  const regionKey = `${initialProvinceCode}:${initialRegionId}`;
+  const [previousRegionKey, setPreviousRegionKey] = useState(regionKey);
+
+  // A successful search commits the selected area without discarding its
+  // address/pin. A different area or Reset clears the previous selection.
+  if (previousRegionKey !== regionKey) {
+    setPreviousRegionKey(regionKey);
+    if (selectedLocation?.regionId !== initialRegionId ||
+      selectedLocation?.provinceCode !== initialProvinceCode) {
+      setQuery("");
+      setSelectedLocation(null);
+      setCoordinates(null);
+      setSuggestions([]);
+      setIsSuggestionListOpen(false);
+      setActiveSuggestionIndex(-1);
+      setIsLocatingDevice(false);
+      setStatus(initialRegionId && initialRegionName
+        ? { kind: "resolved", message: `Current search area: ${initialRegionName}.` }
+        : { kind: "idle", message: "Enter an address or postal code, or place the pin." });
+    }
+  }
 
   function setRegionControlValue(nextRegionId: string) {
     if (!regionControlId) {
@@ -108,8 +131,14 @@ export function ProviderLocationSearchFields({
     return () => {
       autocompleteControllerRef.current?.abort();
       reverseControllerRef.current?.abort();
+      deviceControllerRef.current?.abort();
     };
-  }, []);
+  }, [regionKey]);
+
+  useEffect(() => {
+    inputRef.current?.setCustomValidity(query.trim() && query !== selectedLocation?.address
+      ? "Select an address suggestion or place the map pin." : "");
+  }, [query, selectedLocation?.address]);
 
   useEffect(() => {
     const normalizedQuery = query.trim();
@@ -141,7 +170,7 @@ export function ProviderLocationSearchFields({
           controller.signal,
         );
 
-        if (!("suggestions" in payload)) {
+        if (controller.signal.aborted || !("suggestions" in payload)) {
           return;
         }
 
@@ -243,7 +272,7 @@ export function ProviderLocationSearchFields({
         controller.signal,
       );
 
-      if ("location" in payload) {
+      if (!controller.signal.aborted && "location" in payload) {
         applyLocation(payload.location);
       }
     } catch (error) {
@@ -299,6 +328,9 @@ export function ProviderLocationSearchFields({
       return;
     }
 
+    deviceControllerRef.current?.abort();
+    const deviceController = new AbortController();
+    deviceControllerRef.current = deviceController;
     autocompleteControllerRef.current?.abort();
     setSuggestions([]);
     setIsSuggestionListOpen(false);
@@ -329,8 +361,11 @@ export function ProviderLocationSearchFields({
         );
       });
 
-      await handleCoordinatesChange(nextCoordinates, "device");
+      if (!deviceController.signal.aborted) {
+        await handleCoordinatesChange(nextCoordinates, "device");
+      }
     } catch (error) {
+      if (deviceController.signal.aborted) return;
       setStatus({
         kind: "error",
         message: isGeolocationError(error)
@@ -338,7 +373,9 @@ export function ProviderLocationSearchFields({
           : "Your device location could not be read. Try an address search or place the pin manually.",
       });
     } finally {
-      setIsLocatingDevice(false);
+      if (!deviceController.signal.aborted && deviceControllerRef.current === deviceController) {
+        setIsLocatingDevice(false);
+      }
     }
   }
 

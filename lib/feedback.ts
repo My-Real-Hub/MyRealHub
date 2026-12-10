@@ -59,19 +59,28 @@ export type FeedbackFormFieldErrors = Partial<
   Record<"type" | "title" | "description" | "currentPageUrl" | "screenshotPath", string>
 >;
 
-export function validateFeedbackPageUrl(value: string) {
-  if (!value || value.length > 2048 || /[\\\u0000-\u001f\u007f]/.test(value)) {
-    return false;
-  }
+export const FEEDBACK_PAGE_URL_ERROR =
+  "Enter a MyRealHub URL, such as https://myrealhub.ca/search, or leave this blank.";
 
-  if (value.startsWith("/") && !value.startsWith("//")) return true;
-
+export function normalizeFeedbackPageUrl(value: string | null | undefined) {
+  if (!value || value.length > 2048 || /[\s\\\u0000-\u001f\u007f]/.test(value.trim()) ||
+    /[\u0000-\u001f\u007f]/.test(value)) return null;
+  const trimmed = value.trim();
+  if (!/^https:\/\/(?:www\.)?myrealhub\.ca(?:[/?#]|$)/i.test(trimmed)) return null;
   try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
+    const url = new URL(trimmed);
+    if (url.protocol !== "https:" || url.username || url.password || url.port ||
+      !["myrealhub.ca", "www.myrealhub.ca"].includes(url.hostname)) return null;
+    const normalized = `https://myrealhub.ca${url.pathname}${url.search}${url.hash}`;
+    return normalized.length <= 2048 ? normalized : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function validateFeedbackPageUrl(value: string) {
+  if (value.length > 2048 || /[\u0000-\u001f\u007f]/.test(value)) return false;
+  return !value.trim() || normalizeFeedbackPageUrl(value) !== null;
 }
 
 export function validateFeedbackScreenshotPath(value: string, accountId: string) {
@@ -112,7 +121,7 @@ export function validateFeedbackValues({
   }
 
   if (!validateFeedbackPageUrl(currentPageUrl)) {
-    fieldErrors.currentPageUrl = "The page URL could not be captured. Refresh and try again.";
+    fieldErrors.currentPageUrl = FEEDBACK_PAGE_URL_ERROR;
   }
   if (!validateFeedbackScreenshotPath(screenshotPath, accountId)) {
     fieldErrors.screenshotPath = "The screenshot upload could not be verified.";

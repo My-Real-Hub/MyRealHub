@@ -75,6 +75,7 @@ const labels: Record<string, string> = {
   provider_owner_unavailable: "The provider account is unavailable for delivery.",
   provider_owner_changed: "The listing's owner has changed. Recovery is blocked.",
   notification_disabled: "The provider has disabled these optional alerts.",
+  notification_quota_wait: "Waiting for the next email-sending allowance.",
   notification_disabled_uncertain: "Optional alerts are disabled, but an earlier send has an uncertain outcome.",
   provider_notifications_disabled: "The provider has disabled these optional alerts.",
   transport_binding_changed: "The email service configuration changed. Review the earlier attempt.",

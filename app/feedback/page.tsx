@@ -10,46 +10,16 @@ import { ProviderDashboardIcon } from "@/components/dashboard/provider-dashboard
 import { getDashboardPathForRole } from "@/lib/auth/roles";
 import { getCurrentProfile } from "@/lib/auth/session";
 
-type FeedbackPageProps = {
-  searchParams: Promise<{
-    from?: string | string[];
-  }>;
-};
-
-function getSearchParam(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-function getFeedbackSource(value: string | string[] | undefined) {
-  const source = getSearchParam(value)?.trim() ?? "";
-
-  if (!source || source.length > 2048) {
-    return "";
-  }
-
-  if (source.startsWith("/") && !source.startsWith("//")) {
-    return source;
-  }
-
-  try {
-    const url = new URL(source);
-
-    return url.protocol === "http:" || url.protocol === "https:" ? source : "";
-  } catch {
-    return "";
-  }
-}
-
-function getAuthHref(pathname: "/login" | "/signup", source: string) {
+function getAuthHref(pathname: "/login" | "/signup") {
   const params = new URLSearchParams({
-    next: `/feedback${source ? `?from=${encodeURIComponent(source)}` : ""}`,
+    next: "/feedback",
     reason: "feedback",
   });
 
   return `${pathname}?${params.toString()}`;
 }
 
-function SignInPrompt({ source }: { source: string }) {
+function SignInPrompt() {
   return (
     <section className="flex flex-col items-start rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
       <span className="flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
@@ -60,17 +30,17 @@ function SignInPrompt({ source }: { source: string }) {
       </h2>
       <p className="mt-2 max-w-lg text-sm leading-6 text-stone-600">
         Use your MyRealHub account to report a problem or share an idea. You can
-        also attach a screenshot that only the admin team can view.
+        also attach a private screenshot that you and the admin team can view.
       </p>
       <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <Link
-          href={getAuthHref("/login", source)}
+          href={getAuthHref("/login")}
           className={feedbackPrimaryButton}
         >
           Log in
         </Link>
         <Link
-          href={getAuthHref("/signup", source)}
+          href={getAuthHref("/signup")}
           className={feedbackSecondaryButton}
         >
           Create account
@@ -80,12 +50,8 @@ function SignInPrompt({ source }: { source: string }) {
   );
 }
 
-export default async function FeedbackPage({
-  searchParams,
-}: FeedbackPageProps) {
-  const query = await searchParams;
+export default async function FeedbackPage() {
   const profile = await getCurrentProfile();
-  const source = getFeedbackSource(query.from);
   const reporterLabel =
     profile?.email ?? profile?.fullName ?? "Signed-in MyRealHub account";
 
@@ -104,26 +70,30 @@ export default async function FeedbackPage({
               Report a problem or share an idea to help improve MyRealHub.
             </p>
           </div>
-          <Link
-            href={profile ? getDashboardPathForRole(profile.role) : "/search"}
-            className={`${feedbackSecondaryButton} shrink-0 self-start sm:self-auto`}
-          >
-            <ProviderDashboardIcon
-              name={profile ? "arrow" : "search"}
-              className={`size-[18px] ${profile ? "rotate-180" : ""}`}
-            />
-            {profile ? "Back to dashboard" : "Browse directory"}
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            {profile ? (
+              <Link href="/feedback/history" className={feedbackSecondaryButton}>My feedback</Link>
+            ) : null}
+            <Link
+              href={profile ? getDashboardPathForRole(profile.role) : "/search"}
+              className={`${feedbackSecondaryButton} shrink-0 self-start sm:self-auto`}
+            >
+              <ProviderDashboardIcon
+                name={profile ? "arrow" : "search"}
+                className={`size-[18px] ${profile ? "rotate-180" : ""}`}
+              />
+              {profile ? "Back to dashboard" : "Browse directory"}
+            </Link>
+          </div>
         </header>
         {profile ? (
           <FeedbackForm
             accountId={profile.id}
-            initialCurrentPageUrl={source}
             reporterLabel={reporterLabel}
           />
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <SignInPrompt source={source} />
+            <SignInPrompt />
             <aside>
               <FeedbackGuide />
             </aside>

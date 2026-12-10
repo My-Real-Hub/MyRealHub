@@ -60,6 +60,8 @@ test("only an actual signup response can enter the confirmation flow", () => {
 });
 
 test("login and email delivery errors offer the appropriate recovery path", () => {
+  assert.match(getAuthErrorMessage({ code: "over_email_send_rate_limit", message: "For security purposes, you can only request this after 58 seconds." }, "failed"), /wait 58 seconds/);
+  assert.ok(!getAuthErrorMessage({ code: "over_email_send_rate_limit", message: "PRIVATE SMTP details" }, "failed").includes("PRIVATE"));
   assert.match(
     getAuthErrorMessage({ code: "invalid_credentials" }, "failed"),
     /Forgot password/,
@@ -233,6 +235,9 @@ test("protected destinations and their query strings survive the trip through lo
 });
 
 test("authenticated return destinations respect capabilities and cannot redirect back to login", () => {
+  for (const role of ["user","provider","admin"] as const) {
+    assert.equal(getPostAuthRedirectPath(role, "/feedback/history?page=2"), "/feedback/history?page=2");
+  }
   assert.equal(getPostAuthRedirectPath("user", "/admin/dashboard"), "/dashboard");
   assert.equal(getPostAuthRedirectPath("user", "/provider/dashboard"), "/dashboard");
   assert.equal(getPostAuthRedirectPath("provider", "/dashboard/saved"), "/dashboard/saved");

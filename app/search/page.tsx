@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Form from "next/form";
+import { admitLocationSearch, LocationAdmissionError } from "@/lib/abuse/location";
 import { ProviderLocationSearchFields } from "@/components/providers/provider-location-search-fields";
 import { SaveProviderButton } from "@/components/providers/save-provider-button";
 import { canJoinAsProvider } from "@/lib/auth/roles";
@@ -1313,6 +1315,17 @@ function EmptyState({
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const query = await searchParams;
+  if (getSearchParam(query.province) || getSearchParam(query.region)) {
+    try { await admitLocationSearch(); } catch (error) {
+      const message = error instanceof LocationAdmissionError ? error.message : "Location search is temporarily unavailable. Please try again later.";
+      return <main className="mx-auto max-w-3xl space-y-4 px-6 py-16">
+        <h1 className="text-2xl font-semibold">Location search is temporarily paused</h1>
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">{message}</p>
+        <div className="flex gap-6"><a href={getSearchReturnPath(query)} className="text-emerald-700 underline">Try this search again</a>
+          <Link href="/search" className="text-emerald-700 underline">Browse all providers</Link></div>
+      </main>;
+    }
+  }
   const currentProfile = await getCurrentProfile();
   const searchData = await getSearchData(query, currentProfile?.id ?? null);
   const returnPath = getSearchReturnPath(query);
@@ -1360,17 +1373,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8"
         aria-label="Search directory"
       >
-        <form
+        <Form
           id={providerSearchFormId}
           action="/search"
-          method="get"
+          prefetch={false}
           className="hidden"
           aria-hidden="true"
         />
 
         <div className="rounded-2xl border border-stone-200 bg-white">
           <ProviderLocationSearchFields
-            key={`${searchData.filters.provinceCode}:${searchData.filters.regionId}`}
             formId={providerSearchFormId}
             initialProvinceCode={searchData.filters.provinceCode}
             initialRegionId={searchData.filters.regionId}

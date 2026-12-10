@@ -1,7 +1,7 @@
 export class RequestBodyTooLargeError extends Error {}
 
 // Enforce the real byte limit even for chunked bodies or missing/false headers.
-export async function readLimitedJson(request: Request, maxBytes: number): Promise<unknown> {
+export async function readLimitedJson(request: Pick<Request, "headers" | "body">, maxBytes: number): Promise<unknown> {
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {
     throw new RequestBodyTooLargeError("Request body is too large.");

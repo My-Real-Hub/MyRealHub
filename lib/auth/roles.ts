@@ -11,6 +11,7 @@ export const DEFAULT_PROFILE_ROLE: SignUpRole = "user";
 export const PROFILE_CAPABILITIES = [
   "consume_services",
   "manage_account_settings",
+  "view_own_feedback",
   "manage_provider_profile",
   "administer_platform",
 ] as const;
@@ -18,13 +19,14 @@ export const PROFILE_CAPABILITIES = [
 export type ProfileCapability = (typeof PROFILE_CAPABILITIES)[number];
 
 const CAPABILITIES_BY_ROLE: Record<ProfileRole, ProfileCapability[]> = {
-  user: ["consume_services", "manage_account_settings"],
+  user: ["consume_services", "manage_account_settings", "view_own_feedback"],
   provider: [
     "consume_services",
     "manage_account_settings",
     "manage_provider_profile",
+    "view_own_feedback",
   ],
-  admin: ["administer_platform"],
+  admin: ["administer_platform", "view_own_feedback"],
 };
 
 const DASHBOARD_PATHS: Record<ProfileRole, string> = {
@@ -38,6 +40,7 @@ const PROTECTED_ROUTE_CAPABILITIES: Array<{
   prefix: string;
 }> = [
   { prefix: "/become-provider", capability: "manage_account_settings" },
+  { prefix: "/feedback/history", capability: "view_own_feedback" },
   { prefix: "/dashboard", capability: "consume_services" },
   { prefix: "/settings", capability: "manage_account_settings" },
   { prefix: "/provider", capability: "manage_provider_profile" },
