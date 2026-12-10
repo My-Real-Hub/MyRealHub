@@ -1,12 +1,9 @@
 # R7 checkpoint 6: production rollout and live verification
 
-Status: **`1225cc1` and schema 54 verified live; form clearing, saved-report
-navigation, sender status/privacy and separate reply/privacy checks passed.
-Reply editing passed live after login; Refresh status passed in isolation.
-Reply clearing, attachments, inquiry/email and reply display passed live.
-Address retention and compact map credits are verified locally and await release**.
-R7 is **not complete**. All seven R7 migrations are applied to hosted Supabase.
-`myrealhub.ca` serves the verified `1225cc1` release.
+Status: **R7 application work is complete and verified in Production.
+Final verification-note commit/sync remains for the Git handoff**.
+`d5a9ab0` and schema 54 are verified live. All seven R7 migrations are applied to hosted Supabase.
+`myrealhub.ca` serves the verified `d5a9ab0` release.
 
 Date: December 10, 2026 (America/Toronto); earlier evidence retains its original dates.
 Branch verified: `MYR-54-R7-Rate-Limiting-and-Abuse-Prevention`.
@@ -16,8 +13,10 @@ and earlier verification notes are preserved in synced commit
 `a4884c189289ce08875f032502e40124f29c87a3`. Form reset and private feedback
 history/status are preserved in synced commit
 `f5c4c162d5be10cd2a57455d81e818ea985b9d4b`. The separate reply feature is preserved
-in synced commit `1225cc1c508c2e12d4462b569e7eb17d446b9511`. Subsequent edits include
-the requested address-retention/map-credit follow-up and rollout verification notes.
+in synced commit `1225cc1c508c2e12d4462b569e7eb17d446b9511`. Address retention,
+compact map credits and preceding verification notes are preserved in synced
+commit `d5a9ab01117eafec4d6f3f9cb9cadb7a07fd5843`. Subsequent edits are
+rollout verification notes.
 
 ## Verified targets
 
@@ -388,10 +387,51 @@ Verification passed:
 
 The fixture's server/browser stop and its checked temporary directory is
 removed after the test. Evidence is retained under
-`audit-artifacts/r7/checkpoint6/location-followup/`. Production remains
-`1225cc1` with schema 54. Commit/sync all current R7 changes, then rebuild that
-exact commit for Production. Recheck the alias/source and owner-operated
-address retention, compact credits and map-pin reverse lookup after release.
+`audit-artifacts/r7/checkpoint6/location-followup/`.
+
+The owner committed/synced/deployed `d5a9ab0` and reported all requested fixes
+work on Production. The workspace was clean, local/upstream/remote SHAs matched
+and all six reviewed application/test hashes matched the committed source.
+Production deployment `dpl_4dZFKoux5trgTK1Qs9VmupMBZt9G` is Ready for that exact
+SHA/branch. A direct alias lookup confirms `myrealhub.ca` points there in the
+intended project/team. The owner-operated retention/credits retest is passed.
+
+Post-deployment schema-54 catalog checks passed: nineteen reviewed public RPCs,
+ten private tables, 45 unchanged rules and protected raw-write/helper/Storage
+denials. Inquiry delivery, its schedule and quota cleanup remain active.
+The linked dry run reports the remote database is up to date. No hosted
+mutation, new migration, configuration change or email was performed by this
+release verification. The owner subsequently passed the map-pin check;
+final operational evidence is recorded below.
+
+## Final R7 verification — December 10, 2026
+
+The owner confirmed moving the map pin updates the address/service area and
+Search providers uses that area successfully. All R7 application acceptance
+checks are now satisfied. The remaining work is committing/syncing these final
+verification notes on the existing R7 branch, then completing its normal Git
+handoff before starting R8. No application redeploy is needed for note changes.
+
+| Gate | Final evidence |
+| --- | --- |
+| Production identity | Direct alias and Ready Production metadata still match `d5a9ab01117eafec4d6f3f9cb9cadb7a07fd5843`, deployment `dpl_4dZFKoux5trgTK1Qs9VmupMBZt9G`, intended project/team and R7 branch. |
+| Application verification | ESLint, types, 354 unit/action tests, 68 component tests and production build passed. Reviewed source hashes remain unchanged. |
+| SQL and integration | Last fresh schema-54 replay passed 1,488 assertions / 26 suites. Independent-process quota/restart, native Auth, real API/Storage, duplicate and legitimate-retry checks passed in isolation as documented in checkpoints 2–5 and the follow-ups. No database code changed after that replay. |
+| Hosted contracts | Final schema-54 catalog validates nineteen reviewed RPCs, ten private tables, 45 unchanged rules, protected raw-write/helper/Storage denial, reply constraints and private-column denial. The database is up to date with no pending migration. |
+| Live controlled inquiry | Read-only counts confirm one inquiry/submission ID, one original message, one provider reply and one provider reply receipt; status Responded. No message, address or account identifier was returned. |
+| Notification delivery | One notification job/generation, one recorded attempt and one accepted attempt; the owner separately received one email. No duplicate inquiry or replacement delivery was created by this check. |
+| Operations | No waiting/sending or attention jobs. Quota cleanup and inquiry dispatch remain enabled. Both scheduled jobs have zero failures in the preceding 24 hours. |
+| Recent schedules | Database check at 2:13:06 a.m. Toronto time: cleanup last succeeded at 2:10:00 a.m.; dispatch last succeeded at 2:13:00 a.m. |
+| Upload expiry | The original legacy-capability expiry bound, December 9 at 1:57:12 p.m. Toronto time, has passed. Later additive feedback/UI releases do not restart it. |
+| Owner-operated workflows | Roles/sessions, separate account/listing photos, feedback reset/private screenshots/status/replies/account isolation, normal inquiry/email, provider reply display, address retention/credits and map-pin lookup passed with the evidence boundaries in the table below. |
+| Fixture/configuration safety | No production stress test, fixture account creation, seed, Auth/configuration push, maintenance toggle, email send or business-data mutation was performed during final verification. Isolated fixture cleanup is recorded in the existing test evidence. |
+
+Final counts, schedule metadata, catalog/dry-run checks and source identity are
+retained under `audit-artifacts/r7/checkpoint6/final-review/`. Final operations
+were read-only. Native Auth scope and the disabled CAPTCHA setting remain
+documented in checkpoint 5; this does not claim a deployed CAPTCHA challenge.
+The separately deferred R2 fresh-signup/confirmation/resend check remains an
+outside-R7 launch item and is not closed by this R7 completion.
 
 ## Owner browser verification
 
@@ -421,11 +461,11 @@ Confirmed checks below use the original deployed R7 commit `8974947` at
 | Refresh status for edited replies | Passed in an isolated loopback browser using the actual detail page, loader and GET form with Auth/database fixtures. Clicking the button showed changed reply/status without logout; clearing also refreshed correctly. Three GET navigations caused three authorized data reads. No actual website/account access; live button click not directly observed. All 13 targeted history/page tests also passed. |
 | Reply clearing | Passed live; supplied sender report screenshot shows No reply yet, with the previous reply text and reply date removed. |
 | Logged-out visitor and unrelated account cannot open the sender's report detail | Passed live; owner reported login when signed out and page not found when signed in for the other-account check. No report content was displayed. |
-| Inquiry save/refresh and one notification email | Passed live; after the requested single-inquiry/refresh check, owner confirmed the inquiry appears once in Messages and one notification email was received. Notification-job count has not been independently queried for this live check. |
-| Normal conversation reply | Passed live; supplied customer conversation screenshot shows one provider reply in R7 inquiry test and status Responded. The screenshot confirms reply visibility/count; it does not independently show a reload being performed. |
+| Inquiry save/refresh and one notification email | Passed live; owner confirmed one inquiry in Messages and one received email. Final read-only database counts confirm one inquiry, job/generation and accepted delivery attempt. |
+| Normal conversation reply | Passed live; supplied customer conversation screenshot shows one provider reply and status Responded. Final database counts also confirm one durable provider reply and receipt. The screenshot does not independently show a reload being performed. |
 | Deployed address suggestions/map matching and provider search | Passed on the current release by owner confirmation; selected-address clearing was found and fixed locally. |
-| Address retained after search; compact map credits | Pending new release/live check; disposable Next/browser tests passed. |
-| Map-pin reverse lookup UI | Pending live; API path and isolated component tests passed separately. |
+| Address retained after search; compact map credits | Passed live on verified `d5a9ab0`; owner confirmed all requested fixes work after Production deployment. Disposable Next/browser tests also passed. |
+| Map-pin reverse lookup UI | Passed live; owner confirmed moving the pin updates address/service area and Search providers succeeds for that area. API and isolated component paths also passed. |
 
 ## Initial rollout order
 
@@ -471,9 +511,10 @@ The root local Supabase configuration is not a production SMTP/Auth
 configuration bundle. Native hosted settings were already reviewed and should
 be preserved; no broad configuration synchronization is needed.
 
-## Live owner checks to complete
+## Original live owner check sequence
 
-Proceed sequentially after the new Production release is verified:
+The owner-operated checks below were completed as recorded in the verification
+table above:
 
 - Customer/provider/admin sessions still reach their permitted pages; logout
   ends protected access. Reuse existing accounts and keep passwords in the app.
@@ -539,25 +580,23 @@ per ten minutes, five per hour and ten per 24 hours; the application-wide limit
 is 100 per 24 hours. The server calculates the next available retry time.
 
 The live single-inquiry check passed: the owner confirmed it appears once in
-Messages and one notification email arrived. This is owner-observed application
-and inbox evidence; no separate live notification-job count was queried.
+Messages and one notification email arrived. Final read-only metadata also
+confirms one job/generation and one accepted delivery attempt.
 
 The supplied customer conversation screenshot confirms the normal provider
 reply appears once in R7 inquiry test and the status is Responded. Reply
 visibility is passed live; the screenshot does not independently demonstrate
 the reload action.
 
-The owner confirmed the normal address-search flow, then requested compact
-credits and retention of the selected address. Both are implemented and verified
-locally as recorded above. Commit/sync all R7 changes and rebuild that source
-for Production; this follow-up has no pending migration or new environment
-variable. Verify the new deployment/alias, then repeat the address search and
-confirm it remains visible after submitting. The optional Leaflet label/flag
-should be absent and the required compact credits visible. Map-pin reverse
-lookup and final verification follow.
-R7 is not complete; preserve all earlier verification
-notes during the final Git handoff and finish the remaining checks before R8.
-The current uncommitted changes include application code, tests and preserved
-verification notes. R7 remains on its existing branch until the release checks
-and final Git handoff are complete.
+The owner deployed `d5a9ab0` and confirmed address retention and compact credits
+work. The owner also passed map-pin lookup. Source/deployment/alias, schema-54
+permissions/rules, live inquiry/delivery counts, healthy schedules and empty
+pending migration set are verified. R7 application work is complete.
+
+Only the final verification-note commit/sync remains. Keep
+`MYR-54-R7-Rate-Limiting-and-Abuse-Prevention` selected for that commit and finish
+the normal R7 Git handoff. No redeploy is needed for these note-only changes.
+Before R8 implementation, obtain its current requirements, name the intended
+R8 branch and verify the workspace is on it. Preserve all earlier work during
+that handoff. R8 has not started.
 

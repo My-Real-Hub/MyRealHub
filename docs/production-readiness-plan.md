@@ -75,6 +75,15 @@ and verify the intended R7 branch before implementation.
 
 ## R7 status update — December 8, 2026
 
+**Current outcome — December 10:** R7 application work is complete and verified
+in Production at `d5a9ab0` / schema 54. Only the final verification-note
+commit/sync and normal Git handoff remain. No redeploy is needed for note
+changes. Remain on `MYR-54-R7-Rate-Limiting-and-Abuse-Prevention` for that commit;
+name/verify the R8 branch before implementing its requirements.
+[Final R7 verification](r7-checkpoint-6-rollout.md) records the release evidence.
+
+The following checkpoint history retains its original boundaries and dates.
+
 Checkpoints 1–5 are complete locally/in isolation. The branch is verified as
 `MYR-54-R7-Rate-Limiting-and-Abuse-Prevention`, based on the R6 merge `8078ca2`,
 with a clean workspace before the checkpoint notes.
@@ -262,10 +271,24 @@ storage. The powered-by paragraph and optional Leaflet label/flag are removed;
 the current Free plan's required Geoapify/OSM credits remain compact on the map.
 All 354 unit/action tests, 68 component tests (including an actual disposable
 Next/Leaflet navigation fixture), lint, types and production build passed.
-No database migration or new environment variable is needed. Commit/sync the
-R7 follow-up, rebuild Production and verify the source/alias before the live
-retention/credits and map-pin checks. Final verification and Git handoff remain.
-R7 is not complete.
+The owner committed/synced/deployed `d5a9ab0` and confirmed the fixes work live.
+All six reviewed application/test hashes match the committed source; local,
+upstream and remote SHAs match and the workspace was clean before new notes.
+Ready Production deployment `dpl_4dZFKoux5trgTK1Qs9VmupMBZt9G` serves that exact
+commit and a direct alias lookup confirms `myrealhub.ca` points there.
+Post-deployment schema-54 catalog/rule/permission checks passed; delivery and
+cleanup remain active and the remote database has no pending migration.
+The owner passed map-pin reverse lookup and searching the newly matched area.
+Final read-only metadata confirms one test inquiry/submission ID, one original
+message, one provider reply/receipt, one notification job/generation and one
+accepted delivery attempt. No waiting/attention jobs remain; cleanup and
+dispatch are active with recent successful runs and zero failures over the
+preceding day. Final schema-54 permissions/rules and the unchanged Production
+source/alias are verified. The legacy signed-upload expiry bound has passed.
+R7 application work is complete. Commit/sync final verification notes on R7 and
+finish its normal Git handoff; no note-only deployment is needed. Verify the
+intended R8 branch before implementation. The separately deferred R2 fresh
+signup/confirmation/resend test remains an outside-R7 launch item.
 
 ## Decision and current position
 
