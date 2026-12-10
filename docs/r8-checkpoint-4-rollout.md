@@ -1,7 +1,7 @@
 # R8 checkpoint 4: production rollout
 
 Date: December 10, 2026 (America/Toronto).
-Status: **Production database rollout complete at schema 56. Publishing the R8 Git revision, application deployment and live acceptance remain. R8 is in progress.**
+Status: **R8 functional verification is complete, including all four owner-run live messaging checks. Production serves the verified R8 release at schema 56. The verified local alignment fix and these final notes await the owner's commit/sync/deployment, live visual confirmation and merge handoff. R8 is not yet closed.**
 
 ## Verified targets and preflight
 
@@ -10,21 +10,21 @@ Status: **Production database rollout complete at schema 56. Publishing the R8 G
 | Workspace | `MYR-55-R8-Provider-Profile-Links-and-Messaging-Reliability`; reviewed source committed as `2af7a2d592c2cf5eb4a3663bca9a472a3392fbc4`. The workspace was clean before migration. |
 | Repository | `My-Real-Hub/MyRealHub`, matching the live deployment's Git metadata. |
 | Vercel | Team `team_d9dCftWVBDAR3KyhxTDs2HDW`, project `prj_26dN6mJjiNkyJInotHZ7Cslpp1fW` (`my-real-hub`). |
-| Production | Ready deployment `dpl_4dZFKoux5trgTK1Qs9VmupMBZt9G`, source `d5a9ab01117eafec4d6f3f9cb9cadb7a07fd5843` from R7. Direct alias metadata confirms `myrealhub.ca` points to it. |
+| Production | Ready R8 deployment `dpl_Hn7jj3n5vE9dkkkYRMkDVJXUYbXz`, source `8b3d0c9ef1dc244bc823db5fabf5153fe15bfd5e`. Direct alias metadata confirms `myrealhub.ca` points to it. The local alignment fix is not included yet. |
 | Supabase | Linked project `eywzwkfeghbhwtsnjuti`, now **56 hosted migrations**. Every hosted name/version matches the complete local history. |
 | Applied migrations | `20261210010000_add_paginated_inbox_reads.sql` and `20261210020000_add_scoped_inbox_read_marker.sql`. Fresh pre-apply validation/dry run confirmed these were the only pending migrations. |
 | Production compatibility | The migrations add three indexes and five functions without replacing existing R7 functions or changing existing RLS/table grants. The old application can continue running while the database is upgraded. |
 | Existing operations | Inquiry delivery, its schedule and quota cleanup are enabled. Those settings remain unchanged. |
 
-All 30 non-document application/test sources recorded in checkpoint 3 still
-match their verified hashes. The 389 unit/action tests, 28 related UI checks and
+At the rollout preflight, all 30 non-document application/test sources recorded
+in checkpoint 3 matched their verified hashes. The 389 unit/action tests, 28 related UI checks and
 five two-session local integration scenarios are carried forward; they were
 not repeated during this metadata-only preflight. The two migration files also
 match the copies used by the isolated schema-56 verification.
 
 Initial preflight was read-only. The subsequent database rollout added only the
 reviewed objects/history records. Account/message data, SMTP credentials and
-delivery controls were preserved. The application has not been redeployed.
+delivery controls were preserved. The owner subsequently deployed R8 as recorded below.
 No secret values or private account/message rows were requested.
 
 ## Prepared rollout checks
@@ -69,29 +69,30 @@ The production post-check passed against the isolated reference: **56** matching
 migration names/versions, **five** exact function definitions/signatures with
 the intended owners/settings/permissions, and **three** valid/ready indexes.
 Delivery, its schedule and quota cleanup remain enabled. A separate migration
-listing confirms both new versions are recorded remotely. The live domain
-still serves the verified Ready R7 deployment at `d5a9ab0`.
+listing confirms both new versions are recorded remotely. The application
+release followed this additive database rollout.
 
-The local release commit is `2af7a2d`. At the final remote lookup, GitHub's R8
-branch and the local upstream tracking ref still point to `8de1c3d`; Git reports
-**ahead 1**. No R8 deployment exists for the new commit yet. The local reviewed
-commit was sufficient for the authorized additive database rollout; the Git
-push must finish before the application release. Publishing remains an owner
-action. New local changes after migration are verification notes only.
+The reviewed application release is `2af7a2d`. The owner committed the rollout
+notes as `8b3d0c9` and published the R8 branch. Local HEAD, the upstream tracking
+ref and GitHub's branch were verified at `8b3d0c9`, containing `2af7a2d`; the
+intervening changes were the two verification documents only. The owner then
+deployed that revision using Production settings. The Ready deployment and
+direct `myrealhub.ca` alias metadata match the exact source revision above.
 
 Sanitized apply, post-validation, history, remote-head and Vercel metadata are
 saved under `audit-artifacts/r8/checkpoint4/` alongside the original preflight.
 
-## Remaining actions, in order
+## Final handoff, in order
 
-1. The owner commits the new rollout verification notes and syncs/pushes the R8
-   branch. Verify GitHub has the intended release commit and Vercel has built
-   that revision. The application code in `2af7a2d` is unchanged by these notes.
-2. The owner deploys the exact committed R8 revision using **Production** settings.
-   A Preview promotion may rebuild with Production variables; verify the
-   resulting Production deployment's source SHA and alias before live tests.
-3. Complete the owner's manual browser acceptance below, then record completion
-   and finish the final verification-note commit/sync/merge handoff on R8.
+1. On `MYR-55-R8-Provider-Profile-Links-and-Messaging-Reliability`, the owner
+   commits/syncs the local inbox alignment correction and these final notes.
+2. Deploy that new revision using **Production** settings; verify its source SHA
+   and `myrealhub.ca` alias. No additional database migration is required.
+3. Reload the live inbox and confirm the count badges and the unread status row
+   are aligned. The completed messaging tests below do not need repeating for
+   this styling-only correction.
+4. Record R8 closure and finish the owner-managed merge handoff. Before starting
+   R9, name and verify its intended branch and preserve any remaining R8 work.
 
 Post-migration verification used:
 
@@ -104,24 +105,43 @@ The database prerequisites have passed. If the application needs rollback,
 the verified R7 deployment remains compatible with these additive database
 objects; do not drop data or rewrite migration history.
 
-## Live acceptance still pending
+## Verified live application and owner acceptance
 
-Use the existing customer/provider accounts and an existing conversation in
-separate browser sessions. Reload both after the Production release is Ready.
-Keep the recipient visible, or return to its tab to trigger the focus check.
+The release was verified through deployment/alias metadata. A signed-out POST
+to the actual refresh endpoint returned HTTP 401 with the expected sign-in
+message, private/no-store caching and no conversation data. Authenticated live
+checks used the owner's existing customer/provider accounts in separate browser
+sessions; results below are owner reports, not automated production sessions.
 
-- Leave a customer draft open while the provider replies. Confirm the reply
-  appears once without a page reload and the draft/caret remains intact.
-- Reverse the direction while the provider keeps a reply draft and optional
-  rejection note. Confirm both remain while the customer reply arrives.
-- Read higher in the thread while a new reply arrives. Confirm the reading
-  position stays put and Show latest moves only when selected.
-- Confirm Refresh messages works while preserving the selected thread and
-  current page/search. Background checks leave read state unchanged; the
-  explicit Mark as read control acknowledges the viewed snapshot.
+| Check | Result |
+| --- | --- |
+| Provider reply reaches the customer | Appeared once automatically; the customer's unsent draft remained. |
+| Customer reply reaches the provider | Appeared automatically; both the provider reply draft and optional rejection note remained. |
+| Incoming reply while reading older messages | Reading position stayed put; selecting Show latest revealed the new reply once. |
+| Explicit Refresh messages | Selected conversation, inbox search, reply draft and optional rejection note remained unchanged. |
+
+Caret retention, independent inbox-page retention and refresh read-state rules
+are covered by the existing automated checks; they were not additional manual
+claims. All four live messaging acceptance checks passed.
+
+## Local alignment correction
+
+The inbox count badges no longer stretch their text toward the top of the
+Refresh messages button. Controls are vertically centered, and the status row
+centers New/In-app messaging beside Mark as read. The correction is confined to
+styling classes in `components/messages/conversation-center.tsx`.
+
+Targeted ESLint and the optimized production build including TypeScript passed.
+The existing desktop/mobile visual checks passed. An additional offline check
+using the actual component and current compiled CSS made an incoming reply
+unread, displayed Mark as read and verified both badge and text centers on
+desktop/mobile. Both passed, with no horizontal overflow; captures were visually
+inspected. Evidence is under `audit-artifacts/r8/checkpoint4/alignment/`.
+This styling correction remains local until the final handoff above.
 
 The isolated checks already establish pagination beyond 100 and large-gap
 handling; do not manufacture 100+ production inquiries or repeat earlier R1–R7
 acceptance work. R4's stable provider URLs are inherited. The separately deferred
 R2 fresh-signup/confirmation/resend test remains a launch item, not a passed R8
-check. **R8 is not complete until the release and live checks above are recorded.**
+check. **R8 functional verification is complete; final alignment deployment,
+visual confirmation and Git handoff remain.**

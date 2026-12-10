@@ -304,9 +304,9 @@ acceptance checks. R9–R12 remain future tasks.
 All 54 new SQL assertions, five authenticated local API scenarios, nine new
 unit/action tests and the required application check (363 tests, lint, types,
 production build) passed. A new seed-free isolated R8 stack has schema 55 and
-no remaining fixture data. Migration 55 has not been applied to production;
-no deployment or commit/sync was performed. The live baseline remains the
-previously verified R7 release at `d5a9ab0` / schema 54.
+no remaining fixture data. At checkpoint 1, migration 55 had not yet been
+applied to production and no deployment or commit/sync had been performed;
+the live baseline was R7 at `d5a9ab0` / schema 54.
 
 [Checkpoint 2 verification](r8-checkpoint-2-verification.md) records the completed
 dashboard integration: 25-conversation pages, search across the full authorized
@@ -321,8 +321,8 @@ provider group. It reuses R7's shared activity quotas, charges one changed threa
 snapshot, and leaves newer activity unread. All 79 R8 SQL assertions, seven
 authenticated local API scenarios, 375 unit/action tests, 19 related offline
 component/layout checks, lint, types and build passed. The isolated R8 stack is
-now schema 56 with zero remaining fixture data. Migrations 55–56 remain
-unapplied to production; there was no deployment or commit/sync.
+now schema 56 with zero remaining fixture data. At checkpoint 2, migrations
+55–56 remained unapplied to production; there was no deployment or commit/sync.
 
 [Checkpoint 3 verification](r8-checkpoint-3-verification.md) records the completed
 incoming-message refresh. Visible/online inboxes refresh about every 15 seconds,
@@ -339,27 +339,38 @@ fixture session/cache/action transport. There was no schema change: checkpoint
 2's 79 R8 SQL assertions are inherited, not repeated. Schema 56 and final fixture
 cleanup are verified locally. No production change or Git handoff was performed.
 
-**R8 remains in progress pending the application release and the owner's live
-two-browser checks.** Migrations 55–56 are now applied to production; the
-database is schema 56. The live application still serves R7 `d5a9ab0`.
-The separate R2 fresh-account confirmation/resend retest remains deferred,
-not passed.
+**R8 functional verification is complete, including all four owner-run live
+messaging checks. The verified local alignment correction awaits final
+commit/sync/deployment, live visual confirmation and the merge handoff before
+R8 closes.** The separate R2 fresh-account confirmation/resend retest remains
+deferred, not passed.
 
-[Checkpoint 4 database rollout](r8-checkpoint-4-rollout.md) is complete.
+[Checkpoint 4 rollout and live acceptance](r8-checkpoint-4-rollout.md) records the
+completed Production database and application release.
 The owner committed reviewed R8 source as `2af7a2d`. The branch, clean workspace,
 all 37 preflight file hashes, linked project, fresh schema-54 catalog and exact
 two-migration dry run were verified before apply. Both migrations applied
 successfully. Hosted schema 56 now matches all local names/versions; the five
 function definitions/signatures/ACLs and three valid indexes match the isolated
 reference. Delivery, scheduling and quota cleanup remain enabled. Account and
-message data were preserved; no email or application deployment was performed.
-The live alias still serves Ready R7 deployment
-`dpl_4dZFKoux5trgTK1Qs9VmupMBZt9G` at `d5a9ab0`.
+message data were preserved during migration. The owner then published the
+rollout notes as `8b3d0c9`, containing application commit `2af7a2d`, and deployed
+that revision to Production. GitHub, the Ready deployment
+`dpl_Hn7jj3n5vE9dkkkYRMkDVJXUYbXz` and the direct `myrealhub.ca` alias metadata
+were verified against `8b3d0c9`.
 
-At the final lookup, GitHub's R8 branch still points to `8de1c3d`, one commit
-behind local `2af7a2d`; the R8 push has not reached that branch. The owner must
-finish publishing R8 (including the new verification notes), then deploy its
-verified revision with Production settings and complete the live browser checks.
+The owner confirmed automatic replies in both directions, preserved customer
+and provider drafts/rejection notes, retained reading position with an explicit
+Show latest jump, and manual Refresh messages retaining the selected thread,
+search and drafts. Isolated pagination beyond 100, large-gap recovery and
+existing stable provider URLs are inherited without repeating completed work.
+
+The final local correction centers the inbox count controls and the
+New/In-app messaging badges beside Mark as read. Targeted lint, the production
+build including TypeScript, existing desktop/mobile visual checks and an unread
+status-row layout check on both viewports passed. The owner should commit/sync
+and deploy this correction with the final notes, confirm the alignment live,
+then finish R8's merge handoff. No further database migration is needed.
 
 ## Decision and current position
 

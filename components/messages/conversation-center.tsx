@@ -488,16 +488,16 @@ export function ConversationCenter({
             {text.description}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button type="button" onClick={refreshMessages}
             disabled={refreshing || loadingPage || loadingOlder || Boolean(loadingConversationId) || pendingSend || Boolean(pendingStatus)}
-            className="min-h-11 rounded-xl border border-stone-200 bg-white px-4 text-sm font-semibold text-stone-700 hover:border-stone-400 disabled:opacity-50">
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-stone-200 bg-white px-4 text-sm font-semibold text-stone-700 hover:border-stone-400 disabled:opacity-50">
             {refreshing ? "Refreshing messages…" : "Refresh messages"}
           </button>
-          <span className="w-fit rounded-full bg-stone-50 px-3 py-1 text-xs font-semibold text-stone-600 ring-1 ring-inset ring-stone-200">
+          <span className="inline-flex min-h-8 w-fit items-center justify-center rounded-full bg-stone-50 px-3 py-1 text-xs font-semibold text-stone-600 ring-1 ring-inset ring-stone-200">
             {conversations.length} of {inbox.totalCount} shown
           </span>
-          <span className="w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-100">
+          <span className="inline-flex min-h-8 w-fit items-center justify-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-100">
             {inbox.unreadCount} unread
           </span>
         </div>
@@ -538,7 +538,7 @@ export function ConversationCenter({
               className="h-11 min-w-0 w-full flex-1 basis-48 rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-950 outline-none transition placeholder:text-stone-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100"
             />
             <button type="submit" disabled={pendingSend || Boolean(pendingStatus) || Boolean(loadingConversationId)}
-              className="min-h-11 rounded-xl border border-stone-300 px-4 text-sm font-semibold text-stone-800 disabled:opacity-60">
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-stone-300 px-4 text-sm font-semibold text-stone-800 disabled:opacity-60">
               Search inbox
             </button>
             <button
@@ -688,7 +688,7 @@ export function ConversationCenter({
                         </p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-2 lg:justify-end">
+                    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
                       {selectedConversation.unread ? <button type="button" onClick={markSelectedRead}
                         disabled={Boolean(loadingConversationId) || pendingSend || Boolean(pendingStatus)}
                         className="min-h-11 rounded-xl border border-stone-200 px-3 text-sm font-semibold disabled:opacity-50">
