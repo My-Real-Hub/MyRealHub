@@ -107,27 +107,27 @@ const reviewMessages: Record<
   { tone: "success" | "error"; message: string }
 > = {
   "edit-approved": {
-    tone: "success", message: "Edits approved and published. The listing remains active.",
+    tone: "success", message: "Edits approved. The listing's current visibility is shown below.",
   },
   "edit-rejected": {
-    tone: "success", message: "Edits returned for changes. The previously approved listing remains active and public.",
+    tone: "success", message: "Edits returned for changes. The previously approved content is retained.",
   },
   approved: {
     tone: "success",
-    message: "Provider approved. The profile is now active and public.",
+    message: "Listing approved. It is now active and public.",
   },
   rejected: {
     tone: "success",
-    message: "Provider rejected. The profile is not visible publicly.",
+    message: "Listing rejected. It is not visible publicly.",
   },
   inactive: {
     tone: "success",
     message:
-      "Provider set inactive. The profile is hidden from public listings.",
+      "Listing set inactive. It is hidden from the public directory.",
   },
   active: {
     tone: "success",
-    message: "Provider set active. The profile is visible publicly again.",
+    message: "Listing set active. It is visible publicly again.",
   },
   "rating-hidden": {
     tone: "success",
@@ -322,6 +322,7 @@ function ReviewActions({ provider }: { provider: ProviderReviewProfile }) {
         </div>
         <StatusBadge status={provider.status} />
       </div>
+      <p className="mt-4 text-sm leading-6 text-stone-600">Approval reviews listing information for publication. It does not independently verify identity, licences, qualifications or insurance. Review any open content concerns before publishing. Example listings must remain unpublished.</p>
 
       {provider.status === "pending_approval" || provider.review_status === "pending_edit" ? (
         <div className="mt-6 grid gap-4">
@@ -332,7 +333,7 @@ function ReviewActions({ provider }: { provider: ProviderReviewProfile }) {
               type="submit"
               className="h-11 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-100"
             >
-              {provider.review_status === "pending_edit" ? "Approve edit" : "Approve provider"}
+              {provider.review_status === "pending_edit" ? "Approve edit" : "Approve listing"}
             </button>
           </form>
 
@@ -360,7 +361,7 @@ function ReviewActions({ provider }: { provider: ProviderReviewProfile }) {
               type="submit"
               className="h-11 w-fit rounded-xl bg-red-700 px-4 text-sm font-semibold text-white transition hover:bg-red-800 focus:outline-none focus:ring-4 focus:ring-red-100"
             >
-              {provider.review_status === "pending_edit" ? "Reject edit" : "Reject provider"}
+              {provider.review_status === "pending_edit" ? "Reject edit" : "Reject listing"}
             </button>
           </form>
         </div>
@@ -374,7 +375,7 @@ function ReviewActions({ provider }: { provider: ProviderReviewProfile }) {
             type="submit"
             className="h-11 rounded-xl border border-stone-300 px-4 text-sm font-semibold text-stone-800 transition hover:border-stone-950 hover:text-stone-950 focus:outline-none focus:ring-4 focus:ring-stone-100"
           >
-            Set provider inactive
+            Set listing inactive
           </button>
         </form>
       ) : null}
@@ -387,7 +388,7 @@ function ReviewActions({ provider }: { provider: ProviderReviewProfile }) {
             type="submit"
             className="h-11 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-100"
           >
-            Set provider active
+            Set listing active
           </button>
         </form>
       ) : null}

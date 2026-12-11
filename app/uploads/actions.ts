@@ -35,6 +35,12 @@ export async function requestImageUpload(input: ImageUploadRequest): Promise<Ima
     };
     const signed = await admin.storage.from(reservation.bucket).createSignedUploadUrl(reservation.path, { upsert: false });
     if (signed.error || !signed.data?.token || signed.data.path !== reservation.path) return failed;
+    // Record issuance after minting, under the canonical account lock. Closure
+    // can refuse this handoff; a token is never returned after that refusal.
+    const confirmation = await supabase.rpc("confirm_image_upload_signing", {
+      target_operation_id: input.operationId,
+    });
+    if (confirmation.error || confirmation.data !== true) return failed;
     return { status: "ready", path: reservation.path, bucket: reservation.bucket, token: signed.data.token };
   } catch { return failed; }
 }
