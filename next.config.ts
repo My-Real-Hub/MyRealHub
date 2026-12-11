@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { assertEnvironmentIsolation } from "./lib/deployment/environment";
+
+assertEnvironmentIsolation(process.env);
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

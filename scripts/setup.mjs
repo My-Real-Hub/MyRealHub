@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import process from "node:process";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const defaultProjectRef = "eywzwkfeghbhwtsnjuti";
+const deploymentEnvironments = JSON.parse(readFileSync(join(projectRoot, "config/deployment-environments.json"), "utf8"));
+const defaultProjectRef = deploymentEnvironments.stagingSupabaseProjectRef;
 const args = new Set(process.argv.slice(2));
 const optionValues = new Map(
   process.argv
@@ -212,7 +213,11 @@ try {
 
     const projectRef =
       getOptionValue("--project-ref") ??
-      (await askText(rl, `Supabase project ref [${defaultProjectRef}]: `, defaultProjectRef));
+      (await askText(rl, `Supabase staging project ref [${defaultProjectRef}]: `, defaultProjectRef));
+
+    if (!projectRef || projectRef === deploymentEnvironments.productionSupabaseProjectRef) {
+      throw new Error("Development setup requires a staging project. Use the separate production operator workdir for production changes.");
+    }
 
     const linked = run("npx", ["supabase", "link", "--project-ref", projectRef], {
       required: false,

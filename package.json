@@ -18,7 +18,9 @@
     "check:email": "node scripts/check-email-configuration.mjs --production",
     "db:dry-run": "supabase db push --dry-run",
     "db:push": "supabase db push",
-    "db:migrations": "supabase migration list"
+    "db:migrations": "supabase migration list",
+    "check:staging": "node scripts/check-staging-environment.mjs",
+    "staging:fence": "node scripts/check-staging-environment.mjs --apply-fence"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",

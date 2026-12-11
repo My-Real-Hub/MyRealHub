@@ -525,6 +525,61 @@ owner's commit/sync; no application redeploy is needed for those notes. The actu
 Git checkout is still Desktop/MyRealHub; the newly selected Documents folder was
 empty/non-Git. Deferred professional/prelaunch items remain explicitly open.
 
+R9's final notes were subsequently committed/synced as `8687071` and merged
+through PR #45 into `3f9e474`. **R9 technical work and its Git handoff are
+complete.** No application redeploy was needed for those notes. The separate
+professional/prelaunch items remain deferred and are not counted as passed.
+
+## R10 status update — December 11, 2026
+
+The R10 branch was verified clean before checkpoint 1:
+`MYR-57-R10-Production-Operations-Monitoring-Backups-and-Recovery`, based on
+`3f9e474`. [Checkpoint 1 operations inventory](r10-checkpoint-1-operations-inventory.md)
+is complete as a read-only audit and gap plan. The owner designated
+`myrealhub2026@gmail.com` for critical alerts and selected targets of at most
+24 hours of lost data and recovery within four hours. These are untested targets.
+
+Preview shares the Production Supabase connection/key records, including the
+server service-role key; local development also points at that backend. Only
+one hosted backend was visible to the connected account. The database dispatch
+function targets the production worker URL, so staging needs explicit outbound
+isolation as well as separate application variables.
+
+The actual latest GitHub CI run fails in both jobs: application type checking
+cannot find generated `PageProps`, and disposable Supabase startup/replay fails
+before SQL assertions. Both lockfile installs succeeded; downstream skipped
+checks remain unverified. The main domain/Auth health check passes, while
+`www.myrealhub.ca` fails HTTPS hostname validation and is absent from the
+expected Vercel project's domain lookup. Operational alert receipt, managed
+backup availability, full restoration and compatible rollback proof remain
+open. One active application administrator has no verified Auth MFA factor;
+platform owner access/recovery needs its own review.
+
+No application/configuration, hosted data, migration, deployment, email or
+cleanup behavior changed. Existing R1–R9 evidence is reused. **R10 remains in
+progress**; next is checkpoint 2, staging/production separation, on this same
+verified branch. Only checkpoint 1 documentation awaits the owner's Git handoff.
+
+[Checkpoint 2 environment separation](r10-checkpoint-2-environments.md) now has
+verified backend/local implementation on the same branch. After the owner
+confirmed Free and deferred upgrades, a separate Free staging project was
+created and all 60 migrations replayed without seed. Its Auth/callbacks are
+configured, delivery/Cron/cleanup are off, its dispatcher is fenced and no
+production credentials/data were copied. Preview/Development now use staging
+bindings; Production values stay on their original Production-only records.
+The local environment, repository CLI link and setup default also select staging.
+
+Thirteen new automated scenarios, focused lint/types, the production build,
+actual local runtime/worker and browser-secret checks pass. A temporary staging
+customer logged in and uploaded/downloaded a file; production rejected its key
+and session with HTTP 401. Both fixtures were removed and staging is empty.
+Production aggregate counts, delivery/cleanup controls and live alias remain
+unchanged. The existing Preview alias requires Vercel authentication, but its
+old deployment retains its old backend snapshot. The owner's fresh Preview
+deployment, exact branch callback/binding checks and legacy-Preview handoff
+remain. No production app deployment or business-record mutation occurred.
+**Checkpoint 2 and R10 remain open pending that handoff.**
+
 ## Decision and current position
 
 **Keep the application in one repository.** It already has a backend: Next.js server actions/HTTP handlers and Supabase Postgres, Auth, and Storage. That is appropriate for this directory. A separate API repository would add deployments, authentication boundaries, and coordination without fixing the current problems. A background email worker can later live in this repository; consider a separate service when another client, workload isolation, or measured scaling needs justify it.
