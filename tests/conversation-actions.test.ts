@@ -18,6 +18,8 @@ before(async()=>{
         kind:name==='update_contact_request_status_once'?'status':'message',
         message_id:name==='update_contact_request_status_once'?null:'b8000000-0000-4000-8300-000000000001',
         replayed:name==='get_conversation_write_receipt',status:args.target_status||'new'}};}});`,
+    "@/lib/messages/inbox":`export const getInboxThread=async()=>{if(fixture.readFails)throw Error('PRIVATE read');
+      return {status:'success',thread:{summary:{id:ids.conversationId,status:'new'},messages:[],hasOlder:false,nextCursor:null,pageSize:50}};};`,
     "@/lib/messages":`export const getConversationMessages=async()=>{if(fixture.readFails)throw Error('PRIVATE read');return []};
       export const getConversationPatch=async()=>({id:ids.conversationId,status:'new'});
       export const getConversationRequestIds=async()=>[ids.conversationId];`,

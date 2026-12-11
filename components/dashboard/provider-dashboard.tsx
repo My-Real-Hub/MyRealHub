@@ -429,6 +429,7 @@ export function ProviderDashboard({
           </section>
 
           <ConversationCenter
+            key={conversationData.viewer.id}
             data={conversationData}
             appearance="workspace"
             copy={{

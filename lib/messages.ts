@@ -9,8 +9,7 @@ import {
   type ContactRequestStatus,
 } from "@/lib/contact-requests";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
-
-export const CONTACT_CONVERSATIONS_LIMIT = 100;
+import { getInboxPage, getInboxThread, type InboxPage, type InboxThread } from "@/lib/messages/inbox";
 
 export type ConversationMode = "consumer" | "provider";
 
@@ -81,12 +80,10 @@ export type ConversationPatch = Pick<
 export type ConversationCenterData = {
   mode: ConversationMode;
   viewer: ConversationViewer;
-  conversations: ConversationSummary[];
-  selectedConversationId: string | null;
-  selectedMessages: ConversationMessage[];
+  inbox: InboxPage;
+  selectedThread: InboxThread | null;
   total: number;
   unreadCount: number;
-  limit: number;
   errorMessage: string | null;
 };
 
@@ -124,17 +121,6 @@ type ContactRequestConversationRow = {
   last_message_at: string | null;
   provider_last_read_at: string | null;
   sender_last_read_at: string | null;
-};
-
-type ProviderConversationRow = {
-  id: string;
-  slug: string | null;
-  business_name: string | null;
-  display_name: string | null;
-  city: string | null;
-  province_state: string | null;
-  country: string | null;
-  profile_image_url: string | null;
 };
 
 type MessageRow = {
@@ -208,24 +194,6 @@ function getFallbackName(...values: Array<string | null | undefined>) {
   return values.find((value) => value?.trim())?.trim() ?? "MyRealHub member";
 }
 
-function getProviderName(provider: ProviderConversationRow | null) {
-  return getFallbackName(
-    provider?.business_name,
-    provider?.display_name,
-    "Provider profile",
-  );
-}
-
-function getProviderLocation(provider: ProviderConversationRow | null) {
-  const parts = [
-    provider?.city,
-    provider?.province_state,
-    provider?.country,
-  ].filter(Boolean);
-
-  return parts.length > 0 ? parts.join(", ") : null;
-}
-
 function getProviderProfileName(providerProfile: MessagingProviderProfile | null) {
   return getFallbackName(
     providerProfile?.business_name,
@@ -242,14 +210,6 @@ function getTime(value: string | null | undefined) {
   const time = Date.parse(value);
 
   return Number.isFinite(time) ? time : 0;
-}
-
-function getProviderSenderGroupKey(row: ContactRequestConversationRow) {
-  if (row.sender_user_id) {
-    return `user:${row.sender_user_id}`;
-  }
-
-  return `email:${row.sender_email.trim().toLowerCase()}`;
 }
 
 function getConversationActivityAt(
@@ -363,76 +323,6 @@ function toPatchFromSummary(summary: ConversationSummary): ConversationPatch {
     preview: summary.preview,
     unread: summary.unread,
     lastSenderUserId: summary.lastSenderUserId,
-  };
-}
-
-function toConversationSummary({
-  latestMessage,
-  mode,
-  provider,
-  row,
-  viewerId,
-}: {
-  latestMessage: MessageRow | null;
-  mode: ConversationMode;
-  provider: ProviderConversationRow | null;
-  row: ContactRequestConversationRow;
-  viewerId: string;
-}): ConversationSummary {
-  const lastMessageAt =
-    row.last_message_at ?? latestMessage?.created_at ?? row.created_at;
-  const preview = latestMessage?.body ?? row.message;
-  const lastSenderUserId = latestMessage?.sender_user_id ?? row.sender_user_id;
-  const participant =
-    mode === "provider"
-      ? {
-          name: row.sender_name,
-          subtitle: row.sender_email,
-          avatarUrl: null,
-          href: null,
-        }
-      : {
-          name: getProviderName(provider),
-          subtitle: getProviderLocation(provider),
-          avatarUrl: getPublicImageUrl(provider?.profile_image_url),
-          href: provider?.slug ? `/providers/${provider.slug}` : null,
-        };
-
-  return {
-    id: row.id,
-    providerProfileId: row.provider_profile_id,
-    requestCount: 1,
-    requestIds: [row.id],
-    subject: row.subject,
-    status: row.status,
-    deliveryMethod: getContactDeliveryMethod(row.delivery_method),
-    emailDeliveryStatus: getContactEmailDeliveryStatus(
-      row.email_delivery_status,
-    ),
-    emailDeliveryError: row.email_delivery_error,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    lastMessageAt,
-    providerLastReadAt: row.provider_last_read_at,
-    senderLastReadAt: row.sender_last_read_at,
-    preview,
-    unread: isUnreadConversation({
-      lastMessageAt,
-      lastSenderUserId,
-      mode,
-      providerLastReadAt: row.provider_last_read_at,
-      senderLastReadAt: row.sender_last_read_at,
-      viewerId,
-    }),
-    lastSenderUserId,
-    participant,
-    senderContact:
-      mode === "provider"
-        ? {
-            email: row.sender_email,
-            phone: row.sender_phone,
-          }
-        : null,
   };
 }
 
@@ -552,127 +442,6 @@ async function getViewer({
     email: accountProfile?.email ?? profile.email,
     avatarUrl: mode === "provider" ? providerAvatar ?? accountAvatar : accountAvatar,
   };
-}
-
-async function getConversationRows({
-  mode,
-  participantId,
-  selectedConversationId,
-}: {
-  mode: ConversationMode;
-  participantId: string;
-  selectedConversationId: string | null;
-}) {
-  const supabase = await getServerSupabaseClient();
-  const baseColumn =
-    mode === "provider" ? "provider_profile_id" : "sender_user_id";
-
-  const [countResult, rowsResult] = await Promise.all([
-    supabase
-      .from("contact_requests")
-      .select("id", { count: "exact", head: true })
-      .eq(baseColumn, participantId),
-    supabase
-      .from("contact_requests")
-      .select(contactRequestConversationColumns)
-      .eq(baseColumn, participantId)
-      .order("last_message_at", { ascending: false, nullsFirst: false })
-      .order("created_at", { ascending: false })
-      .limit(CONTACT_CONVERSATIONS_LIMIT),
-  ]);
-
-  if (rowsResult.error) {
-    return {
-      rows: [] as ContactRequestConversationRow[],
-      total: countResult.count ?? 0,
-      errorMessage: "We could not load your conversations. Please try again.",
-    };
-  }
-
-  const rows = (rowsResult.data ?? []) as unknown as ContactRequestConversationRow[];
-
-  if (
-    selectedConversationId &&
-    isUuid(selectedConversationId) &&
-    !rows.some((row) => row.id === selectedConversationId)
-  ) {
-    const { data: selectedRow } = await supabase
-      .from("contact_requests")
-      .select(contactRequestConversationColumns)
-      .eq(baseColumn, participantId)
-      .eq("id", selectedConversationId)
-      .maybeSingle();
-
-    if (selectedRow) {
-      const selectedContactRequest =
-        selectedRow as unknown as ContactRequestConversationRow;
-      rows.unshift(selectedContactRequest);
-
-      if (mode === "provider") {
-        let groupQuery = supabase
-          .from("contact_requests")
-          .select(contactRequestConversationColumns)
-          .eq("provider_profile_id", participantId);
-
-        groupQuery = selectedContactRequest.sender_user_id
-          ? groupQuery.eq("sender_user_id", selectedContactRequest.sender_user_id)
-          : groupQuery.eq("sender_email", selectedContactRequest.sender_email);
-
-        const { data: groupRows } = await groupQuery;
-
-        for (const groupRow of (groupRows ??
-          []) as unknown as ContactRequestConversationRow[]) {
-          if (!rows.some((row) => row.id === groupRow.id)) {
-            rows.push(groupRow);
-          }
-        }
-      }
-    }
-  }
-
-  return {
-    rows,
-    total: countResult.count ?? rows.length,
-    errorMessage: null,
-  };
-}
-
-function getProviderGroupedRows(rows: ContactRequestConversationRow[]) {
-  const groups = new Map<string, ContactRequestConversationRow[]>();
-
-  for (const row of rows) {
-    const key = getProviderSenderGroupKey(row);
-    const groupRows = groups.get(key) ?? [];
-    groupRows.push(row);
-    groups.set(key, groupRows);
-  }
-
-  return Array.from(groups.values());
-}
-
-async function getProviderRows(rows: ContactRequestConversationRow[]) {
-  const providerIds = Array.from(
-    new Set(rows.map((row) => row.provider_profile_id)),
-  );
-
-  if (providerIds.length === 0) {
-    return new Map<string, ProviderConversationRow>();
-  }
-
-  const supabase = await getServerSupabaseClient();
-  const { data } = await supabase
-    .from("provider_profiles")
-    .select(
-      "id,slug,business_name,display_name,city,province_state,country,profile_image_url",
-    )
-    .in("id", providerIds);
-
-  return new Map(
-    ((data ?? []) as unknown as ProviderConversationRow[]).map((provider) => [
-      provider.id,
-      provider,
-    ]),
-  );
 }
 
 async function getLatestMessages(rows: ContactRequestConversationRow[]) {
@@ -830,11 +599,7 @@ export async function getConversationPatch({
 }
 
 async function getConversationCenterData({
-  mode,
-  participantId,
-  profile,
-  providerProfile,
-  selectedConversationId,
+  mode, participantId, profile, providerProfile, selectedConversationId,
 }: {
   mode: ConversationMode;
   participantId: string | null;
@@ -842,83 +607,26 @@ async function getConversationCenterData({
   providerProfile: MessagingProviderProfile | null;
   selectedConversationId: string | null;
 }): Promise<ConversationCenterData> {
-  const viewer = await getViewer({ mode, profile, providerProfile });
-
-  if (!participantId) {
-    return {
-      mode,
-      viewer,
-      conversations: [],
-      selectedConversationId: null,
-      selectedMessages: [],
-      total: 0,
-      unreadCount: 0,
-      limit: CONTACT_CONVERSATIONS_LIMIT,
-      errorMessage: null,
-    };
-  }
-
-  const { rows, total, errorMessage } = await getConversationRows({
-    mode,
-    participantId,
-    selectedConversationId,
-  });
-  const [latestMessages, providerRows] = await Promise.all([
-    getLatestMessages(rows),
-    mode === "consumer"
-      ? getProviderRows(rows)
-      : Promise.resolve(new Map<string, ProviderConversationRow>()),
-  ]);
-  const conversations =
-    mode === "provider"
-      ? getProviderGroupedRows(rows)
-          .map((groupRows) =>
-            toProviderConversationSummary({
-              latestMessages,
-              rows: groupRows,
-              viewerId: viewer.id,
-            }),
-          )
-          .sort(
-            (first, second) =>
-              getTime(second.lastMessageAt) - getTime(first.lastMessageAt),
-          )
-      : rows.map((row) =>
-          toConversationSummary({
-            latestMessage: latestMessages.get(row.id) ?? null,
-            mode,
-            provider: providerRows.get(row.provider_profile_id) ?? null,
-            row,
-            viewerId: viewer.id,
-          }),
-        );
-  const selectedId =
-    conversations.find(
-      (conversation) =>
-        conversation.id === selectedConversationId ||
-        Boolean(
-          selectedConversationId &&
-            conversation.requestIds.includes(selectedConversationId),
-        ),
-    )?.id ??
-    conversations[0]?.id ??
-    null;
-  const selectedMessages = selectedId
-    ? await getConversationMessages(selectedId, viewer.id, mode)
-    : [];
-
-  return {
-    mode,
-    viewer,
-    conversations,
-    selectedConversationId: selectedId,
-    selectedMessages,
-    total: mode === "provider" ? conversations.length : total,
-    unreadCount: conversations.filter((conversation) => conversation.unread)
-      .length,
-    limit: CONTACT_CONVERSATIONS_LIMIT,
-    errorMessage,
+  const viewerPromise = getViewer({ mode, profile, providerProfile });
+  const pagePromise = participantId ? getInboxPage({ mode }) : null;
+  // A shared inquiry link may point outside page one. Resolve it independently.
+  const linkedPromise = participantId && selectedConversationId && isUuid(selectedConversationId)
+    ? getInboxThread({ mode, conversationId: selectedConversationId }) : null;
+  const [viewer, result, linked] = await Promise.all([viewerPromise, pagePromise, linkedPromise]);
+  const inbox: InboxPage = result?.status === "success" ? result.page : {
+    mode, items: [], page: 1, pageSize: 25, totalCount: 0, totalConversations: 0, unreadCount: 0,
   };
+  let selectedThread = linked?.status === "success" ? linked.thread : null;
+  let errorMessage = result?.status === "error" ? result.message : null;
+  if (linked?.status === "error") errorMessage ??= linked.message;
+  if (linked?.status === "not_found") errorMessage ??= "That conversation is unavailable. Choose one from your inbox.";
+  if (!selectedThread && !linked && inbox.items[0]) {
+    const first = await getInboxThread({ mode, conversationId: inbox.items[0].id });
+    if (first.status === "success") selectedThread = first.thread;
+    else if (first.status === "error") errorMessage ??= first.message;
+  }
+  return { mode, viewer, inbox, selectedThread, total: inbox.totalConversations,
+    unreadCount: inbox.unreadCount, errorMessage };
 }
 
 export async function getConsumerConversationCenterData({
