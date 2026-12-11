@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContactProviderForm } from "@/components/providers/contact-provider-form";
 import { ProviderRatingForm } from "@/components/providers/provider-rating-form";
+import { ListingReviewNotice } from "@/components/providers/listing-review-notice";
 import { SaveProviderButton } from "@/components/providers/save-provider-button";
 import { hasProfileCapability } from "@/lib/auth/roles";
 import { getCurrentProfile } from "@/lib/auth/session";
@@ -435,6 +436,7 @@ function ProviderReviews({
               ? `Based on ${ratingCount} member rating${ratingCount === 1 ? "" : "s"}.`
               : "No one has rated this provider yet."}
           </p>
+          <Link href="/support#report-content" className="mt-2 inline-block text-sm font-medium text-emerald-800 underline underline-offset-2">Report a review</Link>
         </div>
         {ratingCount > 0 ? (
           <div
@@ -718,6 +720,9 @@ export default async function PublicProviderProfilePage({
           </nav>
         </header>
 
+        <div className="mt-5"><ListingReviewNotice /></div>
+        <p className="mt-3 text-sm"><Link href="/support#report-content" className="font-medium text-emerald-800 underline underline-offset-2">Report this listing</Link></p>
+
         <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
           <div className="grid min-w-0 gap-6 lg:col-start-1">
             <section
@@ -749,7 +754,7 @@ export default async function PublicProviderProfilePage({
                     }
                   />
                   <DetailItem
-                    label="License number"
+                    label="Licence number (provider supplied)"
                     value={provider.license_number}
                   />
                 </dl>

@@ -2,10 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AudienceTabs } from "@/components/home/audience-tabs";
+import { ListingReviewNotice } from "@/components/providers/listing-review-notice";
 import { ProviderRegionFilterFields } from "@/components/providers/provider-region-filter-fields";
 import { canJoinAsProvider } from "@/lib/auth/roles";
 import { getCurrentProfile } from "@/lib/auth/session";
-import { featuredProviders, serviceCategories } from "@/lib/service-directory";
+import { serviceCategories } from "@/lib/service-directory";
 import type {
   ServiceRegionOption,
   SubdivisionOption,
@@ -324,23 +325,6 @@ function getRegionNamesByProvider({
   return regionNamesByProvider;
 }
 
-function getFallbackTopProviders(): TopRatedProvider[] {
-  return featuredProviders.map((provider) => ({
-    averageRating: 0,
-    avatarUrl: null,
-    bio: provider.summary,
-    categoryHref: `/search?service=${encodeURIComponent(provider.category)}`,
-    categoryName: provider.category,
-    href: `/search?service=${encodeURIComponent(provider.category)}`,
-    id: provider.name,
-    initials: getProviderInitials(provider.name),
-    location: provider.location,
-    name: provider.name,
-    ratingCount: 0,
-    serviceRegionNames: [],
-  }));
-}
-
 async function getTopRatedProviderPreviews(): Promise<TopRatedProvider[]> {
   try {
     const supabase = await getServerSupabaseClient();
@@ -379,7 +363,7 @@ async function getTopRatedProviderPreviews(): Promise<TopRatedProvider[]> {
     const providers = (providersResult.data ?? []) as unknown as HomepageProviderRow[];
 
     if (providers.length === 0) {
-      return getFallbackTopProviders();
+      return [];
     }
 
     const providerIds = providers.map((provider) => provider.id);
@@ -448,7 +432,7 @@ async function getTopRatedProviderPreviews(): Promise<TopRatedProvider[]> {
       )
       .slice(0, 3);
   } catch {
-    return getFallbackTopProviders();
+    return [];
   }
 }
 
@@ -720,6 +704,12 @@ async function TopRatedProviderSection({
 }) {
   const providers = await providersPromise;
 
+  if (providers.length === 0) {
+    return <p className="mt-6 rounded-lg border border-stone-200 bg-white p-5 text-sm leading-6 text-stone-600">
+      No provider previews are available right now. <Link href="/search" className="font-semibold text-emerald-800 underline underline-offset-2">Search the directory</Link> by service and area.
+    </p>;
+  }
+
   return (
     <div className="mt-6 grid gap-4 md:grid-cols-3">
       {providers.map((provider) => (
@@ -840,7 +830,7 @@ export default async function Home() {
           <SectionHeader
             eyebrow="Start here"
             title="One directory for the people hiring and the providers serving them"
-            description="Consumers can shortlist trusted help by area. Providers can keep coverage, contact preferences, and public profiles up to date."
+            description="Consumers can shortlist providers by area. Providers can keep coverage, contact preferences, and public profiles up to date."
           />
           <AudienceTabs profileRole={currentProfile?.role ?? null} />
         </div>
@@ -875,7 +865,7 @@ export default async function Home() {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <SectionHeader
               eyebrow="Provider previews"
-              title="Promising profiles, ready to compare"
+              title="Provider profiles, ready to compare"
               description="Compare active provider profiles, ratings, service areas, and contact options before you reach out."
             />
             <Link
@@ -886,6 +876,7 @@ export default async function Home() {
             </Link>
           </div>
 
+          <div className="mt-5"><ListingReviewNotice /></div>
           <Suspense fallback={<TopProviderSkeletonGrid />}>
             <TopRatedProviderSection providersPromise={topProvidersPromise} />
           </Suspense>

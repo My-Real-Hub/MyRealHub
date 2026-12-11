@@ -3,6 +3,7 @@ import Form from "next/form";
 import { admitLocationSearch, LocationAdmissionError } from "@/lib/abuse/location";
 import { ProviderLocationSearchFields } from "@/components/providers/provider-location-search-fields";
 import { SaveProviderButton } from "@/components/providers/save-provider-button";
+import { ListingReviewNotice } from "@/components/providers/listing-review-notice";
 import { canJoinAsProvider } from "@/lib/auth/roles";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { getSavedProviderIds } from "@/lib/saved-providers";
@@ -1508,6 +1509,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           </aside>
 
           <section className="min-w-0" aria-labelledby="search-results-heading">
+            <div className="mb-5"><ListingReviewNotice /></div>
             {searchData.errorMessage ? (
               <p
                 className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"

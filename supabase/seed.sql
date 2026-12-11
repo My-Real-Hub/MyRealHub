@@ -228,7 +228,9 @@ insert into public.provider_profiles (
   status,
   rejection_reason,
   submitted_at,
-  approved_at
+  approved_at,
+  accept_new_inquiries,
+  new_message_email_enabled
 )
 select
   seed_providers.id::uuid,
@@ -247,10 +249,12 @@ select
   seed_providers.years_experience,
   seed_providers.license_number,
   seed_providers.profile_image_url,
-  seed_providers.status::public.provider_profile_status,
+  'inactive'::public.provider_profile_status,
   seed_providers.rejection_reason,
   seed_providers.submitted_at::timestamptz,
-  seed_providers.approved_at::timestamptz
+  seed_providers.approved_at::timestamptz,
+  false,
+  false
 from (
   values
     ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'real-estate-agent', 'Northline Realty Group', 'Ava Chen', 'Buyer and seller representation with a focus on practical guidance for Toronto families.', '416-555-0101', 'ava@northlinerealty.example.com', 'https://northlinerealty.example.com', 'Toronto', 'Ontario', 'Canada', 'Toronto, North York, Scarborough', 9, 'REA-1001', 'https://example.com/providers/northline-realty.jpg', 'active', null, '2026-04-01 10:00:00+00', '2026-04-03 15:00:00+00'),
@@ -309,7 +313,9 @@ set
   status = excluded.status,
   rejection_reason = excluded.rejection_reason,
   submitted_at = excluded.submitted_at,
-  approved_at = excluded.approved_at;
+  approved_at = excluded.approved_at,
+  accept_new_inquiries = false,
+  new_message_email_enabled = false;
 
 insert into public.provider_notification_preferences (
   provider_profile_id,

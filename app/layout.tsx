@@ -20,7 +20,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: "MyRealHub",
   description:
-    "Find real estate agents, mortgage brokers, inspectors, lawyers, and other trusted real estate service providers.",
+    "Find real estate agents, mortgage brokers, inspectors, lawyers, and other real estate service providers.",
 };
 
 export default function RootLayout({

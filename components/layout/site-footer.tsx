@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { MyRealHubLogo } from "@/components/brand/my-real-hub-logo";
 import { FeedbackLink } from "@/components/feedback/feedback-link";
+import { informationLinks } from "@/lib/public-information";
 
 const footerLinks = [
   { href: "/", label: "Home" },
   { href: "/search", label: "Search" },
   { href: "/signup", label: "Sign Up" },
   { href: "/login", label: "Log In" },
+  ...informationLinks,
 ];
 
 export function SiteFooter() {

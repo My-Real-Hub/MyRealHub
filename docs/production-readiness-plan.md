@@ -339,11 +339,10 @@ fixture session/cache/action transport. There was no schema change: checkpoint
 2's 79 R8 SQL assertions are inherited, not repeated. Schema 56 and final fixture
 cleanup are verified locally. No production change or Git handoff was performed.
 
-**R8 functional verification is complete, including all four owner-run live
-messaging checks. The verified local alignment correction awaits final
-commit/sync/deployment, live visual confirmation and the merge handoff before
-R8 closes.** The separate R2 fresh-account confirmation/resend retest remains
-deferred, not passed.
+**R8 is complete, verified in Production and merged in PR #44.** All four
+owner-run live messaging checks passed, followed by live confirmation of the
+alignment correction. The separate R2 fresh-account confirmation/resend retest
+remains deferred, not passed.
 
 [Checkpoint 4 rollout and live acceptance](r8-checkpoint-4-rollout.md) records the
 completed Production database and application release.
@@ -368,9 +367,119 @@ existing stable provider URLs are inherited without repeating completed work.
 The final local correction centers the inbox count controls and the
 New/In-app messaging badges beside Mark as read. Targeted lint, the production
 build including TypeScript, existing desktop/mobile visual checks and an unread
-status-row layout check on both viewports passed. The owner should commit/sync
-and deploy this correction with the final notes, confirm the alignment live,
-then finish R8's merge handoff. No further database migration is needed.
+status-row layout check on both viewports passed. The owner committed/synced it
+as `e8c308d` and deployed it to Production. Deployment
+`dpl_92gWnFh6rQWTkPEf918biXthFxKx`, its source SHA and the direct live alias were
+verified; the owner confirmed correct alignment. The clean R9 branch includes
+merge `8844abc` (PR #44), completing the R8 handoff.
+
+## R9 status update — December 11, 2026
+
+**Checkpoints 1–3 are complete; checkpoints 4–5 implementation and local tests are complete. R9 remains in progress.** The owner-created branch
+`MYR-56-R9-Privacy-Terms-Support-and-Data-Lifecycle` was clean and included the
+completed R8 merge before review. [The data and privacy inventory](r9-checkpoint-1-data-inventory.md)
+records actual data flows/copies, public versus private fields, connected
+services, existing retention and the remaining R9 decisions. Existing R1–R8
+controls and tests are carried forward without duplication.
+
+The owner confirmed the unregistered MyRealHub brand and Ontario, Canada as
+the operating location; the city is intentionally omitted. The latest public
+contact preference is MyRealHub and `myrealhub2026@gmail.com` only, with no
+personal names or secondary email address. Provider approval
+reviews listing information only, with no independent identity, licence or
+insurance checks. Read-only service metadata establishes Supabase's primary
+`us-east-1` region and current Vercel deployment region `iad1` for the policy
+review; it does not establish every provider's log/backup lifetime or location.
+
+Checkpoint 1 changed documentation only. Policy/support pages and the request
+procedure are recorded below. Local retention/file-cleanup work is also recorded
+below; moderation/verification wording and example quarantines are also prepared
+locally. Policy confirmation, live rollout and professional review remain.
+
+[Checkpoint 2 policy and support pages](r9-checkpoint-2-policy-pages.md) are now
+implemented locally at `/privacy`, `/terms` and `/support`, with footer links,
+contact/data-request email drafts, readable page navigation and the confirmed
+MyRealHub inbox. Privacy and Terms remain visibly marked as drafts and are not indexed.
+Targeted lint, the production build including TypeScript, three anonymous HTTP
+checks and eight focused desktop/mobile browser checks passed. Those browser
+contexts block external traffic and unrelated route prefetches; no existing
+account or business write was exercised. The owner selected MyRealHub-only
+public naming, the primary email only and accounts for adults at their local
+age of majority; both policy drafts now include those decisions. The owner
+confirmed receipt of a test email and the reply on December 10. Professional
+review and final publication remain pending. No deployment or database change
+was performed.
+
+
+[Checkpoint 3 request handling](r9-checkpoint-3-verification.md) adds the internal
+[privacy request runbook](privacy-data-request-runbook.md), private case-log/SQL
+generation and a bounded, read-only operator review query. Seven focused tests
+and seven new isolated database scenarios passed, together with targeted lint
+and TypeScript. Identity/destination verification, shared-context review and
+supplemental searches are required before release. No real customer export,
+deletion, email or production change occurred. The read-only tool has no deletion command and returns execution_ready=false.
+Checkpoint 4 adds a separate controlled execution path, recorded below. Earlier
+R1–R8 tests were not repeated. All R9 work remains local and uncommitted.
+
+
+[Checkpoint 4 retention and cleanup](r9-checkpoint-4-verification.md) adds the
+[operating schedule and runbook](retention-and-cleanup-runbook.md), two inactive
+maintenance contracts, reference-aware Storage cleanup and verified account
+erasure that preserves the other participant's history. Twenty-one focused
+tests, eight local maintenance scenarios with actual files/Auth operations,
+seven updated read-only SQL scenarios, twenty function/permission checks, the
+production build and two focused public Privacy page checks passed. The local
+database is schema 58; all fixtures are removed, Cron/sending remain off and
+both cleanup flags are off. The proposed policy periods/history choice await
+owner confirmation and professional review before live activation. No hosted
+migration, real account/file cleanup or deployment occurred. Subsequent checkpoint
+5 work is recorded below; schema 58 remains checkpoint 4's original evidence.
+
+[Checkpoint 5 moderation and examples](r9-checkpoint-5-verification.md) adds the
+[reporting/review procedure](moderation-and-provider-review-runbook.md), public
+report links, accurate listing-review/licence disclosures and an honest empty
+homepage. Read-only hosted review found twelve exact source fixtures (seven
+active) and one other active listing. The owner confirmed that additional
+Northline Realty Group listing is a test to hide, preserving the real account.
+Two targeted quarantine migrations are prepared and tested only locally;
+hosted schema remains 56 with no listings changed. Twelve new database/page-flow
+scenarios, three additional account-preserving test-listing scenarios, seven
+focused schema-manifest tests, four native Terms/Support page checks, lint,
+types and build passed. Final isolated schema is 60; all fixtures are removed
+and cleanup/Cron/sending stay disabled. No earlier R1–R8 suite was repeated.
+All R9 work remains uncommitted. Checkpoint 6 preparation is recorded below;
+coordinated rollout and final publication remain. R9 is not complete.
+
+[Checkpoint 6 review and release](r9-checkpoint-6-rollout.md) now records the
+owner's confirmed other-participant-history choice and 24-hour/90-day/7-day
+cleanup defaults. The owner confirmed professional review has not occurred and
+requested a [review package](r9-professional-review-brief.md). The brief, readable
+policy/support copies, [processor-retention worksheet](r9-processor-retention-review.md)
+and staged release procedure are prepared. Hosted read-only preflight passed
+for the exact schema-56 prefix and existing enabled operations; the isolated
+schema-60 reference validates 23 functions, five private tables and eleven
+guards. Eight synthetic unsafe-metadata rejection cases passed; cleanup remains
+off locally and uninstalled on hosted schema 56. No earlier suites were repeated.
+Professional review/findings, material processor-settings gaps, the final
+reviewed wording, owner Git handoff, live migrations/activation and deployed
+public checks remain open. **R9 is not complete.**
+
+The owner subsequently requested that professional review and comparable
+external engagements wait until the final prelaunch stage. They are recorded in
+the [deferred prelaunch list](final-prelaunch-deferred-items.md); independent
+technical work can continue. This does not claim that the review passed, waive
+applicable legal obligations, authorize external spending/messages or change
+the current deployment/cleanup state. Final status must distinguish verified
+technical work from remaining Git/deployment handoff and deferred review.
+
+The owner then authorized continuing R9's remaining technical steps while the
+professional review stays deferred. The [technical rollout sequence](r9-checkpoint-6-rollout.md)
+now separates that lane from final policy publication: owner commit/sync,
+reviewed migrations, owner Production deployment, draft-page/upload/operator
+checks and preservation of disabled cleanup. A fresh dry run lists only the
+four expected migrations; their hashes match the isolated verification. The
+next handoff is the owner's R9 commit/sync. No hosted change, email pause,
+cleanup activation or deployment occurred during this preparation.
 
 ## Decision and current position
 
