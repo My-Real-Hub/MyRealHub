@@ -375,6 +375,17 @@ merge `8844abc` (PR #44), completing the R8 handoff.
 
 ## R9 status update — December 11, 2026
 
+**Current outcome: R9 technical implementation and deployed checks are complete.**
+The final owner photo upload/save/reload passed, and one new production signing
+acknowledgment matches the saved profile and stored image. See
+[R9 technical completion](r9-technical-completion-verification.md). The owner committed/synced
+`58cf954`, whose exact Ready preview and 52 reviewed source hashes were verified.
+All four migrations applied successfully; Production now serves that exact R9
+source. Professional review/final policy acceptance and cleanup activation remain
+deferred; verification-note commit/sync is outstanding. Full original R9
+acceptance is not claimed while those items remain open. The checkpoint
+history below retains its original preparation boundaries.
+
 **Checkpoints 1–3 are complete; checkpoints 4–5 implementation and local tests are complete. R9 remains in progress.** The owner-created branch
 `MYR-56-R9-Privacy-Terms-Support-and-Data-Lifecycle` was clean and included the
 completed R8 merge before review. [The data and privacy inventory](r9-checkpoint-1-data-inventory.md)
@@ -480,6 +491,39 @@ checks and preservation of disabled cleanup. A fresh dry run lists only the
 four expected migrations; their hashes match the isolated verification. The
 next handoff is the owner's R9 commit/sync. No hosted change, email pause,
 cleanup activation or deployment occurred during this preparation.
+
+The owner then authorized the live migrations. Fresh history/dry-run/source
+checks passed, and [hosted rollout verification](r9-checkpoint-6-rollout.md)
+confirms schema 60 with 23 matching functions, five private tables and eleven
+active guards. Thirteen approved test listings are hidden; twelve fixture
+owners are banned from new login and the real owner remains unbanned. All 26
+inquiries, 32 messages and four notification jobs remain, with no additional
+delivery attempt. Existing email/schedule were temporarily paused and restored
+On; quota maintenance stayed enabled. Both new cleanup flags remain off.
+The read-only production maintenance preview passed using the trusted SQL
+operator; the local CLI still needs a privately configured server key before
+use. No credential was retrieved or added. The next action is the owner's
+Production deployment of `58cf954`, then the affected public-page/upload checks.
+Only verification notes changed locally after the release commit.
+
+The owner deployed `58cf954`. Ready Production metadata and a direct alias
+lookup confirm `myrealhub.ca` serves `dpl_HYDpoHoGafgmCdjbVTJ3kcfzW1LB` from the
+R9 branch. Thirteen focused desktop/mobile anonymous public checks passed for
+the policy/support pages, correct brand/contact/date/canonical metadata,
+draft/noindex retention, report/footer links, disclosures, empty directory and
+hidden test profile. No account/session, email send, business submission or
+geocoding was used. A fresh read-only check confirms schema 60, existing
+operations enabled and new cleanup disabled. The remaining manual technical
+check is a new account-photo upload/save/reload on the live application, to
+exercise the new signing acknowledgment. Professional review remains deferred.
+
+That final owner-run photo check subsequently passed: the new photo stayed after
+reload with no error. Read-only production metadata confirms one new signing
+acknowledgment, a matching saved profile path and an existing stored image.
+R9's technical work is complete. Only final verification documentation needs the
+owner's commit/sync; no application redeploy is needed for those notes. The actual
+Git checkout is still Desktop/MyRealHub; the newly selected Documents folder was
+empty/non-Git. Deferred professional/prelaunch items remain explicitly open.
 
 ## Decision and current position
 

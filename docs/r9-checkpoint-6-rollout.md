@@ -2,11 +2,18 @@
 
 Date: December 11, 2026 (America/Toronto).
 
-**Preparation in progress. R9 is not complete.** All R9 changes remain local
-and uncommitted on `MYR-56-R9-Privacy-Terms-Support-and-Data-Lifecycle`.
-Latest Production deployment metadata still lists the R8 source. Hosted schema was last observed at 56;
-the disposable tested database is at 60. No R9 hosted migration, publication,
-retention activation, commit, sync or deployment has occurred.
+**R9 technical implementation and deployed checks are complete.** Professional
+review/final policy acceptance remain deferred; the verification-note Git
+handoff is still outstanding. See [technical completion](r9-technical-completion-verification.md).
+The owner committed/synced R9 as
+`58cf95456c9b2177e759476355f768c2714ef6f0` on
+`MYR-56-R9-Privacy-Terms-Support-and-Data-Lifecycle`. The exact Ready preview and
+all 52 prepared source hashes matched before the four migrations were applied.
+Hosted and isolated databases are now schema 60. Production's `myrealhub.ca`
+alias targets the exact Ready R9 deployment `dpl_HYDpoHoGafgmCdjbVTJ3kcfzW1LB`.
+Thirteen focused public Production checks and the final owner-run account photo
+save/reload passed. Cleanup/account erasure
+remain off, and final policy review is deferred.
 
 The owner subsequently deferred professional review and comparable external
 engagements to the final prelaunch stage. Independent technical work can
@@ -18,14 +25,14 @@ timing, not the recorded review outcome, public policy status or live controls.
 
 | Item | Current state and required action |
 | --- | --- |
-| Branch and earlier work | Correct R9 branch verified, based on R8 merge `8844abc57932273add18bef38c442deea485f7a9`. Preserve all earlier uncommitted R9 work; do not change to the next R task. |
+| Branch and earlier work | Correct R9 branch verified, based on R8 merge `8844abc57932273add18bef38c442deea485f7a9`; release source is committed as `58cf954`. Preserve the local verification notes; do not change to the next R task yet. |
 | Owner's deletion/history choice | Confirmed December 11: remove the departing person's identity/authored content while keeping the other participant's history. Prepared code follows this choice. |
 | Owner's three cleanup periods | Confirmed December 11: 24-hour unused files, 90-day closed-feedback screenshots, seven-day temporary exports after confirmed delivery. Holds/references still protect records. Other manual review targets need final review. |
 | Professional policy review | Prepared and deferred by the owner to the final prelaunch stage. Use the [review brief](r9-professional-review-brief.md) then record reviewed versions/findings. No reviewer has been contacted or hired. The owner's approval and automated tests do not substitute for an unperformed review. |
 | Processor/residual-copy review | Complete the [processor worksheet](r9-processor-retention-review.md), resolving material settings/disclosure gaps with the reviewer. |
 | Support | Carry forward the owner's successful real-inbox receipt/reply check. No repeat send is needed unless the address or routing changes. |
 | Application/cleanup evidence | Carry forward checkpoints 2–5. Recheck changed code or findings only; do not rerun R1–R8 suites. |
-| Sample disposition | Owner confirmed the additional test listing is to be hidden. Migrations 59–60 are verified locally. The real owner's account remains usable; saved history remains. All thirteen observed listings will be inactive after rollout. |
+| Sample disposition | The owner-confirmed test and twelve source examples are inactive after verified hosted migrations 59–60. The real owner remains unbanned; saved history remains. The deployed public directory shows no test listings. |
 
 ## Review and prepare the release revision
 
@@ -89,9 +96,86 @@ because no application behavior changed during this handoff preparation.
    Verify the remote SHA and that its exact preview is Ready. Keep production
    deployment owner-managed; a successful Preview is not a Production release.
 
+## Verified hosted database rollout
+
+The owner explicitly authorized migrations after committing/syncing. A fresh
+remote-head check, clean workspace and LF-normalized hashes verified all 52
+handoff files. The exact R9 preview is Ready at
+`dpl_3BtMFNfA18d37aSiEqd3DK12hDJA`. Fresh hosted catalog/history and dry-run
+checks passed before any mutation; only the four reviewed R9 migrations were
+pending. No seed/reset or earlier migration replay was used.
+
+| Check | Verified result |
+| --- | --- |
+| History | All 60 local/hosted migration names and versions match; migrations `20261211010000` through `20261211040000` applied successfully. |
+| Installed contract | 23 exact function definitions/signatures/settings/ACLs, five private table contracts, eleven active guards, upload-signing/ownership columns and provider constraints match the isolated reference. |
+| Examples | All thirteen approved test listings are inactive with inquiries/alerts off. The twelve source-fixture owners are banned from new logins; the real owner's account remains unbanned and its listing ownership is unchanged. Existing bearer-token expiry remains a final prelaunch consideration. |
+| History preservation | All 26 original inquiries and 32 messages remain, with affected threads archived. All four original notification jobs remain, with no additional delivery attempt; any previously accepted state is preserved. No real account/file erasure was run. |
+| Administrator continuity | Administrator count is unchanged; no matched source fixture is an administrator. No legitimate role or password was changed. |
+| Existing operations | Control/schedule were paused at revision 8 after the revision-7 baseline, with zero live leases or unfinished started attempts. After verification they were restored to On at revision 9. Quota cleanup stayed enabled. |
+| New policy | Routine cleanup and account erasure are both off. Defaults are 24 hours/90 days, with no review approval recorded or maintenance schedule installed. |
+| Operator preview | The actual production read-only preview succeeded through the supported trusted SQL operator context: one eligible candidate, zero queued jobs and zero attention jobs. No file was staged or removed. |
+
+The local Node maintenance CLI could not run because this checkout has no
+private server service key configured. No key was retrieved or added. The
+supported trusted SQL preview passed; using the CLI later still requires a
+privately configured operator/server environment as documented in the runbook.
+This is distinct from the deployed upload action, which uses the existing
+server-only environment and still needs the owner-run photo check after release.
+
+Minimal status-only before/after recovery evidence and the original catalog are
+saved privately under ignored `audit-artifacts/r9/checkpoint6/`. Email delivery
+was restored only after the exact contract and data-preservation checks passed.
+No old R1–R8 suite, existing role-browser test, inbox test or real-mail send was
+repeated. Professional approval and an erased real account are not claimed.
+
+## Verified application release and public checks
+
+The owner deployed R9. Authenticated Vercel metadata confirms Ready Production
+deployment `dpl_HYDpoHoGafgmCdjbVTJ3kcfzW1LB`, region `iad1`, exact source
+`58cf95456c9b2177e759476355f768c2714ef6f0`, and the expected R9 branch. A direct
+alias lookup confirms `myrealhub.ca` points to that deployment.
+
+Thirteen focused anonymous Production checks passed in fresh desktop/mobile
+Chromium contexts: all three policy/support pages, correct dates/canonical URLs,
+brand-only primary contact, retained draft/noindex and adult eligibility,
+retention/history wording, footer navigation, fixed-recipient privacy/report
+email drafts, honest empty home/search, review disclosures and denial of the
+hidden owner-confirmed public profile. There were no page errors, horizontal
+overflow or serious/critical automated accessibility findings on policy/support
+pages. The mobile Support viewport was visually inspected. These checks do not
+claim Safari, a full accessibility audit or an authenticated photo save.
+
+Contexts allowed only same-origin GET/HEAD for the relevant pages/assets, blocked
+API/external/other-method requests and used no existing login session. No email
+link was submitted, account changed, location search issued or business form
+sent. The directory check used no province/region parameters, so it did not call
+the location admission path. Prior R1–R8 suites were not repeated. Evidence and
+screenshots are in `audit-artifacts/r9/checkpoint6/live-public/`.
+
+A fresh read-only deployed-state check confirms schema 60, existing email,
+schedule and quota maintenance On, zero active listings, both new cleanup flags
+off and no recorded professional approval. The account-upload signing baseline
+was recorded read-only without user IDs, file paths or image bytes; no new
+account signing acknowledgments existed at that point.
+
+The owner completed the final manual acceptance on live MyRealHub and reported
+the new photo stayed after reload with no error. Read-only metadata confirms one
+new account signing acknowledgment since the zero-count baseline, matched to
+both the current saved profile image and the Storage object. This completes the
+new signing path without repeating R7's account/business ownership checks. No
+credentials, user ID, object path or image bytes were returned by that read-only
+acceptance query.
+
+Only verification documentation changed locally after the release commit. Keep
+this R9 branch until the owner completes the final note commit/sync; no redeploy
+is needed for those notes. The existing checkout is still at Desktop/MyRealHub;
+the newly selected Documents/ChatGPT/MyRealHub folder was empty/non-Git.
+Cleanup activation and final reviewed policy publication remain deferred.
+
 ## Database and application order
 
-The four pending migrations are `20261211010000`, `20261211020000`,
+The four R9 migrations, now applied to the hosted project, are `20261211010000`, `20261211020000`,
 `20261211030000` and `20261211040000`. Never reset or import seeds into the
 hosted project. Do not use an unreviewed pending migration from another task.
 

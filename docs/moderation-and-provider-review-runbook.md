@@ -195,7 +195,14 @@ sample content before an exceptional transfer. Any additional test listing
 outside the twelve source pairs needs individual classification. Do not ban
 or remove a real person merely because a business name resembles an example.
 
-Checkpoint 5 prepares and verifies this quarantine locally. **It has not been
-applied to the live database.** Final rollout, policy review and acceptance
-remain R9 checkpoint 6 work; the pending checkpoint 4 retention choices are
-not silently activated by this procedure.
+Checkpoint 5 prepared and verified the quarantine locally. During
+[checkpoint 6](r9-checkpoint-6-rollout.md), both quarantines were applied to the
+hosted database on December 11: thirteen test listings are inactive, twelve
+fixture owners are banned from new login and the real owner's account remains
+unbanned. Saved history and prior delivery outcomes are preserved. Existing
+email delivery was restored after verification. The R9 application is now
+deployed at `58cf954`; thirteen focused public checks confirm the new reporting
+routes/copy and honest empty directory on the live site. The owner-run account
+photo acceptance subsequently passed and its new signing/profile/Storage match
+was confirmed read-only. Final policy review is deferred and both cleanup flags stay off. The owner's confirmed
+retention choices were not silently activated by this quarantine.
