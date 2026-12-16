@@ -147,7 +147,38 @@ control. Verify successful checks and the recovery notice before closing.
   the initial state and the error threshold. Forced rollback was verified
   independently. The staging project retained 60 migrations, zero active
   schedules and neither the new table nor read function.
-- Pending evidence includes full CI at this revision, actual hosted migration
-  and deployment, hosted log checks, the service monitor, controlled
-  failure and recovery, and owner receipt of both incident and recovery
-  emails. No Production database changes were made.
+
+### First hosted checks, December 16
+
+The owner synced `54ed8744f0cdc812b43033080c98e162ab4f8ced` on the R10
+branch. [GitHub run 49879284515](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49879284515)
+failed overall.
+
+- The [application job](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49879284515/job/153710201191)
+  passed the lockfile install, checks, build and audit with zero reported
+  vulnerabilities. It passed 425 unit, 87 component and 72 browser tests.
+  Two component and 12 browser checks were skipped.
+- The [database job](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49879284515/job/153710201739)
+  replayed all 61 migrations without demo data. The new SQL file passed
+  13 assertions before line 53 failed with permission denied on `cron.job`.
+  The fixture tried to update the protected scheduler. Cleanup succeeded.
+- The [Git Preview](https://vercel.com/myrealhub2026-1861/my-real-hub/5bJ2cq5W88MWiFAGZna77ETw8qmR)
+  reached Ready for that SHA. The R10 alias pointed to this deployment.
+  Anonymous health requests to the alias and
+  `my-real-6mh6mjkt1-myrealhub2026-1861.vercel.app` redirected to Vercel
+  authentication (302). Authorized Auth health returned 200 on staging.
+  The new health route returned 503 before migration 61. The matching
+  runtime log reported the fixed category `database`. This single event
+  leaves the broader hosted log review open.
+
+The revised SQL test runs the installed RPC against the inactive scheduler,
+then uses a temporary copy with session-local job and history inputs for
+active and stale scenarios. An extra assertion checks that the real
+scheduler stays disabled. No migration or hosted permissions changed.
+Isolated PostgreSQL with simplified Auth and read-only scheduler fixtures
+reproduced the original permission error and passed all 22 revised
+assertions. Rollback removed the temporary function and no jobs were active.
+
+Both GitHub jobs must pass on the correction before applying migration 61
+to staging. Hosted rollout, log review, service monitoring, the controlled
+drill and owner receipt of incident and recovery emails remain open.

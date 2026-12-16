@@ -47,32 +47,53 @@ select public.record_runtime_failure('route');
 select ok((public.get_operations_health()->>'runtime_ok')::boolean,'old failures expire and an isolated error does not reopen');
 reset role;
 
--- These changes are private to the transaction and invisible to the scheduler.
--- Use inert commands. Never read the signing key or invoke the dispatcher.
-update cron.job set active=true,command='select 1' where jobname in
-  ('myrealhub-inquiry-email-dispatch','myrealhub-abuse-quota-cleanup');
+-- The real RPC above reads the installed scheduler. Simulate active jobs and
+-- run history only in this session. Supabase protects the extension tables.
+create temp table health_jobs as
+  select jobid,jobname,username,schedule,true as active from cron.job
+  where jobname in ('myrealhub-inquiry-email-dispatch','myrealhub-abuse-quota-cleanup');
+create temp table health_runs as
+  select jobid,runid,status,end_time from cron.job_run_details with no data;
+-- Reuse the installed function body and substitute only its two cron inputs.
+-- Never replace the public RPC or copy any scheduled command into the fixture.
+do $$
+declare definition text := pg_get_functiondef('public.get_operations_health()'::regprocedure);
+begin
+  definition := replace(definition,'public.get_operations_health()', 'pg_temp.scheduler_health()');
+  definition := replace(definition,'cron.job_run_details','pg_temp.health_runs');
+  definition := replace(definition,'cron.job','pg_temp.health_jobs');
+  if not starts_with(definition,'CREATE OR REPLACE FUNCTION pg_temp.scheduler_health()') then
+    raise exception 'Expected a temporary scheduler fixture';
+  end if;
+  execute definition;
+end;
+$$;
+revoke all on function pg_temp.scheduler_health() from public,anon,authenticated;
+grant execute on function pg_temp.scheduler_health() to service_role;
 update app_private.inquiry_email_dispatch_control set enabled=true,contract_applied_at=now(),last_tick_at=now(),last_tick_outcome='idle';
-insert into cron.job_run_details(jobid,runid,status,start_time,end_time)
- select jobid,-101,'succeeded',now(),now() from cron.job where jobname='myrealhub-abuse-quota-cleanup';
+insert into pg_temp.health_runs(jobid,runid,status,end_time)
+ select jobid,-101,'succeeded',now() from pg_temp.health_jobs where jobname='myrealhub-abuse-quota-cleanup';
 set local role service_role;
-select is(public.get_operations_health(),
+select is(pg_temp.scheduler_health(),
   '{"runtime_ok":true,"schedules_off":false,"dispatch_ok":true,"queue_ok":true,"quota_ok":true}'::jsonb,
   'fresh idle scheduler needs no recent mail to be healthy');
 reset role;
 insert into app_private.inquiry_email_dispatch_events(nonce,request_id,enqueued_at)
   values(gen_random_uuid(),-101,now()-interval '3 minutes');
 set local role service_role;
-select ok(not (public.get_operations_health()->>'dispatch_ok')::boolean,'an unobserved worker after dispatch alerts');
+select ok(not (pg_temp.scheduler_health()->>'dispatch_ok')::boolean,'an unobserved worker after dispatch alerts');
 reset role;
 update app_private.inquiry_email_dispatch_events set worker_seen_at=now() where request_id=-101;
 set local role service_role;
-select ok((public.get_operations_health()->>'dispatch_ok')::boolean,'worker observation clears the condition');
+select ok((pg_temp.scheduler_health()->>'dispatch_ok')::boolean,'worker observation clears the condition');
+select ok(not (public.get_operations_health()->>'dispatch_ok')::boolean,
+  'the real scheduler remains disabled even with a fresh synthetic worker observation');
 reset role;
 update app_private.inquiry_email_dispatch_control set last_tick_at=now()-interval '6 minutes';
-update cron.job_run_details set end_time=now()-interval '31 minutes' where runid=-101;
+update pg_temp.health_runs set end_time=now()-interval '31 minutes' where runid=-101;
 set local role service_role;
-select ok(not (public.get_operations_health()->>'dispatch_ok')::boolean,'stale dispatcher alerts');
-select ok(not (public.get_operations_health()->>'quota_ok')::boolean,'stale quota maintenance alerts');
+select ok(not (pg_temp.scheduler_health()->>'dispatch_ok')::boolean,'stale dispatcher alerts');
+select ok(not (pg_temp.scheduler_health()->>'quota_ok')::boolean,'stale quota maintenance alerts');
 reset role;
 
 -- A real synthetic R6 outbox entry, never claimed or sent.
