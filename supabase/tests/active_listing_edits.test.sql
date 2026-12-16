@@ -193,7 +193,18 @@ select is((select fields->>'phone' from public.provider_listing_changes where pr
 select is((select state from public.provider_listing_changes where provider_profile_id=pg_temp.listing_id()),'draft','personal save does not submit other draft edits implicitly');
 select is((select status::text from public.provider_profiles where id=pg_temp.listing_id()),'active','personal contact change never deactivates the listing');
 reset role;
-delete from auth.users where id='94000000-0000-4000-8000-000000000001';
-select is((select count(*) from public.provider_listing_changes),0::bigint,'Auth deletion cascades to private proposals without leaving orphaned rows');
+-- R9 keeps a closed listing for customer history. Direct Auth deletion must
+-- fail while the listing is active, leaving both publication and draft intact.
+select set_config('a.whole',pg_temp.everything()::text,true);
+select throws_ok($q$delete from auth.users where id='94000000-0000-4000-8000-000000000001'$q$,
+ '23514','new row for relation "provider_profiles" violates check constraint "provider_profiles_closed_owner_check"',
+ 'direct Auth deletion cannot orphan an active listing');
+select is(pg_temp.everything(),current_setting('a.whole')::jsonb,'blocked deletion preserves the listing and private proposal');
+
+-- Rollback-only fixture teardown. The listing-to-proposal cascade still applies.
+select set_config('a.listing_id',pg_temp.listing_id()::text,true);
+delete from public.provider_profiles where id=current_setting('a.listing_id')::uuid;
+select is((select count(*) from public.provider_listing_changes where provider_profile_id=current_setting('a.listing_id')::uuid),
+ 0::bigint,'removing the fixture listing removes its private proposal');
 select * from finish();
 rollback;

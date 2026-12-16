@@ -535,14 +535,15 @@ professional/prelaunch items remain deferred and are not counted as passed.
 **Checkpoint 3 is in progress.** [CI and reproducible deployments](r10-checkpoint-3-ci.md)
 records the repaired clean install, type generation, audit and build. Locally
 418 unit tests, 87 component tests and 72 browser tests passed. Two optional
-component captures and twelve opt-in browser checks were skipped. The old
-database job completed all 60 migrations and failed loading the legacy demo
-seed. Automatic seeding is now disabled. The owner synced `db67973`.
-The GitHub application job passed and the protected Preview ran `npm ci`
-with restored build cache. The disposable database replayed all 60 migrations
-without seed, then disconnected during the first suite's permission checks.
-The runner now selects a newer Postgres 17 image in the proposed workflow.
-The next synced revision needs a successful SQL run and a cache-free Preview.
+component captures and twelve opt-in browser checks were skipped. At the
+owner's synced `5395b19`, GitHub repeated those results and passed the
+application job. The disposable database selected Postgres `17.11.0.006`,
+replayed all 60 migrations without demo data and completed 27 of 28 SQL
+files successfully. The remaining R4 test expected an Auth deletion that R9
+now blocks to preserve customer history. Three corrected assertions passed
+in isolation. The protected Preview ran `npm ci` with restored build cache
+and passed the staging health and disabled worker checks. The next synced
+revision still needs both CI jobs to pass and a cache-free Preview.
 Checkpoints 1 and 2 are complete. The December 15 tooling
 and CI findings below describe the starting point for checkpoint 3.
 Monitoring, recovery and rollback work remains ahead.

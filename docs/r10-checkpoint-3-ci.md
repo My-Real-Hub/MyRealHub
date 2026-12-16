@@ -6,11 +6,11 @@ at `7f1be4cb3976e24d28ee4f31912aa546e5f6cada`. The three uncommitted
 [checkpoint 2](r10-checkpoint-2-environments.md) evidence documents were
 preserved and synced in `db67973`. The owner controls commit, sync and deployment.
 
-**Current result.** The application job passed and the protected Preview is
-healthy. The database job now replays all 60 migrations, but PostgreSQL lost
-the connection during a permission assertion. The follow-up image selection
-check passed locally. SQL execution on that image and a clean Preview on the
-same new revision still need verification.
+**Current result.** At `5395b19`, the application job passed and the protected
+Preview is healthy. The database connection held through all 28 SQL files.
+One file still failed because its final check assumed the pre-R9 deletion
+rules. The three replacement checks passed in isolation. Full CI and a
+cache-free Preview on the revised commit remain open.
 
 ## Failure diagnosis and changes
 
@@ -87,7 +87,7 @@ no local environment file, generated route types or Next build cache.
 | Components | 87 passed, 2 optional R8 visual captures skipped. The isolated Next search navigation test passed after its missing import was supplied. |
 | Desktop and mobile Chromium | 72 passed with no retries, 12 opt-in cases skipped. Both location submissions and both keyword filter navigations passed after four earlier timeouts. |
 | Configuration | Workflow YAML and Supabase TOML parsed. Both jobs resolve Node 24.x. Migration replay is enabled and automatic seeding is off. |
-| Database | No local SQL execution. Docker and WSL are absent on this laptop. The runner can supply the missing replay and SQL evidence after sync. |
+| Database | No local Supabase stack. Docker and WSL are absent on this laptop. The runner provides full replay and SQL evidence. A later focused SQL check is recorded below. |
 
 The browser skips cover hosted directory and geocoder calls, live map tiles and
 the three real account roles across two viewports. No real accounts, emails,
@@ -152,11 +152,59 @@ was `17.6.1.106`. The actual workflow step selected `17.11.0.006` and a
 synthetic linked copy was rejected without changing its version marker.
 No project link, hosted setting, migration, grant or SQL assertion was changed.
 
+### Image selection and second synced revision on December 16
+
+The clean checkout and the remote R10 branch matched
+`5395b19c8634bee0cf3137170c394d1b0d63b5e4`.
+[GitHub run 49791316236](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49791316236)
+failed overall. Both jobs passed `npm ci` on Node 24.22.3 and npm 11.19.1.
+
+- The [application job](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49791316236/job/153399377729)
+  passed lint, type generation, TypeScript, 418 unit tests, the Next.js 16.4.6
+  build, audit with zero findings, 87 component tests and 72 browser tests.
+  The same 2 optional component and 12 opt-in browser cases were skipped.
+- The [database job](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49791316236/job/153399377207)
+  confirmed the CLI selected `17.11.0.006`. The log did not identify a separate
+  image pull. Startup replayed all 60 migration files in order without the
+  demo seed. The earlier permission suite passed. The report counted 1,566
+  tests across 28 files, with 27 files passing. After 78 passing assertions,
+  `active_listing_edits.test.sql:196` exited with code 3 on a direct Auth
+  deletion that violated `provider_profiles_closed_owner_check`. The file
+  never reached its final plan. Database cleanup succeeded.
+- The [Git Preview](https://vercel.com/myrealhub2026-1861/my-real-hub/kT3WMg2nXWSSqUV58cEf9xPHAB63)
+  reached Ready at the same SHA. Vercel restored the previous build cache,
+  ran `npm ci`, reported zero audit findings and compiled Next.js 16.4.6.
+  The R10 alias resolved to this deployment. Both the alias and unique URL
+  redirected anonymous requests to Vercel authentication (302). Authorized
+  Preview checks returned 200 for staging Auth and 503 with `worker_disabled`
+  for the unsigned worker request. Production Auth returned 200 on the
+  production backend. Production and develop aliases remained unchanged.
+
+### Listing test correction
+
+The original R4 assertion expected Auth deletion to remove an active listing.
+[R9 account closure](r9-checkpoint-4-verification.md) preserves customer
+history through a stripped, inactive listing. The [R9 migration](../supabase/migrations/20261211020000_add_support_assisted_account_erasure.sql)
+allows an ownerless listing only after privacy closure and deactivation.
+The [revised test](../supabase/tests/active_listing_edits.test.sql) checks
+that a direct deletion hits that constraint and preserves both listing and
+draft. It then removes only the synthetic listing inside the rollback-only
+transaction to verify the private proposal still cascades. The existing R9
+closure scenarios remain separate. No migration, permission, application
+behavior or hosted setting changed.
+
+An in-memory PGlite 0.6.3 database (PostgreSQL 19.0) with pgTAP used the
+relevant migration definitions, a minimal synthetic Auth table and the test's
+snapshot helpers. The original deletion reproduced SQLSTATE `23514` on the
+named constraint. All three revised assertions passed verbatim. Rollback
+left zero Auth users, profiles, listings and proposals. This focused check
+does not cover the full Supabase stack or the runner's Postgres 17 image.
+
 ### Acceptance still required
 
-1. Owner commits and syncs the workflow follow-up on the same R10 branch.
-   Confirm both jobs at the new SHA, including the selected and pulled image,
-   full migration history, all 28 SQL suites and their assertion results.
+1. Owner commits and syncs the listing test and evidence on the same R10
+   branch. Confirm both jobs at the new SHA, including image selection,
+   all 60 migrations, all 28 SQL files and the final passing test report.
 2. Verify the protected Preview for that SHA. Check the build log for a
    cache-free `npm ci` deployment and successful Next build. If Vercel restored
    the build cache, use an owner redeploy to Preview without cache after CI
