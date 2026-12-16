@@ -532,21 +532,21 @@ professional/prelaunch items remain deferred and are not counted as passed.
 
 ## R10 status update — December 16, 2026
 
-**Checkpoint 3 is in progress.** [CI and reproducible deployments](r10-checkpoint-3-ci.md)
-records the repaired clean install, type generation, audit and build. Locally
-418 unit tests, 87 component tests and 72 browser tests passed. Two optional
-component captures and twelve opt-in browser checks were skipped. At the
-owner's synced `5395b19`, GitHub repeated those results and passed the
-application job. The disposable database selected Postgres `17.11.0.006`,
-replayed all 60 migrations without demo data and completed 27 of 28 SQL
-files successfully. The remaining R4 test expected an Auth deletion that R9
-now blocks to preserve customer history. Three corrected assertions passed
-in isolation. The protected Preview ran `npm ci` with restored build cache
-and passed the staging health and disabled worker checks. The next synced
-revision still needs both CI jobs to pass and a cache-free Preview.
-Checkpoints 1 and 2 are complete. The December 15 tooling
-and CI findings below describe the starting point for checkpoint 3.
-Monitoring, recovery and rollback work remains ahead.
+**Checkpoints 1 through 3 are complete. R10 remains in progress.** The
+[CI and deployment record](r10-checkpoint-3-ci.md#final-verification)
+confirms both GitHub jobs passed at `283b695`. The application passed
+418 unit, 87 component and 72 browser tests. Two optional component captures
+and twelve opt-in browser checks were skipped. All 60 migrations replayed
+without demo data. All 1,569 tests across 28 SQL files passed, including
+the corrected R4 test for R9 ownership rules.
+
+The owner redeployed that revision to protected Preview without the existing
+build cache. Vercel ran `npm ci` and compiled Next.js 16.4.6. Staging Auth
+and the disabled worker passed verification. Production and develop aliases
+stayed unchanged. Only the completion notes await owner commit and sync.
+The December 15 entries below are historical. Checkpoint 4 is next and
+covers monitoring, safe logs and owner alerts. Recovery and rollback drills
+remain ahead.
 
 ### December 15 environment separation
 

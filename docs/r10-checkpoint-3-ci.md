@@ -1,16 +1,16 @@
 # R10 checkpoint 3 — CI and reproducible deployments
 
-In progress, December 16, 2026 (America/Toronto). The local and remote branch
+Complete, December 16, 2026 (America/Toronto). The local and remote branch
 `MYR-57-R10-Production-Operations-Monitoring-Backups-and-Recovery` both started
 at `7f1be4cb3976e24d28ee4f31912aa546e5f6cada`. The three uncommitted
 [checkpoint 2](r10-checkpoint-2-environments.md) evidence documents were
 preserved and synced in `db67973`. The owner controls commit, sync and deployment.
 
-**Current result.** At `5395b19`, the application job passed and the protected
-Preview is healthy. The database connection held through all 28 SQL files.
-One file still failed because its final check assumed the pre-R9 deletion
-rules. The three replacement checks passed in isolation. Full CI and a
-cache-free Preview on the revised commit remain open.
+**Checkpoint 3 passed at `283b695`.** Both GitHub jobs passed. The owner
+redeployed the same revision to protected Preview without the existing build
+cache. The build used `npm ci`, staging Auth was healthy and the email worker
+was disabled. See the [final verification](#final-verification) for the run,
+test totals, skips and deployment identities.
 
 ## Failure diagnosis and changes
 
@@ -200,17 +200,37 @@ named constraint. All three revised assertions passed verbatim. Rollback
 left zero Auth users, profiles, listings and proposals. This focused check
 does not cover the full Supabase stack or the runner's Postgres 17 image.
 
-### Acceptance still required
+## Final verification
 
-1. Owner commits and syncs the listing test and evidence on the same R10
-   branch. Confirm both jobs at the new SHA, including image selection,
-   all 60 migrations, all 28 SQL files and the final passing test report.
-2. Verify the protected Preview for that SHA. Check the build log for a
-   cache-free `npm ci` deployment and successful Next build. If Vercel restored
-   the build cache, use an owner redeploy to Preview without cache after CI
-   passes. Recheck the actual alias, protection, staging health and worker.
-   No Production deployment is needed.
+On December 16 the clean local checkout and remote R10 branch matched
+`283b6953728e0f4b00d4f0865d78a5ab4e24d97a`. The committed listing test
+matched the locally checked file. Both jobs in [GitHub run 49793462811](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49793462811)
+passed on the first attempt with Node 24.22.3, npm 11.19.1 and `npm ci`.
 
-R10 remains in progress. Monitoring and alert delivery belong to checkpoint 4.
+| Check | Verified result |
+| --- | --- |
+| [Application](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49793462811/job/153406715849) | Lint, fresh route types, TypeScript, 418 unit tests and the Next.js 16.4.6 production build passed. The audit reported zero vulnerabilities. |
+| Components and browser | 87 component and 72 browser tests passed. The 2 optional component captures and 12 opt-in browser checks described above stayed skipped. |
+| [Database](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49793462811/job/153406716413) | The CLI selected Postgres `17.11.0.006`. All 60 source migrations replayed in order without the demo seed. All 28 SQL files passed, including the revised listing test. The report counted 1,569 tests and returned `PASS`. Cleanup succeeded. |
+
+The [automatic Git Preview](https://vercel.com/myrealhub2026-1861/my-real-hub/6r6xm6k8pRcMeY99JVcg1WYxbnxE)
+restored its build cache. The owner's separate [Preview redeployment](https://vercel.com/myrealhub2026-1861/my-real-hub/HCcf1zWFEMjZ53AFdoNFgHUWaiRx)
+reached Ready on the same R10 branch and full SHA. The log explicitly
+confirmed that Vercel skipped the existing build cache. It ran `npm ci`,
+installed 380 packages, reported zero vulnerabilities, compiled Next.js
+16.4.6 and completed deployment. Vercel then saved a fresh cache.
+
+The R10 alias resolved to `dpl_HCcf1zWFEMjZ53AFdoNFgHUWaiRx`. Both that
+alias and the unique origin redirected anonymous health requests to Vercel
+authentication (302). Authorized requests to the unique origin verified
+healthy staging Auth (200) and a disabled unsigned email worker (503,
+`worker_disabled`). The Production and develop aliases retained their
+previous deployments. Production Auth returned 200 on the production
+backend. See the [staging runbook](r10-staging-runbook.md) for the origins.
+
+**Handoff.** The implementation is synced. Only the completion notes await
+owner commit and sync. No Production deployment is required for checkpoint 3.
+R10 remains in progress. Checkpoint 4 covers monitoring, log redaction and
+proof that critical alerts reach the owner.
 Prior [deferred acceptance](final-prelaunch-deferred-items.md) and the R2
 fresh-account manual retest remain open.

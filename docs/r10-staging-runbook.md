@@ -1,6 +1,6 @@
 # R10 staging and production separation
 
-Updated December 16, 2026 (America/Toronto). Checkpoint 2 is complete.
+Updated December 16, 2026 (America/Toronto). Checkpoints 2 and 3 are complete.
 See the [environment acceptance record](r10-checkpoint-2-environments.md) and
 the [checkpoint 3 build evidence](r10-checkpoint-3-ci.md). Use the protected
 `develop` alias for staging callbacks. Always check where a moving branch alias
@@ -9,16 +9,19 @@ points before using it for tests.
 ## Current deployment boundaries
 
 Production `dpl_GgvBMpqvXrxyPSZ1Wm2L2Hdc5Vyb` serves `myrealhub.ca` with healthy
-production Auth at `7f1be4c`. The protected R10 Git Preview for `5395b19` is
-`https://my-real-b4vwml0nz-myrealhub2026-1861.vercel.app`
-(`dpl_kT3WMg2nXWSSqUV58cEf9xPHAB63`). Its staging Auth health returned 200
-and its disabled worker returned 503 with `worker_disabled`.
+production Auth at `7f1be4c`. The protected R10 Preview for `283b695` is
+`https://my-real-53pik88m5-myrealhub2026-1861.vercel.app`
+(`dpl_HCcf1zWFEMjZ53AFdoNFgHUWaiRx`). The owner redeployed it without the
+existing build cache. Its staging Auth health returned 200 and its disabled
+worker returned 503 with `worker_disabled`.
 
 The R10 branch alias
 `my-real-hub-git-myr-57-r10-production-c97cf5-myrealhub2026-1861.vercel.app`
-pointed to Production on December 15. The December 16 syncs moved it first to
-the `db67973` Preview and then to the `5395b19` Preview. Keep this changing
-alias out of the staging callback list.
+pointed to Production on December 15. On December 16 it moved through the
+`db67973`, `5395b19` and `283b695` Git Previews, then to the verified
+`283b695` redeployment above. Keep this changing alias out of the staging
+callback list.
+
 The develop baseline still directly aliases Ready Preview `dpl_UXtXp5PpXKJJ9vgvAoeogfCAvJeJ`,
 source `redeploy`, branch `develop`, SHA `3f9e4741f560eaaa7a85f356862cfe107ab93c1e`.
 Its unique URL is `https://my-real-7r3kivdh9-myrealhub2026-1861.vercel.app`.
