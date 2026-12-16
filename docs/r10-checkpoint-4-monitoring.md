@@ -1,0 +1,153 @@
+# R10 checkpoint 4 — Monitoring, safe logs and owner alerts
+
+In progress, December 16, 2026 (America/Toronto). Started on the clean R10
+branch at `a7cdef29b44572d6867b95bb354d8225c9e96f6d`, matching GitHub.
+The owner selected Better Stack Free and retained `myrealhub2026@gmail.com`
+as the alert recipient. The custom mailbox decision is deferred.
+
+## Operating plan
+
+Use independent, unauthenticated HTTPS checks against Production. The app
+and its SMTP connection must not be needed to deliver an outage alert.
+Use Better Stack's [keyword monitors](https://betterstack.com/docs/uptime/keyword-monitor/)
+with email notifications to the owner, including recovery. Use the
+[free three-minute interval](https://betterstack.com/uptime) and target
+confirmation of a failure within two checks. Confirm actual settings and
+record measured delivery times before treating this as established.
+
+| Monitor | Expected response | Enable when |
+| --- | --- | --- |
+| MyRealHub homepage | `https://myrealhub.ca/` returns 200 and contains `Real estate services directory`. | Existing Production. Update the phrase with any homepage copy change. |
+| MyRealHub services | `https://myrealhub.ca/api/health` returns 200 with `"ok":true`. A failed check returns 503 with `"ok":false`. | Only after migration 61 and checkpoint 4 code are verified in Production. |
+
+No secret headers, cookies, customer data, account pages, Preview bypass
+links, public status page, exported logs or SMTP integrations are needed.
+Use only the two fixed URLs above. The monitor may store the public responses
+and incident metadata. Review monitor retention and owner account access in
+the [processor review](r9-processor-retention-review.md) before launch.
+Vercel returned zero configured drains and the observability configuration
+lookup reported the feature unavailable. No native alert capability or
+account-specific retention window was assumed. [Runtime log history](https://vercel.com/docs/logs/runtime)
+depends on the plan. Inspect it promptly during an incident.
+
+## What a failure means
+
+The [health route](../app/api/health/route.ts) shares one in-flight result
+per warm instance for up to 20 seconds and disables response caching. It
+uses the bound backend, never a URL, session, token or flag from the caller.
+The [service checks](../lib/operations/health.ts) run in parallel with six
+second deadlines. No mail or geocoding request is generated. An unexpected
+payload, timeout, failed request or missing configuration fails closed.
+Only a boolean is public. The separate `/api/supabase/health` retains the
+public Supabase origin on success for deployment checks.
+
+| Internal category | Decision and operator action |
+| --- | --- |
+| `auth`, `database` | Check Supabase Auth, project availability, service bindings and monitor RPC permissions. Use the [environment runbook](r10-staging-runbook.md). |
+| `storage` | Check Storage bucket metadata. Profile images must be public and feedback screenshots private. This is not a test of stored bytes or a restoration. |
+| `runtime` | Three failures of the same category within five minutes hold the signal for 15 minutes from the qualifying event. Check the deployment and fixed categories in Vercel. |
+| `mail_config`, `dispatch` | Production requires configured SMTP and worker signing, an enabled dispatcher, an active one-minute job, the recorded R6 contract and a successful tick in the last five minutes. Inspect the most recent dispatch aged 2–15 minutes for errors or a missing worker observation. An idle queue does not require a recent send. |
+| `queue` | Check the [R6 delivery page](r6-completion-verification.md) for jobs needing attention, overdue by more than five minutes, expired leases or quota-delayed jobs older than 15 minutes. Review the provider outcome before any retry. Never resubmit an inquiry or automatically resume delivery. |
+| `quota` | Check the R7 maintenance schedule and capacity. Expect a successful run within 30 minutes among the four latest runs. Do not change allowances automatically. |
+| `staging` | The protected Preview expects disabled dispatch and no active schedules. Never start staging delivery to clear an alert. |
+
+Operational thresholds are initial engineering choices. A deliberate Production
+pause also signals degraded delivery. Announce planned maintenance to the
+operator and check actual recovery afterwards. A 200 does not prove SMTP
+acceptance, inbox arrival, adequate remaining provider quotas or backup age.
+Checkpoint 5 must establish backup evidence and a freshness alarm using the
+24-hour target once a real backup source exists.
+
+## Handling errors safely
+
+[Next instrumentation](../instrumentation.ts) ignores the exception, headers
+and request. The [reporter](../lib/operations/events.ts) accepts only fixed
+categories. This covers server render, route, action and proxy exceptions,
+plus handled administrator growth, feedback and location failures. R6's
+existing dispatch and job state provide worker signals. If reporting fails,
+a generic log remains and the original error is not replaced. The public
+health handler never reports its own failed probes as new runtime errors.
+
+[Migration 61](../supabase/migrations/20261216010000_add_operations_health.sql)
+adds at most eight private rows, one per category. Each contains a count,
+two recent timestamps and an alert expiry. These system-wide aggregates
+persist across restarts without a per-request log, user ID or free-text
+field. Service-only functions verify the role and claim. The monitor never
+calls the administrator projection, retrieves a Vault secret, dispatches
+work or changes the schedule. The R9 data-request manifest now accepts
+the exact 61-version history. Subject disclosure scope did not change.
+Use the matching schema-60 release for R9 operations on a database still
+at version 60. Cleanup and erasure remain disabled.
+
+Application code no longer logs raw administrator SDK failures. Unknown
+Auth errors use fixed fallback text. Development request logging, action
+argument logging and browser forwarding are off. Application tests do not
+establish what Next, SDKs or hosting providers independently retain. Review
+hosted logs with synthetic markers only. Never save raw log lines, tokens,
+callback URLs or customer identifiers in evidence.
+
+## Deployment and acceptance
+
+1. Confirm both GitHub jobs pass on the new commit, including replay of
+   all 61 migrations and the [monitor SQL tests](../supabase/tests/operations_health.test.sql).
+2. Verify the staging project reference, history and one pending migration.
+   Apply only migration 61 to staging. Run `npm run check:staging` and verify
+   the matching protected Preview. Check Auth, service health, disabled mail
+   and anonymous access protection. A 503 before migration 61 is expected.
+3. After staging passes, use the explicitly targeted Production workdir to
+   review the same additive migration. Verify existing dispatch and privacy
+   settings before and after. The owner controls the Production app rollout.
+   Confirm the actual SHA, aliases and both public checks before enabling
+   the new service monitor. Keep the previous compatible app for rollback.
+4. Prove independent notification safely with a temporary, clearly labeled
+   drill monitor. Match an intentionally absent phrase on the healthy
+   homepage. Observe an incident and confirm a real email at the owner inbox.
+   Restore the correct phrase and confirm automatic recovery and owner receipt.
+   Retire only the drill monitor. Never interrupt the live site, pause mail,
+   weaken Preview protection or introduce a public fault switch.
+5. Record UTC timestamps, deployed identities, redacted result codes and
+   owner-reported receipt separately. Check the real monitors remain active.
+   An incident record alone does not prove that email arrived.
+
+During an actual incident the MyRealHub operator acknowledges the alert,
+checks the public results and recent deployment, inspects the relevant
+internal category and records the scope and response. Escalate persistent
+service faults through the affected provider's support channel under owner
+control. Verify successful checks and the recovery notice before closing.
+
+## Evidence so far
+
+- The live homepage returned 200 with the expected keyword at checkpoint
+  entry. This was a direct read, not a configured monitor.
+- On December 16, 2026, Better Stack confirmed the existing homepage
+  monitor was updated to check for `Real estate services directory`.
+  It reported Up with a three-minute interval. Email was the only selected
+  channel for the primary responder. The schedule includes all active team
+  members. The owner was the only active member, with one responder invite
+  pending. Review routing before another responder joins.
+- On December 16 at approximately 18:41 UTC Better Stack confirmed sending
+  one test alert to the signed-in owner and excluding colleagues. The owner
+  confirmed receipt at the designated inbox. Delivery time was not measured.
+  The test exercised email delivery only. Automatic incident detection and
+  recovery notifications still require the controlled drill.
+- Lint, type generation, TypeScript, Next.js 16.4.6 build and 425 unit tests
+  passed, including seven [monitor tests](../tests/operations.test.ts).
+  A temporary local production-mode server reached staging Auth. Without a
+  Vercel monitoring binding the service route returned only a 503 boolean
+  with no-store. A synthetic marker was absent from captured output.
+- Component checks initially exposed timing races in inbox catch-up and
+  inquiry remount tests under parallel load. The suite passed with two
+  workers. After controlling the continuation response and waiting for
+  receipt recovery in the fixtures, normal concurrency passed 87 tests
+  with two optional visual captures skipped. No inbox or inquiry feature
+  behavior changed.
+- All 21 new SQL assertions passed in isolated in-memory PostgreSQL with
+  pgTAP, R6 outbox definitions and simplified Auth and scheduler fixtures.
+  A separate staging subtransaction exercised migration 61, permissions,
+  the initial state and the error threshold. Forced rollback was verified
+  independently. The staging project retained 60 migrations, zero active
+  schedules and neither the new table nor read function.
+- Pending evidence includes full CI at this revision, actual hosted migration
+  and deployment, hosted log checks, the service monitor, controlled
+  failure and recovery, and owner receipt of both incident and recovery
+  emails. No Production database changes were made.

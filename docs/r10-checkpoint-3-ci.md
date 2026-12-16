@@ -228,8 +228,9 @@ healthy staging Auth (200) and a disabled unsigned email worker (503,
 previous deployments. Production Auth returned 200 on the production
 backend. See the [staging runbook](r10-staging-runbook.md) for the origins.
 
-**Handoff.** The implementation is synced. Only the completion notes await
-owner commit and sync. No Production deployment is required for checkpoint 3.
+**Handoff.** The owner synced the completion notes at `a7cdef2`.
+[CI for the notes](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49798013687)
+also passed. No Production deployment is required for checkpoint 3.
 R10 remains in progress. Checkpoint 4 covers monitoring, log redaction and
 proof that critical alerts reach the owner.
 Prior [deferred acceptance](final-prelaunch-deferred-items.md) and the R2

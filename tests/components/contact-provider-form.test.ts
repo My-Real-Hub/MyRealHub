@@ -122,7 +122,10 @@ test("a saved inquiry keeps its receipt, draft and disabled submit through reren
     await expect(body(page)).toHaveValue("Keep this original inquiry");
     await page.evaluate("window.__refresh({defaultName:'New server name'})");
     assert.equal(await id(page), original);
+    // The old saved button can still match while React schedules the remount.
+    const recoveries = await page.evaluate<number>("window.__recoveries.length");
     await page.evaluate("window.__remount()");
+    await expect.poll(() => page.evaluate("window.__recoveries.length")).toBeGreaterThan(recoveries);
     await expect(page.getByRole("button", { name: "Inquiry saved", exact: true })).toBeDisabled();
     assert.equal(await id(page), original);
     await expect(body(page)).toHaveCount(0);

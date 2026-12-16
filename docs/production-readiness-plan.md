@@ -543,10 +543,15 @@ the corrected R4 test for R9 ownership rules.
 The owner redeployed that revision to protected Preview without the existing
 build cache. Vercel ran `npm ci` and compiled Next.js 16.4.6. Staging Auth
 and the disabled worker passed verification. Production and develop aliases
-stayed unchanged. Only the completion notes await owner commit and sync.
-The December 15 entries below are historical. Checkpoint 4 is next and
-covers monitoring, safe logs and owner alerts. Recovery and rollback drills
-remain ahead.
+stayed unchanged. The owner synced the completion notes at `a7cdef2`.
+
+**[Checkpoint 4](r10-checkpoint-4-monitoring.md) is in progress.** The owner
+selected Better Stack Free. The homepage keyword monitor is active and
+the owner confirmed receipt of the test email on December 16.
+Service checks, fixed error categories and alert thresholds are prepared.
+Full CI for the new migration, hosted rollout, the service monitor and
+owner receipt of failure and recovery alerts remain open. The December 15 entries below
+are historical. Recovery and rollback drills remain ahead.
 
 ### December 15 environment separation
 

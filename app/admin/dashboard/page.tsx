@@ -13,6 +13,7 @@ import {
   DashboardStatCard,
 } from "@/components/dashboard/dashboard-shell";
 import { requireProfileRole } from "@/lib/auth/session";
+import { recordFailure } from "@/lib/operations/events";
 import {
   FEEDBACK_SCREENSHOTS_BUCKET,
   FEEDBACK_STATUSES,
@@ -692,7 +693,7 @@ async function getAdminGrowthCounts(): Promise<AdminGrowthCountsRow> {
   );
 
   if (error) {
-    console.error("Unable to load admin growth counts", error);
+    await recordFailure("admin_growth");
 
     return getDefaultGrowthCounts();
   }
@@ -740,7 +741,7 @@ async function getFeedbackQueueData(
   });
 
   if (error) {
-    console.error("Unable to load admin feedback queue", error);
+    await recordFailure("admin_feedback");
 
     return [];
   }

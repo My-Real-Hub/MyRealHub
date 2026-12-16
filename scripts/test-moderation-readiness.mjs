@@ -27,7 +27,7 @@ const sql = statement => execFileSync(docker, ['exec', '-i', 'supabase_db_' + pr
 { input: statement, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
 const q = value => "'" + String(value).replaceAll("'", "''") + "'";
 const beforeSchema = Number(sql('select count(*) from supabase_migrations.schema_migrations;'));
-assert.ok([58, 59, 60].includes(beforeSchema)); assert.equal(REVIEWED_SCHEMA.count, 60);
+assert.ok([58, 59, 60, 61].includes(beforeSchema)); assert.equal(REVIEWED_SCHEMA.count, 61);
 for (const table of ['auth.users', 'public.provider_profiles', 'public.contact_requests', 'public.platform_feedback',
   'storage.objects', 'app_private.inquiry_email_jobs', 'app_private.privacy_cases', 'app_private.privacy_file_jobs']) {
   assert.equal(sql(`select count(*) from ${table};`), '0', 'Empty disposable table: ' + table);

@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url';
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const CASE_ROOT = join(REPO_ROOT, 'audit-artifacts/r9/data-requests');
 export const REVIEWED_SCHEMA = Object.freeze({
-  count: 60,
-  latest: '20261211040000',
-  sha256: '0f336c958fc81e24a02e63185622ec6f819aed14b068803346d23b90e73805a2',
+  // Migration 61 adds only fixed, system-wide error counters and health RPCs.
+  // No subject information, request details or new file references are stored.
+  count: 61,
+  latest: '20261216010000',
+  sha256: 'b6bc6d364850780a9ff591bdbbf192c58545fd91677496f22567927d8d62ce51',
 });
 export const PROJECT_REF = 'eywzwkfeghbhwtsnjuti';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

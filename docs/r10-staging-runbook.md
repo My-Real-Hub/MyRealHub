@@ -9,7 +9,7 @@ points before using it for tests.
 ## Current deployment boundaries
 
 Production `dpl_GgvBMpqvXrxyPSZ1Wm2L2Hdc5Vyb` serves `myrealhub.ca` with healthy
-production Auth at `7f1be4c`. The protected R10 Preview for `283b695` is
+production Auth at `7f1be4c`. The verified checkpoint 3 Preview for `283b695` is
 `https://my-real-53pik88m5-myrealhub2026-1861.vercel.app`
 (`dpl_HCcf1zWFEMjZ53AFdoNFgHUWaiRx`). The owner redeployed it without the
 existing build cache. Its staging Auth health returned 200 and its disabled
@@ -19,8 +19,10 @@ The R10 branch alias
 `my-real-hub-git-myr-57-r10-production-c97cf5-myrealhub2026-1861.vercel.app`
 pointed to Production on December 15. On December 16 it moved through the
 `db67973`, `5395b19` and `283b695` Git Previews, then to the verified
-`283b695` redeployment above. Keep this changing alias out of the staging
-callback list.
+`283b695` redeployment above. At checkpoint 4 entry the alias pointed
+to Ready Git Preview `dpl_F6KRHCh5YsxxFXcPCaaidMjs3kwv` at `a7cdef2`.
+Keep this changing alias out of the staging callback list. Reconfirm its
+target after every sync.
 
 The develop baseline still directly aliases Ready Preview `dpl_UXtXp5PpXKJJ9vgvAoeogfCAvJeJ`,
 source `redeploy`, branch `develop`, SHA `3f9e4741f560eaaa7a85f356862cfe107ab93c1e`.

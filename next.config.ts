@@ -5,6 +5,8 @@ assertEnvironmentIsolation(process.env);
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Development defaults can print callback URLs, action arguments and browser errors.
+  logging: { incomingRequests: false, serverFunctions: false, browserToTerminal: false },
   async headers() {
     const authHeaders = [{ key: "Referrer-Policy", value: "no-referrer" }];
     return [{
