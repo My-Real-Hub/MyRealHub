@@ -537,9 +537,13 @@ records the repaired clean install, type generation, audit and build. Locally
 418 unit tests, 87 component tests and 72 browser tests passed. Two optional
 component captures and twelve opt-in browser checks were skipped. The old
 database job completed all 60 migrations and failed loading the legacy demo
-seed. Automatic seeding is now disabled. The new GitHub jobs, SQL execution and
-protected Preview build at the same commit remain unverified pending owner
-commit and sync. Checkpoints 1 and 2 are complete. The December 15 tooling
+seed. Automatic seeding is now disabled. The owner synced `db67973`.
+The GitHub application job passed and the protected Preview ran `npm ci`
+with restored build cache. The disposable database replayed all 60 migrations
+without seed, then disconnected during the first suite's permission checks.
+The runner now selects a newer Postgres 17 image in the proposed workflow.
+The next synced revision needs a successful SQL run and a cache-free Preview.
+Checkpoints 1 and 2 are complete. The December 15 tooling
 and CI findings below describe the starting point for checkpoint 3.
 Monitoring, recovery and rollback work remains ahead.
 

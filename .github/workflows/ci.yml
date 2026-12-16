@@ -44,6 +44,21 @@ jobs:
           node-version-file: package.json
           cache: npm
       - run: npm ci
+      - name: Pin the disposable Postgres image for permission tests
+        # CLI 2.101.0 defaults to an image affected by supabase/postgres#2112.
+        # Only the unlinked runner uses this local version override.
+        env:
+          CI_POSTGRES_TAG: "17.11.0.006"
+        run: |
+          test ! -e supabase/.temp/project-ref
+          mkdir -p supabase/.temp
+          printf '%s' "$CI_POSTGRES_TAG" > supabase/.temp/postgres-version
+          npx --no-install supabase services --output json | node -e '
+            const services = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const postgres = services.find(service => service.name === "supabase/postgres");
+            require("node:assert/strict").equal(postgres?.local, process.env.CI_POSTGRES_TAG);
+            console.log("Supabase Postgres", postgres.local);
+          '
       - name: Start disposable local Supabase and replay migrations without demo data
         id: start
         # Keep the CLI's local connection and key summary out of the job log.

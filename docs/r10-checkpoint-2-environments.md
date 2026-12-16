@@ -3,7 +3,11 @@
 Checkpoint 2 complete, verified December 15, 2026 (America/Toronto). R10 remains
 in progress. See the [checkpoint 3 record](r10-checkpoint-3-ci.md) for follow-up.
 
-## Current outcome — December 15
+## Checkpoint outcome — December 15
+
+The owner synced this evidence with checkpoint 3 in `db67973` on December 16.
+The R10 branch alias then moved from Production to Preview. Use the
+[staging runbook](r10-staging-runbook.md) for the updated mapping.
 
 The owner's commit/sync is verified: the clean entry checkout at
 `C:/Users/jabou/Desktop/MyRealHub` and `git ls-remote` both identify
@@ -103,9 +107,7 @@ Production and Preview builds are distinct; do not promote a staging-configured
 build into Production.
 
 **Checkpoint 2 is complete; R10 remains in progress.** Application/database and
-deployed separation acceptance is verified. The three updated readiness/runbook
-documents await the owner's commit/sync on the existing R10 branch; the
-previously completed `7f1be4c` handoff does not need repeating. The eventual R10
+deployed separation acceptance is verified. The eventual R10
 merge remains owner-managed. Staging email/geocoding stay intentionally off,
 and earlier deferred R2/prelaunch acceptance items remain unperformed.
 The owner subsequently authorized checkpoint 3 on December 16.

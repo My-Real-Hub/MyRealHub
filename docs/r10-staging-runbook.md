@@ -1,28 +1,24 @@
 # R10 staging and production separation
 
-Updated December 15, 2026 (America/Toronto). Checkpoint 2 is complete; R10 remains
-in progress. The owner's exact `7f1be4c` revision is verified in separate Ready
-Production and Preview deployments. The owner also rebuilt the persistent
-develop Preview with staging bindings; deployed acceptance now passes. Staging
-Auth recovered from the earlier 526 response without configuration changes;
-current callback readback matches the develop baseline and local test origins.
-See the [checkpoint 2 record](r10-checkpoint-2-environments.md) for actual status.
+Updated December 16, 2026 (America/Toronto). Checkpoint 2 is complete.
+See the [environment acceptance record](r10-checkpoint-2-environments.md) and
+the [checkpoint 3 build evidence](r10-checkpoint-3-ci.md). Use the protected
+`develop` alias for staging callbacks. Always check where a moving branch alias
+points before using it for tests.
 
 ## Current deployment boundaries
 
 Production `dpl_GgvBMpqvXrxyPSZ1Wm2L2Hdc5Vyb` serves `myrealhub.ca` with healthy
-production Auth. The fresh protected Preview is
-`https://my-real-3wlj1k83x-myrealhub2026-1861.vercel.app`
-(`dpl_Gb2iwGp3oWZbxdYDZdox2TJfhRzo`): its worker is disabled and inspected
-browser scripts contain staging public bindings without a server key. Auth
-health initially returned 502 with upstream 526 / Invalid SSL certificate;
-continuation checks returned 200 both directly and through the Preview, and
-the dashboard refreshed to Healthy. The earlier failure's cause is unconfirmed.
+production Auth at `7f1be4c`. The protected R10 Preview for `db67973` is
+`https://my-real-r5exen907-myrealhub2026-1861.vercel.app`
+(`dpl_HsH7KKy8fTBTSpHULZbdNMnUv1FZ`). Its staging Auth health returned 200
+and its disabled worker returned 503 with `worker_disabled`.
 
 The R10 branch alias
 `my-real-hub-git-myr-57-r10-production-c97cf5-myrealhub2026-1861.vercel.app`
-points to **Production**; never register it as a staging callback. The develop
-baseline now directly aliases Ready Preview `dpl_UXtXp5PpXKJJ9vgvAoeogfCAvJeJ`,
+pointed to Production on December 15. The December 16 sync moved it to the
+R10 Preview above. Keep this changing alias out of the staging callback list.
+The develop baseline still directly aliases Ready Preview `dpl_UXtXp5PpXKJJ9vgvAoeogfCAvJeJ`,
 source `redeploy`, branch `develop`, SHA `3f9e4741f560eaaa7a85f356862cfe107ab93c1e`.
 Its unique URL is `https://my-real-7r3kivdh9-myrealhub2026-1861.vercel.app`.
 It replaces old build `dpl_EbAmnnQMrA57HtFuH8T7LrnpyQXy` at the same source SHA.
@@ -234,8 +230,6 @@ the minimal local file is not an approved hosted Auth configuration.
 - Historical: production operating controls and aggregate counts were unchanged
   in the December 11 checks; that is not a new business-data audit.
 
-Checkpoint 2 is complete. Updated documentation still awaits owner commit/sync,
-and the eventual R10 merge brings its guard into develop. The separate CI
-failures and clean lockfile deployment proof belong to
-[checkpoint 3](r10-checkpoint-3-ci.md). Skipped checks remain unverified.
-Deferred earlier acceptance items retain their existing status.
+The owner synced the checkpoint 2 evidence in `db67973`. The eventual R10
+merge brings its guard into develop. Earlier deferred acceptance items
+retain their existing status.

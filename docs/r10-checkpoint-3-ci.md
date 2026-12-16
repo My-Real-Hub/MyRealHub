@@ -4,7 +4,13 @@ In progress, December 16, 2026 (America/Toronto). The local and remote branch
 `MYR-57-R10-Production-Operations-Monitoring-Backups-and-Recovery` both started
 at `7f1be4cb3976e24d28ee4f31912aa546e5f6cada`. The three uncommitted
 [checkpoint 2](r10-checkpoint-2-environments.md) evidence documents were
-preserved. The owner controls commit, sync and deployment.
+preserved and synced in `db67973`. The owner controls commit, sync and deployment.
+
+**Current result.** The application job passed and the protected Preview is
+healthy. The database job now replays all 60 migrations, but PostgreSQL lost
+the connection during a permission assertion. The follow-up image selection
+check passed locally. SQL execution on that image and a clean Preview on the
+same new revision still need verification.
 
 ## Failure diagnosis and changes
 
@@ -99,19 +105,63 @@ use a disposable checkout and Docker with Linux containers. The commands in
 the [readiness plan](production-readiness-plan.md#repeatable-verification)
 include a local reset, which discards the disposable database contents.
 
+### First synced revision on December 16
+
+The clean checkout and remote R10 branch both identified
+`db67973d956938079c43ad35dbf3f92846ee669a`. All 15 files were committed.
+The ten tested source, workflow and configuration inputs matched their saved
+hashes. [GitHub run 49788545883](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49788545883)
+failed overall. Both jobs used Node 24.22.3 and npm 11.19.1 and passed `npm ci`.
+
+- The [application job](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49788545883/job/153389865375)
+  passed lint, type generation, TypeScript, 418 unit tests, Next.js 16.4.6 build,
+  audit (zero findings), 87 component tests and 72 browser tests. Two optional
+  component captures and twelve opt-in browser cases were skipped.
+- The [database job](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49788545883/job/153389864964)
+  applied the exact 60 migration files in order without loading the demo seed.
+  The first connection dropped at `abuse_feedback_uploads.test.sql:42` during
+  the anonymous permission check. Subsequent connections reported recovery
+  mode. The failed report listed 28 files and only 45 tests. Cleanup succeeded.
+- [Vercel Preview](https://vercel.com/myrealhub2026-1861/my-real-hub/HsH7KKy8fTBTSpHULZbdNMnUv1FZ)
+  reached Ready at this exact SHA from Git. Project Node setting was 24.x.
+  Logs confirmed `npm ci`, zero audit findings, Next.js 16.4.6 and successful
+  compilation. Vercel restored the previous build cache. This run proves the
+  install command but leaves the cache-free deployment check open.
+  The unique origin and R10 alias both required Vercel authentication (302).
+  Through authorized Preview access, Auth health returned 200 on staging and
+  an unsigned worker request returned 503 with `worker_disabled`.
+  Production still served `7f1be4c` with healthy production Auth. The persistent
+  develop alias stayed at its verified checkpoint 2 deployment.
+
+### Database follow-up
+
+The job log identifies `supabase/postgres:17.6.1.106`. Its failure matches
+[Supabase's permission error defect](https://github.com/supabase/postgres/issues/2112).
+The [upstream fix](https://github.com/supabase/supautils/releases/tag/v3.2.2)
+shipped in supautils 3.2.2. This is the leading diagnosis. The original job
+did not capture a Postgres server backtrace.
+
+The workflow pins the disposable runner to `17.11.0.006`, whose
+[release source](https://github.com/supabase/postgres/blob/v17.11.0.006-cli/nix/ext/supautils.nix)
+specifies supautils 3.4.4. The public registry has the Linux AMD64 image.
+The [locked CLI](https://github.com/supabase/cli/blob/v2.101.0/apps/cli-go/pkg/config/config.go#L658-L662)
+reads its local Postgres version from `supabase/.temp/postgres-version`.
+The workflow refuses a linked checkout before writing that file. It verifies
+the selected tag before startup. In an isolated unlinked copy the CLI default
+was `17.6.1.106`. The actual workflow step selected `17.11.0.006` and a
+synthetic linked copy was rejected without changing its version marker.
+No project link, hosted setting, migration, grant or SQL assertion was changed.
+
 ### Acceptance still required
 
-1. Owner commits and syncs this change on the R10 branch. Record the exact
-   new commit and its GitHub run. Confirm both jobs and all required steps
-   pass, including migration replay and all 28 SQL test files. Keep optional
-   browser skips separate from passing counts.
-2. Inspect the Git-triggered protected Preview at that same commit. Verify the
-   install log shows `npm ci`, confirm the Node major and check that Next
-   built successfully. If a clean build cannot be established, the owner can redeploy the
-   same source to Preview without cache. Verify the actual deployment ID,
-   alias, protection, staging backend and disabled worker before closing.
-   Keep production on its existing release. The earlier develop redeploy
-   skipped the build cache but used the R9 source and predates this change.
+1. Owner commits and syncs the workflow follow-up on the same R10 branch.
+   Confirm both jobs at the new SHA, including the selected and pulled image,
+   full migration history, all 28 SQL suites and their assertion results.
+2. Verify the protected Preview for that SHA. Check the build log for a
+   cache-free `npm ci` deployment and successful Next build. If Vercel restored
+   the build cache, use an owner redeploy to Preview without cache after CI
+   passes. Recheck the actual alias, protection, staging health and worker.
+   No Production deployment is needed.
 
 R10 remains in progress. Monitoring and alert delivery belong to checkpoint 4.
 Prior [deferred acceptance](final-prelaunch-deferred-items.md) and the R2
