@@ -530,7 +530,82 @@ through PR #45 into `3f9e474`. **R9 technical work and its Git handoff are
 complete.** No application redeploy was needed for those notes. The separate
 professional/prelaunch items remain deferred and are not counted as passed.
 
-## R10 status update — December 11, 2026
+## R10 status update — December 16, 2026
+
+**Checkpoint 3 is in progress.** [CI and reproducible deployments](r10-checkpoint-3-ci.md)
+records the repaired clean install, type generation, audit and build. Locally
+418 unit tests, 87 component tests and 72 browser tests passed. Two optional
+component captures and twelve opt-in browser checks were skipped. The old
+database job completed all 60 migrations and failed loading the legacy demo
+seed. Automatic seeding is now disabled. The new GitHub jobs, SQL execution and
+protected Preview build at the same commit remain unverified pending owner
+commit and sync. Checkpoints 1 and 2 are complete. The December 15 tooling
+and CI findings below describe the starting point for checkpoint 3.
+Monitoring, recovery and rollback work remains ahead.
+
+### December 15 environment separation
+
+**Checkpoint 2 is complete; R10 remains in progress.** The clean entry checkout at
+`C:/Users/jabou/Desktop/MyRealHub` and remote R10 branch both match the owner's
+committed/synced `7f1be4cb3976e24d28ee4f31912aa546e5f6cada`. Separate Ready
+deployments are verified: Production `dpl_GgvBMpqvXrxyPSZ1Wm2L2Hdc5Vyb` serves
+`myrealhub.ca` with healthy production Auth; Preview
+`dpl_Gb2iwGp3oWZbxdYDZdox2TJfhRzo` has protected access, staging-only inspected
+browser bindings and a disabled worker. Preview health initially returned 502
+because staging Auth returned **526 / Invalid SSL certificate**. Continuation
+checks now return 200 directly and through Preview; the dashboard is Healthy.
+No configuration change or restart was made; the earlier cause is unconfirmed.
+
+The observed R10 branch alias points to Production and must not become a
+staging callback. The owner rebuilt develop as Ready Preview
+`dpl_UXtXp5PpXKJJ9vgvAoeogfCAvJeJ`, source `redeploy`, exact SHA
+`3f9e4741f560eaaa7a85f356862cfe107ab93c1e`. Its unique URL is
+`my-real-7r3kivdh9-myrealhub2026-1861.vercel.app`; direct lookup confirms the
+persistent develop alias now points here rather than old
+`dpl_EbAmnnQMrA57HtFuH8T7LrnpyQXy` at the same SHA. Anonymous access to both
+new origins redirects to Vercel SSO; authenticated health returns 200 with the
+staging backend, login returns 200 and the worker returns 503 / `worker_disabled`.
+All eleven inspected login scripts contain staging public bindings with no
+production host or server credential detected. Production's alias and healthy
+production backend remain unchanged.
+
+Signed-in dashboard readback confirms matching develop/local callbacks and
+existing signup/email safeguards. The develop baseline is now approved for
+controlled staging use. Its R9 source does not include R10's new configuration
+guard, already verified on `7f1be4c`; that reaches develop through the later
+owner Git handoff. Older unique Preview URLs remain protected and operationally
+quarantined, not retroactively isolated; no deployment was deleted. R9
+Production is retained for the later compatibility drill. See the
+[checkpoint 2 evidence](r10-checkpoint-2-environments.md) and
+[staging runbook](r10-staging-runbook.md).
+
+This laptop's local environment and CLI initially still selected production.
+They now select staging with private credential handling and a reconstructed
+staging workdir. Current staging checks pass all 60 migrations, disabled/fenced
+controls and zero queued requests/fixtures. No hosted schema, application
+environment or production configuration changed by the assistant; the owner
+performed the develop Preview redeployment. No business write, assistant
+deployment, commit or push occurred. Protected probes used temporary connector
+share access without retaining its link/token. Application source is unchanged;
+earlier feature suites were not repeated. The three updated readiness/runbook
+documents await owner commit/sync on the existing R10 branch, separately from
+verified application/database acceptance. The already completed `7f1be4c`
+handoff does not need repeating. Earlier deferred R2/prelaunch items remain
+unperformed; staging email/geocoding and production cleanup remain disabled.
+
+Checkpoint-three input is now [CI run 48879107231](https://github.com/My-Real-Hub/MyRealHub/actions/runs/48879107231)
+at this exact SHA: both lockfile installs passed, both jobs failed and downstream
+checks were skipped. Missing `PageProps` is confirmed; database startup logs
+still need authenticated access. Local Node/npm are `24.16.0`/`11.13.0`, with
+project Supabase `2.101.0`; installed Next `16.2.6` differs from locked `16.4.6`.
+Docker/WSL are absent. Restore dependencies with `npm ci` and prepare local
+database tooling when needed for checkpoint 3. No tools were installed or CI
+fixes made; CI still selects Node 22.
+
+### December 11 inventory and checkpoint-two history
+
+The following retains the original evidence and handoff state; the current
+outcome above supersedes its pending Git/deployment wording.
 
 The R10 branch was verified clean before checkpoint 1:
 `MYR-57-R10-Production-Operations-Monitoring-Backups-and-Recovery`, based on
@@ -652,11 +727,19 @@ A private demo can happen earlier than November 23 if the relevant gates pass. T
 ```bash
 npm ci
 npm run check
-npx playwright install chromium
+npm audit --audit-level=high
+npx --no-install playwright install chromium
+npm run test:components
 npm run test:e2e
 ```
 
-The default browser command starts a fresh **production server from the existing build** on port 3100. Run `npm run build` after source changes first. It intentionally refuses to reuse an existing server, because an old production process can serve stale HTML and missing JavaScript chunks after a rebuild. Close a previous audit server or use an explicit `E2E_BASE_URL` pointing to a fresh staging/local deployment. Run one browser suite at a time so reports and server ownership remain clear.
+For the isolated CI environment, set the [checkpoint 3 test variables](r10-checkpoint-3-ci.md)
+in a clean checkout before building. The default browser command starts a
+production server from that build on port 3100. CI also starts a read-only
+directory fixture on port 3101. The tests refuse to reuse existing servers
+because stale builds can serve mismatched HTML and JavaScript. Use
+`E2E_BASE_URL` for a separate staging or local deployment. Run one browser
+suite at a time so reports and server ownership remain clear.
 
 For optional read-only integration checks, set `E2E_CHECK_BACKEND=1` and point `E2E_BASE_URL` at the intended environment. Those checks require actual provider/service-region data and the configured geocoder. Routine browser tests stub OpenStreetMap image tiles to avoid repeated traffic to community-funded servers; they do not prove live map availability. Set `E2E_CHECK_TILES=1` for one explicit desktop viewport check of the default OpenStreetMap provider. Alternative tile providers need an equivalent check. OpenStreetMap requires a valid web referrer and cache-respecting use; see its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 
@@ -665,8 +748,8 @@ For real role scenarios set `E2E_USER_EMAIL/PASSWORD`, `E2E_PROVIDER_EMAIL/PASSW
 With Docker and Supabase CLI available, replay migrations and run SQL tests against a **disposable local** instance:
 
 ```bash
-npx supabase start
-npx supabase db reset
+npx --no-install supabase start
+npx --no-install supabase db reset --local --no-seed
 npm run test:db
 ```
 

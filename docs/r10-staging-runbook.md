@@ -1,8 +1,54 @@
 # R10 staging and production separation
 
-Updated December 11, 2026. The separate Free staging backend and local setup
-are installed and verified; a fresh owner-deployed Preview is still required.
+Updated December 15, 2026 (America/Toronto). Checkpoint 2 is complete; R10 remains
+in progress. The owner's exact `7f1be4c` revision is verified in separate Ready
+Production and Preview deployments. The owner also rebuilt the persistent
+develop Preview with staging bindings; deployed acceptance now passes. Staging
+Auth recovered from the earlier 526 response without configuration changes;
+current callback readback matches the develop baseline and local test origins.
 See the [checkpoint 2 record](r10-checkpoint-2-environments.md) for actual status.
+
+## Current deployment boundaries
+
+Production `dpl_GgvBMpqvXrxyPSZ1Wm2L2Hdc5Vyb` serves `myrealhub.ca` with healthy
+production Auth. The fresh protected Preview is
+`https://my-real-3wlj1k83x-myrealhub2026-1861.vercel.app`
+(`dpl_Gb2iwGp3oWZbxdYDZdox2TJfhRzo`): its worker is disabled and inspected
+browser scripts contain staging public bindings without a server key. Auth
+health initially returned 502 with upstream 526 / Invalid SSL certificate;
+continuation checks returned 200 both directly and through the Preview, and
+the dashboard refreshed to Healthy. The earlier failure's cause is unconfirmed.
+
+The R10 branch alias
+`my-real-hub-git-myr-57-r10-production-c97cf5-myrealhub2026-1861.vercel.app`
+points to **Production**; never register it as a staging callback. The develop
+baseline now directly aliases Ready Preview `dpl_UXtXp5PpXKJJ9vgvAoeogfCAvJeJ`,
+source `redeploy`, branch `develop`, SHA `3f9e4741f560eaaa7a85f356862cfe107ab93c1e`.
+Its unique URL is `https://my-real-7r3kivdh9-myrealhub2026-1861.vercel.app`.
+It replaces old build `dpl_EbAmnnQMrA57HtFuH8T7LrnpyQXy` at the same source SHA.
+Both new origins redirect anonymous access to Vercel SSO. Authenticated checks
+of the baseline return healthy staging Auth (200), login (200) and the disabled
+worker (503 / `worker_disabled`). All eleven inspected login scripts contain
+staging public bindings with no production host or server credential detected.
+Production alias/backend health was rechecked and remains unchanged.
+Preview base URL variables use that baseline; no branch override was made.
+Dashboard readback confirms the Site URL is that develop origin. Redirects
+allow `/auth/callback` and `/auth/callback?next=**` for it, localhost:3000 and
+127.0.0.1:3001 only. Public signup/anonymous login are off; email confirmation
+and secure email changes remain on. The persistent develop origin is now
+approved for controlled staging use. This rebuild retains develop's current
+`3f9e474` source; R10's additional configuration guard is separately verified
+at `7f1be4c` and reaches develop through the later owner-managed Git handoff.
+The R10 unique Preview remains diagnostic-only for now; its origin is not an
+approved Auth callback.
+
+Older Previews are quarantined: no staging/test/login use, keep Vercel
+authentication and do not share bypass links. Their original production
+bindings are not retroactively changed. The old develop unique URL and R9
+Preview anonymous requests redirect to SSO. Fifteen aliases were audited; only `myrealhub.ca` is a
+custom alias and it targets current Production. No deployments were deleted;
+retain R9 Production `dpl_HYDpoHoGafgmCdjbVTJ3kcfzW1LB` pending checkpoint 6's
+compatibility drill. An R8 application is not assumed compatible with schema 60.
 
 ## Environment ownership
 
@@ -99,7 +145,7 @@ For new Vercel Preview deployments, configure only staging values:
 | `NEXT_PUBLIC_SUPABASE_URL` | New staging project's HTTPS origin. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | New staging project's public key. |
 | `SUPABASE_SERVICE_ROLE_KEY` | New staging server key, stored as a Secret. |
-| `APP_BASE_URL`, `NEXT_PUBLIC_SITE_URL` | Baseline: `https://my-real-hub-git-develop-myrealhub2026-1861.vercel.app`. Rebuild/verify that alias first; register exact observed branch overrides and callbacks where test origins differ. |
+| `APP_BASE_URL`, `NEXT_PUBLIC_SITE_URL` | Verified baseline: `https://my-real-hub-git-develop-myrealhub2026-1861.vercel.app`. Register exact observed branch overrides and callbacks where test origins differ. |
 | `INQUIRY_EMAIL_WORKER_ENABLED` | Exact `false`. |
 | `INQUIRY_EMAIL_WORKER_SECRET` | Absent. |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | Absent. |
@@ -130,12 +176,17 @@ Local development uses local Supabase or the registered staging backend. Use
 `.env.development.local` for local development overrides and `.env.local` for
 shared local settings; both are ignored. Existing shell variables take
 precedence. Review all effective configuration before starting a process.
-The existing local environment was replaced with staging bindings. Its server
-key is in the ignored local server file, whose ACL permits the current user,
-SYSTEM and administrators. The previous local environment and staging
-credential recovery copies are DPAPI CurrentUser encrypted under ignored
-`audit-artifacts/r10/staging-credentials/`. Never include them in a commit or
-public export. Restart an old local application process to load new bindings.
+On December 15 the actual checkout was verified at
+`C:/Users/jabou/Desktop/MyRealHub`. This laptop initially had production local
+bindings and a production CLI link despite the earlier laptop's separation.
+Both now select staging, the staging workdir was reconstructed, and
+`npm run check:staging` passed for all 60 migrations, disabled/fenced controls
+and zero fixture counts. The local server file has restricted permissions;
+the previous environment was backed up with this user's DPAPI CurrentUser
+encryption under ignored `audit-artifacts/r10/staging-credentials/`. Earlier
+recovery copies are machine/user-bound and must not be assumed decryptable here.
+Never include credentials or recovery copies in Git or a public export. Restart
+an old local application process to load new bindings.
 
 Local Supabase mail capture is permitted only with a loopback backend and
 loopback SMTP host. Offline CI may use a synthetic unrelated backend; even CI
@@ -145,12 +196,18 @@ platform access control or protected CI secrets.
 
 `scripts/setup.mjs` now reads the staging reference from the manifest and rejects
 production for normal development setup. The repository's default CLI link is
-staging. Production operations require the separately targeted
+staging. Production operations require a separately targeted
 `audit-artifacts/r10/production-operator` workdir and the relevant checkpoint's
-authorization. Its connection metadata contains no copied password. Use
+authorization. The earlier laptop's workdir is not proof that this device is
+configured; verify its target and private access before use. Use
 absolute SQL file paths when changing CLI workdirs. Configure hosted staging
 Auth through its dedicated workdir; the root Auth configuration remains for
 local development, with different signup/callback defaults.
+
+The workdir reconstructed on December 15 contains only a minimal project
+identity for linking and guarded database verification. Before any `config push`,
+read back hosted Auth settings and prepare/review the staging-specific config;
+the minimal local file is not an approved hosted Auth configuration.
 
 ## Acceptance proof
 
@@ -162,12 +219,23 @@ local development, with different signup/callback defaults.
 - Verified: temporary staging login/profile/file operations worked. Production
   rejected its server key/session and did not contain the test file. Fixtures
   were removed; observed production aggregates are unchanged.
-- Verified: database dispatch is fenced; the actual local application worker
-  is disabled and browser artifacts contain only staging public bindings.
-- Remaining: deploy the exact owner-approved Preview, verify protected access
-  and its backend binding, register its exact branch callback/base URL as needed,
-  and retire/quarantine obsolete Preview snapshots.
-- Verified before handoff: production alias and operating controls are unchanged.
+- Verified: database dispatch is fenced; the fresh deployed Preview worker is
+  disabled, access is protected and inspected browser artifacts contain staging
+  public bindings without a server credential.
+- Verified: owner commit/sync and separate Production/Preview deployments use
+  exact `7f1be4c`; Production health selects its intended backend. Obsolete
+  Previews are quarantined without deleting rollback candidates.
+- Verified on continuation: staging Auth health recovered and exact hosted
+  callback settings match the develop/local baseline; no Auth setting changed.
+- Verified: the owner rebuilt the persistent develop Preview as
+  `dpl_UXtXp5PpXKJJ9vgvAoeogfCAvJeJ`; direct alias mapping, staging health,
+  protected access, disabled worker and inspected browser credential separation
+  pass. Old unique Preview URLs remain operationally quarantined.
+- Historical: production operating controls and aggregate counts were unchanged
+  in the December 11 checks; that is not a new business-data audit.
 
-Checkpoint 2 remains open until this evidence exists. The separate CI failures
-and deployment checks are checkpoint 3; old skipped checks are not passes.
+Checkpoint 2 is complete. Updated documentation still awaits owner commit/sync,
+and the eventual R10 merge brings its guard into develop. The separate CI
+failures and clean lockfile deployment proof belong to
+[checkpoint 3](r10-checkpoint-3-ci.md). Skipped checks remain unverified.
+Deferred earlier acceptance items retain their existing status.
