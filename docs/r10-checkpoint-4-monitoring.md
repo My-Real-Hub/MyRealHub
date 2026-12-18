@@ -1,6 +1,11 @@
 # R10 checkpoint 4 — Monitoring, safe logs and owner alerts
 
-In progress, December 16, 2026 (America/Toronto). Started on the clean R10
+**Checkpoint 4 complete, December 18, 2026 (America/Toronto). R10 remains
+in progress.** Production and the verified protected Preview run
+`596324d` against their respective databases at migration 61. Both live
+monitors are active. The owner confirmed both drill emails.
+
+Work began December 16 on the clean R10
 branch at `a7cdef29b44572d6867b95bb354d8225c9e96f6d`, matching GitHub.
 The owner selected Better Stack Free and retained `myrealhub2026@gmail.com`
 as the alert recipient. The custom mailbox decision is deferred.
@@ -128,8 +133,8 @@ control. Verify successful checks and the recovery notice before closing.
 - On December 16 at approximately 18:41 UTC Better Stack confirmed sending
   one test alert to the signed-in owner and excluding colleagues. The owner
   confirmed receipt at the designated inbox. Delivery time was not measured.
-  The test exercised email delivery only. Automatic incident detection and
-  recovery notifications still require the controlled drill.
+  The test exercised email delivery only. The December 18 drill below
+  separately tested incident detection and recovery notifications.
 - Lint, type generation, TypeScript, Next.js 16.4.6 build and 425 unit tests
   passed, including seven [monitor tests](../tests/operations.test.ts).
   A temporary local production-mode server reached staging Auth. Without a
@@ -168,8 +173,8 @@ failed overall.
   `my-real-6mh6mjkt1-myrealhub2026-1861.vercel.app` redirected to Vercel
   authentication (302). Authorized Auth health returned 200 on staging.
   The new health route returned 503 before migration 61. The matching
-  runtime log reported the fixed category `database`. This single event
-  leaves the broader hosted log review open.
+  runtime log reported the fixed category `database`. The subsequent
+  hosted review used a separate event with synthetic input.
 
 The revised SQL test runs the installed RPC against the inactive scheduler,
 then uses a temporary copy with session-local job and history inputs for
@@ -179,6 +184,158 @@ Isolated PostgreSQL with simplified Auth and read-only scheduler fixtures
 reproduced the original permission error and passed all 22 revised
 assertions. Rollback removed the temporary function and no jobs were active.
 
-Both GitHub jobs must pass on the correction before applying migration 61
-to staging. Hosted rollout, log review, service monitoring, the controlled
-drill and owner receipt of incident and recovery emails remain open.
+### Verified staging rollout, December 16
+
+The clean R10 checkout and GitHub branch matched
+`596324d1ae6a5843ac2fab069c95cb8418e5e297`. Both jobs in
+[run 49880969579](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49880969579)
+passed.
+
+| Check | Result |
+| --- | --- |
+| [Application](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49880969579/job/153716155933) | Lockfile install, application checks and Next.js 16.4.6 build passed. Audit reported zero vulnerabilities. 425 unit, 87 component and 72 browser tests passed. Two component and 12 browser checks stayed skipped. |
+| [Database](https://github.com/My-Real-Hub/MyRealHub/actions/runs/49880969579/job/153716155292) | All 61 migrations replayed without demo data. All 29 SQL files passed, including the revised operations test. The runner reported 1,591 tests and successful cleanup. |
+| [Git Preview](https://vercel.com/myrealhub2026-1861/my-real-hub/2ghQNgR4D4NszsyiQUAQkmN7G9qK) | Ready at the same SHA. Anonymous health checks on the R10 alias and unique deployment redirected to Vercel sign-in (302). |
+
+The staging operator link, organization and project matched
+`ylughhlwfipftnqrwrim`. The first 60 versions matched source. The locked
+CLI dry run listed only `20261216010000_add_operations_health.sql`.
+Only this migration was applied to staging. At 19:17:45 UTC
+`npm run check:staging` confirmed all 61 versions, both delivery fences,
+no worker secret, disabled dispatch, cleanup and erasure, zero active
+schedules and no pending HTTP requests. All six fixture counts stayed zero.
+
+On the unique protected Preview, Auth returned 200 for staging and
+`/api/health` returned 200 with only `{"ok":true}`, no-store and noindex.
+The unsigned worker returned 503 with `worker_disabled`. The same response
+was observed with synthetic input. No matching runtime log was available
+for this request, so hosted redaction of those inputs remains unverified.
+
+### Production preflight, December 16
+
+The separately linked Production workdir was verified against
+`eywzwkfeghbhwtsnjuti`. Read-only inspection confirmed the first 60
+migration versions, no conflicts with the new table or function names,
+two active schedules, enabled dispatch, a recent healthy tick, recent
+quota maintenance and no queue alarm. Cleanup and erasure stayed off.
+Production remained Ready at `7f1be4c` and Auth returned 200 for the
+production backend. This preflight was read-only.
+
+### Production database rollout and verification
+
+With owner approval, the dedicated Production operator workdir applied
+only `20261216010000_add_operations_health.sql` on December 16, 2026 at
+19:23 UTC. Both dry runs listed only that file. Its SHA-256 matched the
+staging copy from `596324d`. The 60-version history matched before the
+change and all 61 versions matched immediately afterwards. The two
+active schedules, healthy dispatch and quota checks, clear queue and
+disabled cleanup and erasure were unchanged.
+
+On December 18 at 20:20 UTC, a read-only Production check reconfirmed
+the 61 versions and those controls. Row-level security was enabled on the
+empty counter table. Anonymous, authenticated and service roles had no
+direct read or write access. Both functions allowed the service role and
+denied anonymous and authenticated callers. A read-only service-role
+call returned healthy runtime, dispatch, queue and quota signals and
+`schedules_off=false` as expected in Production. No failure was injected.
+
+The public application remained on `7f1be4c`. The homepage contained
+the monitored phrase and Auth returned 200 for Production. The old
+application returned 404 at `/api/health` before promotion.
+
+### Production application rollout, December 18
+
+The owner promoted the verified R10 revision. At 20:24 UTC the
+[Production deployment](https://vercel.com/myrealhub2026-1861/my-real-hub/3HjXNdrcYZhUiF5YwhfehRhWaZcZ)
+was Ready at `596324d1ae6a5843ac2fab069c95cb8418e5e297`. Vercel restored
+its build cache, ran `npm ci`, reported zero vulnerabilities and compiled
+Next.js 16.4.6 successfully. The R10 branch alias also moved to Production.
+Use the unique protected Preview URL for staging checks.
+
+- The public homepage returned 200 with the monitored phrase. Auth health
+  returned 200 and identified the Production Supabase project.
+- `https://myrealhub.ca/api/health` returned 200 with exactly `{"ok":true}`,
+  no-store and noindex. It is ready for independent monitoring.
+- Read-only database checks reconfirmed all 61 versions, server-only
+  function permissions, protected counters, two active schedules and
+  healthy runtime, dispatch, queue and quota signals. Cleanup and erasure
+  remain off. No live failure was induced.
+
+### Independent service monitoring, December 18
+
+At 20:29 UTC Better Stack showed both the existing homepage monitor and
+the new service monitor as Up, each checking every three minutes. The
+saved service rule checks `https://myrealhub.ca/api/health` with GET and
+alerts when the response lacks `"ok":true`. The confirmation period was
+set to immediate start and the recovery period to three minutes. Actual
+notification timing is still unmeasured.
+
+Email was the only selected channel for the primary responder. The owner
+was the only active member. A responder invitation was still pending.
+Recheck recipients before the drill and after any membership change.
+The homepage configuration was unchanged. No test alert or failure was
+triggered during service monitor setup.
+
+### Controlled incident and recovery drill, December 18
+
+The owner was the only active member on the primary schedule when the
+drill started. A separate email-only monitor named
+`TEST ONLY - MyRealHub R10 recovery drill` checked the public homepage
+for a deliberately absent phrase. No deployment, live monitor settings
+or customer data changed.
+
+| Time (UTC) | Evidence |
+| --- | --- |
+| 20:32 | Better Stack created temporary monitor `5444228` with immediate incident confirmation, three-minute checks and a three-minute recovery period. |
+| 20:33 | Better Stack recorded incident `1070456388` for the missing keyword and reported sending the owner an email. |
+| 20:33:46 | Independent HTTPS checks returned 200 for the homepage, Production Auth and service health. The homepage contained the correct phrase and lacked the drill phrase. Service health returned only `{"ok":true}`. |
+| 20:34 | Restored `Real estate services directory` on the drill monitor only. Better Stack recorded recovery in North America, Australia and Europe and began its three-minute wait. |
+| 20:38 | The incident timeline showed automatic resolution without manual acknowledgement or resolution. The dashboard showed all three monitors Up. The incident lasted about five minutes including the recovery wait. |
+| 20:38:46 | The homepage and both public health checks returned 200 again. |
+| 20:39 | Paused the temporary monitor to preserve the incident record. Verified the two live monitors remained Up at three-minute intervals. |
+
+The [incident timeline](https://incidents.betterstack.com/team/t655425/incidents/1070456388)
+establishes detection, the initial email send and automatic recovery.
+It did not show a distinct recovery email send. **The owner confirmed
+receipt of both the incident and recovery emails** at the designated
+inbox. The five-minute incident duration includes the recovery wait.
+Exact inbox delivery times were not measured.
+
+### Hosted log review, December 18
+
+Rechecked the unique protected Preview and its staging Auth binding before
+testing. The branch alias served Production. The geocoding credential was
+scoped to Production and the staging failure counters were empty.
+
+At about 20:42 UTC, one synthetic autocomplete POST to the protected
+Preview's `/api/location/resolve` exercised the handled error path for
+unavailable location search. The request included distinct test values
+in a cookie, header and body fields for the query, email, password and
+token. No real customer values were used.
+
+- The client received a generic 503 without the markers. A targeted
+  Vercel runtime search found one matching location event. Its application
+  message used only the fixed failure label and category. Neither a scan
+  of the available Preview entries nor a search for the shared marker
+  prefix found the test values. Only a sanitized summary was retained.
+- Staging recorded one `location` failure and zero active alerts. This
+  aggregate remains in staging. A single failure is below the threshold.
+  Service health returned 200 and all 61 migration versions matched.
+  Dispatch, active schedules, cleanup and erasure remained off. No HTTP
+  requests were queued and all six fixture counts were zero.
+- A source review of application console calls found fixed messages and
+  bounded categories. The earlier automated tests also exercised synthetic
+  exceptions, request metadata and reporting failures.
+
+This verifies the observed application path and available log sample.
+The disabled worker had no matching log entry. The Production log lookup
+returned no entries in the sampled 30 minutes. Neither empty result proves
+redaction. Provider retention and fields outside the returned logs remain
+part of the prelaunch processor review. No Production fault was introduced.
+
+### Handoff
+
+Application and database verification is complete for this checkpoint.
+The owner retains the documentation commit and sync. Checkpoint 5 covers
+protected backups, uploaded objects and an isolated timed restoration.
+The 24-hour recovery point and four-hour recovery time remain targets.

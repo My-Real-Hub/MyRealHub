@@ -530,9 +530,9 @@ through PR #45 into `3f9e474`. **R9 technical work and its Git handoff are
 complete.** No application redeploy was needed for those notes. The separate
 professional/prelaunch items remain deferred and are not counted as passed.
 
-## R10 status update — December 16, 2026
+## R10 status update — December 18, 2026
 
-**Checkpoints 1 through 3 are complete. R10 remains in progress.** The
+**Checkpoints 1 through 4 are complete. R10 remains in progress.** The
 [CI and deployment record](r10-checkpoint-3-ci.md#final-verification)
 confirms both GitHub jobs passed at `283b695`. The application passed
 418 unit, 87 component and 72 browser tests. Two optional component captures
@@ -545,13 +545,26 @@ build cache. Vercel ran `npm ci` and compiled Next.js 16.4.6. Staging Auth
 and the disabled worker passed verification. Production and develop aliases
 stayed unchanged. The owner synced the completion notes at `a7cdef2`.
 
-**[Checkpoint 4](r10-checkpoint-4-monitoring.md) is in progress.** The owner
-selected Better Stack Free. The homepage keyword monitor is active and
-the owner confirmed receipt of the test email on December 16.
-Service checks, fixed error categories and alert thresholds are prepared.
-Full CI for the new migration, hosted rollout, the service monitor and
-owner receipt of failure and recovery alerts remain open. The December 15 entries below
-are historical. Recovery and rollback drills remain ahead.
+**[Checkpoint 4](r10-checkpoint-4-monitoring.md) passed.** The owner
+selected Better Stack Free. The owner confirmed receipt of the test email
+on December 16. On December 18 both homepage and service keyword monitors
+reported Up with three-minute checks.
+Both GitHub jobs passed at `596324d`. Staging and Production have all
+61 migrations. The protected Preview verified staging Auth, healthy
+services and disabled mail. Production database health and permissions
+passed on December 18. Production is Ready at `596324d`. The homepage,
+Auth and service health checks returned 200 after promotion. Better Stack
+detected the planned keyword failure and resolved the incident automatically.
+The temporary monitor is paused. Both live monitors remained Up. The owner
+confirmed receipt of the incident and recovery emails. A synthetic error
+on the protected Preview produced one fixed-category event. The response
+and available runtime logs contained none of the test values. This
+evidence is limited to the inspected paths and samples.
+
+The checkpoint 4 documentation awaits owner commit and sync. Checkpoint 5
+will test backup and restoration, including uploaded files. Checkpoint 6
+will cover application rollback and operational safeguards. The December 15
+entries below are historical.
 
 ### December 15 environment separation
 

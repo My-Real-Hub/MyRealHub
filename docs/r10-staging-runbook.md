@@ -1,6 +1,6 @@
 # R10 staging and production separation
 
-Updated December 16, 2026 (America/Toronto). Checkpoints 2 and 3 are complete.
+Updated December 18, 2026 (America/Toronto). Checkpoints 2 through 4 are complete.
 See the [environment acceptance record](r10-checkpoint-2-environments.md) and
 the [checkpoint 3 build evidence](r10-checkpoint-3-ci.md). Use the protected
 `develop` alias for staging callbacks. Always check where a moving branch alias
@@ -8,8 +8,12 @@ points before using it for tests.
 
 ## Current deployment boundaries
 
-Production `dpl_GgvBMpqvXrxyPSZ1Wm2L2Hdc5Vyb` serves `myrealhub.ca` with healthy
-production Auth at `7f1be4c`. The verified checkpoint 3 Preview for `283b695` is
+Production `dpl_3HjXNdrcYZhUiF5YwhfehRhWaZcZ` serves `myrealhub.ca` with healthy
+Production Auth and service checks at `596324d` as of December 18. Both
+databases match all 61 migrations. The prior Production deployment
+`dpl_GgvBMpqvXrxyPSZ1Wm2L2Hdc5Vyb` at `7f1be4c` has no service health
+route. See the [rollout record](r10-checkpoint-4-monitoring.md#production-application-rollout-december-18).
+The verified checkpoint 3 Preview for `283b695` is
 `https://my-real-53pik88m5-myrealhub2026-1861.vercel.app`
 (`dpl_HCcf1zWFEMjZ53AFdoNFgHUWaiRx`). The owner redeployed it without the
 existing build cache. Its staging Auth health returned 200 and its disabled
@@ -21,6 +25,14 @@ pointed to Production on December 15. On December 16 it moved through the
 `db67973`, `5395b19` and `283b695` Git Previews, then to the verified
 `283b695` redeployment above. At checkpoint 4 entry the alias pointed
 to Ready Git Preview `dpl_F6KRHCh5YsxxFXcPCaaidMjs3kwv` at `a7cdef2`.
+After `54ed874` it moved to Ready Git Preview `596324d` at
+`https://my-real-gnbys8vcj-myrealhub2026-1861.vercel.app`
+(`dpl_2ghQNgR4D4NszsyiQUAQkmN7G9qK`). Staging now matches all 61 migrations.
+The [checkpoint 4 checks](r10-checkpoint-4-monitoring.md#verified-staging-rollout-december-16)
+confirmed both health endpoints and disabled mail. **The R10 branch alias
+moved to Production on December 18.** Use the unique Preview above for R10
+staging tests after verifying its identity. The develop alias stayed on its
+protected baseline.
 Keep this changing alias out of the staging callback list. Reconfirm its
 target after every sync.
 
@@ -200,9 +212,10 @@ platform access control or protected CI secrets.
 production for normal development setup. The repository's default CLI link is
 staging. Production operations require a separately targeted
 `audit-artifacts/r10/production-operator` workdir and the relevant checkpoint's
-authorization. The earlier laptop's workdir is not proof that this device is
-configured; verify its target and private access before use. Use
-absolute SQL file paths when changing CLI workdirs. Configure hosted staging
+authorization. The Production workdir was reconstructed on this laptop
+for the December 16 preflight and approved migration 61. Recheck its target and private
+access before every operation. Use absolute SQL file paths when changing
+CLI workdirs. Configure hosted staging
 Auth through its dedicated workdir; the root Auth configuration remains for
 local development, with different signup/callback defaults.
 
