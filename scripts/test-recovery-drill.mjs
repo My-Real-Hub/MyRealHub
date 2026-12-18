@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { createClient } from '@supabase/supabase-js';
 import { REPO_ROOT, verifyMigrationFiles } from './lib/data-request.mjs';
-import { assertDisposable, buckets, checkFixture, digest, part, withDrillArchive } from './lib/recovery-drill.mjs';
+import { assertDisposable, buckets, checkFixture, digest, drillRequestOptions, part, withDrillArchive } from './lib/recovery-drill.mjs';
 
 let stage = 'local target checks';
 function requirePass(condition) {
@@ -47,7 +47,7 @@ function stack() {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { fetch: (url, init) => {
       requirePass(new URL(url instanceof Request ? url.url : url).origin === 'http://127.0.0.1:54321');
-      return fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(15_000) });
+      return fetch(url, drillRequestOptions(init));
     } },
   });
   return { id, sql, exec, admin: client(status.SERVICE_ROLE_KEY), anonymous: client(status.ANON_KEY) };
@@ -157,20 +157,24 @@ async function drill() {
       "and (select count(*)=1 from public.profiles where id='" + uid + "' and role='user') " +
       "and (select count(*)=1 from app_private.privacy_holds where bucket_id='feedback-screenshots' " +
       "and object_path='" + paths[1] + "' and released_at is null);") === 't');
-    stage = 'restore object bytes through Storage';
     for (const item of backup.objects) {
+      const kind = item.bucket === buckets[0] ? 'public image' : 'held screenshot';
+      stage = 'verify archived ' + kind;
       const original = images[paths.indexOf(item.path)];
       requirePass(item.bytes.equals(original));
+      stage = 'upload restored ' + kind;
       await upload(target.admin, item.bucket, item.path, item.bytes);
+      stage = 'download restored ' + kind;
       requirePass((await download(target.admin, item.bucket, item.path)).equals(original));
     }
+    stage = 'verify restored Storage inventory and exclusion';
     requirePass(target.sql("select count(*)=2 and count(*) filter(where name='" + paths[2] + "')=0 from storage.objects;") === 't');
     stage = 'anonymous denial and public image';
     const denied = await target.anonymous.storage.from(buckets[1]).download(paths[1]);
     requirePass(denied.error && !denied.data);
     const publicFile = target.anonymous.storage.from(buckets[0]).getPublicUrl(paths[0]).data.publicUrl;
     requirePass(new URL(publicFile).origin === 'http://127.0.0.1:54321');
-    const image = await fetch(publicFile, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
+    const image = await fetch(publicFile, drillRequestOptions());
     requirePass(image.ok && Buffer.from(await image.arrayBuffer()).equals(images[0]));
     stage = 'restored account login and owner access';
     const login = await target.anonymous.auth.signInWithPassword({ email, password });

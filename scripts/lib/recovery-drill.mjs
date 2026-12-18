@@ -8,6 +8,15 @@ import { join } from 'node:path';
 export const buckets = ['provider-profile-images', 'feedback-screenshots'];
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
+// Both disposable stacks use the same origin. Synchronous stop/start blocks
+// Node from retiring idle sockets before the first request to the new stack.
+/** @param {RequestInit} [init] @returns {RequestInit} */
+export function drillRequestOptions(init = {}) {
+  const headers = new Headers(init.headers);
+  headers.set('connection', 'close');
+  return { ...init, headers, redirect: 'error', signal: AbortSignal.timeout(15_000) };
+}
+
 const gitOpenSSL = process.platform === 'win32' && process.env.ProgramFiles &&
   join(process.env.ProgramFiles, 'Git', 'mingw64', 'bin', 'openssl.exe');
 function openssl(args, input) {

@@ -35,7 +35,27 @@ place during the work below.
   integrity, tampering, temporary key disposal, omissions and conflicting
   dispositions. Focused lint and TypeScript passed. The runner stopped at
   its target check on this laptop as expected. Docker is unavailable here.
-- **Pending** — the new GitHub drill, offsite destination and recovery
+- **First Supabase drill failed.** The owner synced `2c8aa05`.
+  [GitHub Actions](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50387389538)
+  passed the application job and all 1,591 SQL assertions in 29 files.
+  The [database job](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50387389538/job/155456004144)
+  failed during Storage recovery at 21:04:08 UTC on December 18. The
+  58 seconds from step start to failure are **not** a recovery time.
+  The fresh stack, archive validation, database replay, isolation and
+  restored user, identity, profile and hold assertions passed before
+  that phase. The log did not distinguish individual file operations.
+  File recovery and exclusion remain unverified. Access, login and final
+  isolation checks were not reached. Stack cleanup succeeded at 21:04:20 UTC.
+- **Local follow-up passed.** A loopback Storage SDK test on Node 24.16.0
+  closed the source connections during a synchronous restart. The first
+  upload hit `ECONNRESET` with zero requests reaching the new service.
+  Closing each drill connection explicitly delivered exactly one upload
+  in the same experiment. The precise CI cause remains unconfirmed.
+  The drill now identifies the failed file operation using fixed labels.
+  It retains the original integrity and permission checks and does not
+  retry or overwrite a failed upload. All 430 unit tests including the new
+  regression, focused lint, type checking and the local target refusal passed.
+- **Pending** — a successful GitHub drill, offsite destination and recovery
   credentials, a scheduled complete backup, independent failure and age
   alerts, and a representative recovery using the offsite copy. Neither
   recovery objective is established.
@@ -89,7 +109,10 @@ Use a dedicated private Backblaze B2 bucket outside the application and
 Supabase accounts. The [first 10 GB of storage](https://www.backblaze.com/cloud-storage/transaction-pricing)
 fit the current small inventory in principle. Verify actual archive size,
 versions, account usage, transfer charges and [current rates](https://www.backblaze.com/cloud-storage/pricing)
-before enabling it. Confirm region and processor handling in the
+before enabling it. The proposed region is Canada East (Toronto), separate
+from Supabase's US East location. [Backblaze fixes the account region at
+signup](https://www.backblaze.com/docs/cloud-storage-data-regions). Confirm
+the choice before registration and record processor handling in the
 [R9 review](r9-processor-retention-review.md). No vendor has been added.
 
 - Require owner MFA, offline recovery codes and a tested route from a

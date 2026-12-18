@@ -566,11 +566,12 @@ The owner synced the checkpoint 4 documentation at `fa8e29a`. Both
 
 **[Checkpoint 5](r10-checkpoint-5-backup-recovery.md) is in progress.**
 A small encrypted local recovery test passed using synthetic PostgreSQL
-data and file buffers. The full disposable Supabase drill, protected
-offsite backups, independent recovery access and freshness alerts still
+data and file buffers. At `2c8aa05`, the first disposable Supabase drill
+restored the database records but failed during file recovery. Cleanup
+passed. A connection fix passed local testing and awaits a full CI run.
+Offsite backups, independent recovery access and freshness alerts still
 need verification. The 24-hour and four-hour targets remain unproven.
-Checkpoint 6
-will cover application rollback and operational safeguards. The December 15
+Checkpoint 6 will cover application rollback and operational safeguards. The December 15
 entries below are historical.
 
 ### December 15 environment separation

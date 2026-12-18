@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { dirname } from "node:path";
 import { test } from "node:test";
-import { assertDisposable, buckets, checkFixture, part, withDrillArchive } from "../scripts/lib/recovery-drill.mjs";
+import { createClient } from "@supabase/supabase-js";
+import { assertDisposable, buckets, checkFixture, drillRequestOptions, part, withDrillArchive } from "../scripts/lib/recovery-drill.mjs";
 
 const local = {
   runner: "github-hosted", ci: "true", linked: false, project: "MyRealHub",
@@ -18,6 +21,47 @@ test("the recovery drill rejects linked, remote and non-disposable targets", () 
     { dockerContext: "remote" }, { dockerHost: "tcp://example.invalid" },
   ]) {
     assert.throws(() => assertDisposable({ ...local, ...change }), /disposable/);
+  }
+});
+
+test("Storage sends the first restore upload over a fresh connection to the same origin", async () => {
+  const requests: string[] = [];
+  const server = createServer((req, res) => {
+    requests.push(req.method + " " + req.headers.connection);
+    req.resume();
+    if (req.headers.apikey !== "fixture") {
+      res.writeHead(403).end();
+    } else if (req.method === "POST") {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ Id: "fixture", Key: "images/test.png" }));
+    } else {
+      res.setHeader("Content-Type", "image/png");
+      res.end("synthetic");
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const address = server.address();
+    assert.ok(address && typeof address === "object");
+    const storage = () => createClient("http://127.0.0.1:" + address.port, "fixture", {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { fetch: (url, init) => fetch(url, drillRequestOptions(init)) },
+    }).storage.from("images");
+    const upload = (client: ReturnType<typeof storage>) =>
+      client.upload("test.png", Buffer.from("synthetic"), { contentType: "image/png", upsert: false });
+    const source = storage();
+    assert.equal((await upload(source)).error, null);
+    const file = await source.download("test.png");
+    assert.equal(await file.data?.text(), "synthetic");
+    server.closeAllConnections();
+    const restored = await upload(storage());
+    assert.equal(restored.error, null);
+    assert.equal(restored.data?.path, "test.png");
+    assert.deepEqual(requests, ["POST close", "GET close", "POST close"]);
+  } finally {
+    server.closeAllConnections();
+    server.close();
   }
 });
 
