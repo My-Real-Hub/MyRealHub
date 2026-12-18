@@ -561,8 +561,15 @@ on the protected Preview produced one fixed-category event. The response
 and available runtime logs contained none of the test values. This
 evidence is limited to the inspected paths and samples.
 
-The checkpoint 4 documentation awaits owner commit and sync. Checkpoint 5
-will test backup and restoration, including uploaded files. Checkpoint 6
+The owner synced the checkpoint 4 documentation at `fa8e29a`. Both
+[CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50384930459) passed.
+
+**[Checkpoint 5](r10-checkpoint-5-backup-recovery.md) is in progress.**
+A small encrypted local recovery test passed using synthetic PostgreSQL
+data and file buffers. The full disposable Supabase drill, protected
+offsite backups, independent recovery access and freshness alerts still
+need verification. The 24-hour and four-hour targets remain unproven.
+Checkpoint 6
 will cover application rollback and operational safeguards. The December 15
 entries below are historical.
 

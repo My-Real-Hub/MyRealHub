@@ -336,6 +336,8 @@ part of the prelaunch processor review. No Production fault was introduced.
 ### Handoff
 
 Application and database verification is complete for this checkpoint.
-The owner retains the documentation commit and sync. Checkpoint 5 covers
+The owner synced the documentation at `fa8e29a`. Both jobs in the
+[CI run](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50384930459)
+passed. Checkpoint 5 covers
 protected backups, uploaded objects and an isolated timed restoration.
 The 24-hour recovery point and four-hour recovery time remain targets.
