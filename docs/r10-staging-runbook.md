@@ -1,6 +1,6 @@
 # R10 staging and production separation
 
-Updated December 18, 2026 (America/Toronto). Checkpoints 2 through 4 are complete.
+Updated December 19, 2026 (America/Toronto). Checkpoints 2 through 4 are complete.
 See the [environment acceptance record](r10-checkpoint-2-environments.md) and
 the [checkpoint 3 build evidence](r10-checkpoint-3-ci.md). Use the protected
 `develop` alias for staging callbacks. Always check where a moving branch alias
@@ -8,9 +8,16 @@ points before using it for tests.
 
 ## Current deployment boundaries
 
-Production `dpl_3HjXNdrcYZhUiF5YwhfehRhWaZcZ` serves `myrealhub.ca` with healthy
-Production Auth and service checks at `596324d` as of December 18. Both
-databases match all 61 migrations. The prior Production deployment
+Production `dpl_CqzCVDkPVPbmoAM2SoEjcexmeQT1` serves `myrealhub.ca` with healthy
+Production Auth and service checks at `4310c1d` as of December 19.
+It replaced `dpl_3HjXNdrcYZhUiF5YwhfehRhWaZcZ` at `596324d`, which predates
+administrator MFA. [Do not roll back to it after migration 62](r10-checkpoint-6-operations.md#production-rollback-decision-after-migration-62).
+Production and staging both match all 62
+migrations after the [administrator MFA update](r10-checkpoint-6-operations.md#administrator-mfa).
+The [protected R10 Preview at `4310c1d`](https://my-real-bvnhydi7v-myrealhub2026-1861.vercel.app)
+passed administrator enrollment, returning sign-in and loss of dashboard
+access after role removal. The temporary account was removed and staging
+returned to its empty baseline on December 19. The older Production deployment
 `dpl_GgvBMpqvXrxyPSZ1Wm2L2Hdc5Vyb` at `7f1be4c` has no service health
 route. See the [rollout record](r10-checkpoint-4-monitoring.md#production-application-rollout-december-18).
 The verified checkpoint 3 Preview for `283b695` is
@@ -27,7 +34,7 @@ pointed to Production on December 15. On December 16 it moved through the
 to Ready Git Preview `dpl_F6KRHCh5YsxxFXcPCaaidMjs3kwv` at `a7cdef2`.
 After `54ed874` it moved to Ready Git Preview `596324d` at
 `https://my-real-gnbys8vcj-myrealhub2026-1861.vercel.app`
-(`dpl_2ghQNgR4D4NszsyiQUAQkmN7G9qK`). Staging now matches all 61 migrations.
+(`dpl_2ghQNgR4D4NszsyiQUAQkmN7G9qK`). Staging then matched all 61 migrations.
 The [checkpoint 4 checks](r10-checkpoint-4-monitoring.md#verified-staging-rollout-december-16)
 confirmed both health endpoints and disabled mail. The R10 branch alias
 moved to Production during the December 18 promotion. After checkpoint 5,
@@ -36,6 +43,9 @@ direct lookup confirmed it returned to protected Preview `3d962d4`
 protected baseline. The [checkpoint 6 exercise](r10-checkpoint-6-operations.md#controlled-staging-exercise--passed)
 temporarily routed the R10 alias to the earlier `596324d` Preview and
 verified its return to `3d962d4`. Production and develop stayed unchanged.
+After the December 19 Production promotion, alias lookup still showed
+`3d962d4` for R10 and the same develop baseline. Neither alias serves
+the MFA build. Use the specific protected Preview linked above for MFA tests.
 Keep this changing alias out of the staging callback list. Reconfirm its
 target after every sync.
 

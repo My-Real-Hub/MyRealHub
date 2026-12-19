@@ -530,9 +530,33 @@ through PR #45 into `3f9e474`. **R9 technical work and its Git handoff are
 complete.** No application redeploy was needed for those notes. The separate
 professional/prelaunch items remain deferred and are not counted as passed.
 
-## R10 status update — December 18, 2026
+## R10 completion record — December 19, 2026
 
-**Checkpoints 1 through 4 are complete. R10 remains in progress.** The
+**R10 is complete for the agreed scope. Full Production recovery acceptance
+remains open.** The owner accepted primary incident response on December 19.
+The [operations runbook](r10-checkpoint-6-operations.md#responsibilities-and-incident-record)
+records who receives alerts, investigates, authorizes recovery and verifies
+the result. No alternate responder has been confirmed.
+
+- **Verified release.** Production serves `4310c1d`. Both environments
+  match all 62 migrations. Both [CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50435884614)
+  passed at that revision, including 1,611 database assertions. The
+  [environment runbook](r10-staging-runbook.md) identifies the separate targets.
+- **Recovery limits.** The rollback drill used protected Preview before
+  migration 62. No earlier Production build supports the required MFA flow.
+  Test a fix on the current schema until a compatible fallback is verified.
+- **Deferred.** The [prelaunch checklist](final-prelaunch-deferred-items.md)
+  tracks Production backups, an isolated restore with uploaded files,
+  proof of the recovery targets and the separate owner password update.
+- **Git handoff at review.** The local and remote R10 branch matched
+  `4310c1d`. The final documentation still needs owner commit, sync, CI
+  review and merge into `develop`. The notes require no new Production
+  deployment or migration.
+
+### Evidence by checkpoint
+
+The [inventory](r10-checkpoint-1-operations-inventory.md) and
+[environment separation](r10-checkpoint-2-environments.md) are complete. The
 [CI and deployment record](r10-checkpoint-3-ci.md#final-verification)
 confirms both GitHub jobs passed at `283b695`. The application passed
 418 unit, 87 component and 72 browser tests. Two optional component captures
@@ -549,10 +573,10 @@ stayed unchanged. The owner synced the completion notes at `a7cdef2`.
 selected Better Stack Free. The owner confirmed receipt of the test email
 on December 16. On December 18 both homepage and service keyword monitors
 reported Up with three-minute checks.
-Both GitHub jobs passed at `596324d`. Staging and Production have all
+Both GitHub jobs passed at `596324d`. Staging and Production then had all
 61 migrations. The protected Preview verified staging Auth, healthy
 services and disabled mail. Production database health and permissions
-passed on December 18. Production is Ready at `596324d`. The homepage,
+passed on December 18. Production reached Ready at `596324d`. The homepage,
 Auth and service health checks returned 200 after promotion. Better Stack
 detected the planned keyword failure and resolved the incident automatically.
 The temporary monitor is paused. Both live monitors remained Up. The owner
@@ -575,7 +599,7 @@ deferred all remaining backup decisions and work to the
 [mandatory prelaunch checklist](final-prelaunch-deferred-items.md).
 The 24-hour and four-hour targets remain unproven.
 
-**[Checkpoint 6](r10-checkpoint-6-operations.md) is in progress.**
+**[Checkpoint 6](r10-checkpoint-6-operations.md) is complete.**
 The protected R10 Preview switch from `3d962d4` to `596324d` and back
 passed. Staging protection, homepage, backend identity and service
 health passed. Production and develop mappings were unchanged.
@@ -583,10 +607,17 @@ The [www HTTPS fix](r10-checkpoint-6-operations.md#www-domain-and-https--verifie
 passed certificate and browser checks. Vercel redirects the hostname
 permanently to `https://myrealhub.ca` with the path and query intact.
 [Administrator MFA](r10-checkpoint-6-operations.md#administrator-mfa)
-is prepared locally. CI, hosted testing, owner recovery checks and
-Production enrollment remain open. Review rollback eligibility again
-for schema 62 and finish configuration and incident review. The December 15
-entries below are historical.
+passed CI, the staging sign-in and role removal tests, and fixture cleanup.
+Migration 62 is verified on staging and Production. The owner confirmed
+recovery access without the usual phone and authorized revocation of the
+old administrator session. Production serves `4310c1d` and both health
+checks passed. Production administrator enrollment and a fresh sign-in
+both passed with verified MFA sessions. The owner confirmed regular
+customer access without a code prompt. The Production configuration
+review passed within the documented scope. No earlier Production build
+supports the administrator MFA flow. Vercel eligibility is unverified.
+The owner confirmed primary incident responsibility. The administrator
+password change is still open. The December 15 entries below are historical.
 
 ### December 15 environment separation
 

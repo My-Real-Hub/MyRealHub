@@ -1,6 +1,6 @@
 # Final prelaunch deferred items
 
-Updated December 18, 2026. The owner postponed professional review and
+Updated December 19, 2026. The owner postponed professional review and
 comparable external engagements on December 11 and remaining R10 backup
 work on December 18. All outstanding acceptance items remain open.
 
@@ -33,6 +33,14 @@ The owner and operator must close these items before launch.
 - [ ] Record UTC evidence for a recovery point within **24 hours** and
   recovery through usable service within **four hours**. Resolve any
   shortfall before accepting the result. An app rollback cannot close this item.
+
+## R10 administrator password follow-up
+
+- [ ] The owner deferred the MyRealHub administrator password change on
+  December 19. Set a unique password privately for the application account
+  and confirm a fresh sign-in with MFA. Record only the outcome. The
+  [verified MFA rollout](r10-checkpoint-6-operations.md#administrator-mfa)
+  did not change the password.
 
 ## Items to revisit together
 
