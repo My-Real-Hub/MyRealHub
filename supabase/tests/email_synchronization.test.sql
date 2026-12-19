@@ -14,6 +14,10 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('95000000-0000-4000-8000-000000000007','sync-anonymous@example.invalid',null,'{}'),
  ('95000000-0000-4000-8000-000000000008','sync-deleted@example.invalid',now(),'{}');
 update public.profiles set role='admin' where id='95000000-0000-4000-8000-000000000003';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('95000000-0000-4000-8000-000000000003','95000000-0000-4000-8000-000000000003','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('95000000-0000-4000-8000-000000000003','95000000-0000-4000-8000-000000000003','95000000-0000-4000-8000-000000000003','aal2');
 delete from public.profiles where id='95000000-0000-4000-8000-000000000004';
 update auth.users set is_anonymous=true where id='95000000-0000-4000-8000-000000000007';
 update auth.users set deleted_at=now() where id='95000000-0000-4000-8000-000000000008';
@@ -96,11 +100,14 @@ select is((select notification_email from public.provider_notification_preferenc
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','95000000-0000-4000-8000-000000000003',true);
+select set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub','95000000-0000-4000-8000-000000000003','session_id','95000000-0000-4000-8000-000000000003','aal','aal2')::text,true);
 select throws_ok($q$select public.review_provider_listing('95000000-0000-4000-8100-000000000002',(current_setting('sync.before')::jsonb->'listing'->>'revision')::bigint,'approve')$q$,'PT409','listing_conflict','administrator cannot approve content from before the email confirmation');
 select set_config('request.jwt.claim.sub','95000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"95000000-0000-4000-8000-000000000002","aal":"aal1"}',true);
 select throws_ok($q$select public.save_account_profile((current_setting('sync.before')::jsonb->'profile'->>'settings_revision')::bigint,'{"full_name":"Stale personal name","phone":null,"bio":null,"avatar_path":null,"avatar_url":null}')$q$,'PT409','account_settings_changed','open personal form cannot overwrite a confirmed identity change');
 select lives_ok($q$select public.save_provider_listing_details((select details_revision from public.provider_profiles where user_id=auth.uid()),(select fields from public.provider_listing_changes where provider_profile_id='95000000-0000-4000-8100-000000000002'),array['95000000-0000-4000-8200-000000000011']::uuid[],array['95000000-0000-4000-8200-000000000021']::uuid[],'submit')$q$,'owner can submit the merged verified contact for review');
 select set_config('request.jwt.claim.sub','95000000-0000-4000-8000-000000000003',true);
+select set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub','95000000-0000-4000-8000-000000000003','session_id','95000000-0000-4000-8000-000000000003','aal','aal2')::text,true);
 select lives_ok($q$select public.review_provider_listing('95000000-0000-4000-8100-000000000002',(select revision from public.provider_profiles where id='95000000-0000-4000-8100-000000000002'),'approve')$q$,'authorized administrator can approve the new exact revision');
 reset role;
 select is((select email from public.provider_profiles where id='95000000-0000-4000-8100-000000000002'),'verified-provider@example.invalid','reviewed verified contact becomes public');

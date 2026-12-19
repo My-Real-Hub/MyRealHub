@@ -17,6 +17,10 @@ delete from public.profiles where id = '98000000-0000-4000-8000-000000000006';
 update auth.users set banned_until=now()+interval '1 day' where id='98000000-0000-4000-8000-000000000007';
 update auth.users set deleted_at=now() where id='98000000-0000-4000-8000-000000000008';
 update public.profiles set role = 'admin' where id = '98000000-0000-4000-8000-000000000003';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('98000000-0000-4000-8000-000000000003','98000000-0000-4000-8000-000000000003','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('98000000-0000-4000-8000-000000000003','98000000-0000-4000-8000-000000000003','98000000-0000-4000-8000-000000000003','aal2');
 insert into public.categories (id, name, slug, is_active) values
  ('98000000-0000-4000-8200-000000000001', 'R4 category', 'r4-category', true),
  ('98000000-0000-4000-8200-000000000002', 'R4 other category', 'r4-other-category', true),
@@ -40,7 +44,7 @@ insert into storage.objects (bucket_id, name, owner_id) values
 create function pg_temp.identity(id uuid) returns void language plpgsql as $$
 begin
  perform set_config('request.jwt.claim.sub', coalesce(id::text, ''), true);
- perform set_config('request.jwt.claims', json_build_object('sub', id, 'role', 'authenticated')::text, true);
+ perform set_config('request.jwt.claims', json_build_object('sub', id, 'role', 'authenticated','session_id',id,'aal',case when id='98000000-0000-4000-8000-000000000003' then 'aal2' else 'aal1' end)::text, true);
 end;
 $$;
 create function pg_temp.payload(extra jsonb default '{}') returns jsonb language sql as $$

@@ -48,6 +48,10 @@ test("device location uses the resolved service area without exposing coordinate
   await page.goto("/search");
   await expect(page.getByRole("button", { name: "Zoom map in" })).toBeEnabled();
   const regionOption = page.locator('#provider-region option:not([value=""])').first();
+  if (!process.env.E2E_BASE_URL && process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:3101") {
+    // The CI fixture must exercise the region submission, even on an empty directory.
+    await expect(regionOption).toHaveAttribute("value", resolvedLocation.regionId);
+  }
   const hasRegionData = await regionOption.count() > 0;
   if (hasRegionData) selectedRegionId = (await regionOption.getAttribute("value"))!;
   await page.getByRole("button", { name: "Use my current location" }).click();

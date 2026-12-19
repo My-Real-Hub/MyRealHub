@@ -2,23 +2,28 @@
   "name": "my-real-hub",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:components": "tsx --test tests/components/*.test.ts",
     "test:auth": "tsx --test tests/auth.test.ts tests/auth-callback.test.ts tests/auth-forms.test.ts tests/proxy.test.ts",
     "test:e2e": "playwright test",
-    "test:db": "supabase test db",
+    "test:db": "supabase test db --local",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "check:email": "node scripts/check-email-configuration.mjs --production",
     "db:dry-run": "supabase db push --dry-run",
     "db:push": "supabase db push",
-    "db:migrations": "supabase migration list"
+    "db:migrations": "supabase migration list",
+    "check:staging": "node scripts/check-staging-environment.mjs",
+    "staging:fence": "node scripts/check-staging-environment.mjs --apply-fence"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",
@@ -42,7 +47,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "~16.4.6",
-    "supabase": "^2.101.0",
+    "supabase": "2.101.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"

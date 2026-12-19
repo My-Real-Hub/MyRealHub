@@ -17,6 +17,11 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('97000000-0000-4000-8000-000000000091','mail-admin@example.invalid',now(),'{}'),
  ('97000000-0000-4000-8000-000000000099','mail-orphan@example.invalid',now(),'{}');
 update public.profiles set role='admin' where id='97000000-0000-4000-8000-000000000091';
+-- Synthetic verified session for the administrator. Rolled back with this test.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('97000000-0000-4000-8300-000000000091','97000000-0000-4000-8000-000000000091','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal)
+ values('97000000-0000-4000-8400-000000000091','97000000-0000-4000-8000-000000000091','97000000-0000-4000-8300-000000000091','aal2');
 delete from public.profiles where id='97000000-0000-4000-8000-000000000099';
 insert into public.provider_profiles(id,user_id,slug,status,display_name,contact_delivery_method,new_message_email_enabled) values
  ('97000000-0000-4000-8100-000000000011','97000000-0000-4000-8000-000000000011','mail-security-provider-a','active','A','email',false),
@@ -49,12 +54,16 @@ select throws_ok($q$select public.record_contact_request_email_delivery('9700000
 select is((select count(*) from public.provider_notification_preferences),0::bigint,'customer cannot read private notification destinations');
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
 select throws_ok($q$select public.record_contact_request_email_delivery('97000000-0000-4000-8200-000000000001','sent')$q$,'42501',null,'a forged role claim cannot bypass the database grant');
+select set_config('request.jwt.claims','{"role":"authenticated","aal":"aal1"}',true);
 select set_config('request.jwt.claim.sub','97000000-0000-4000-8000-000000000011',true);
 select throws_ok($q$select public.record_contact_request_email_delivery('97000000-0000-4000-8200-000000000001','sent')$q$,'42501',null,'owning provider cannot report delivery');
 select is((select count(*) from public.provider_notification_preferences),1::bigint,'provider sees only its own private address');
 select set_config('request.jwt.claim.sub','97000000-0000-4000-8000-000000000091',true);
+select is((select count(*) from public.provider_notification_preferences),0::bigint,'password-only administrator cannot read private notification destinations');
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"97000000-0000-4000-8000-000000000091","session_id":"97000000-0000-4000-8400-000000000091","aal":"aal2"}',true);
 select throws_ok($q$select public.record_contact_request_email_delivery('97000000-0000-4000-8200-000000000001','sent')$q$,'42501',null,'administrator client cannot report delivery');
 select is((select count(*) from public.provider_notification_preferences),3::bigint,'authorized administrator retains private-preference access');
+select set_config('request.jwt.claims','{"role":"authenticated","aal":"aal1"}',true);
 select set_config('request.jwt.claim.sub','97000000-0000-4000-8000-000000000099',true);
 select throws_ok($q$select public.record_contact_request_email_delivery('97000000-0000-4000-8200-000000000001','sent')$q$,'42501',null,'missing-profile account cannot report delivery');
 select is((select count(*) from public.provider_notification_preferences),0::bigint,'missing profile cannot read private destinations');

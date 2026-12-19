@@ -525,6 +525,212 @@ owner's commit/sync; no application redeploy is needed for those notes. The actu
 Git checkout is still Desktop/MyRealHub; the newly selected Documents folder was
 empty/non-Git. Deferred professional/prelaunch items remain explicitly open.
 
+R9's final notes were subsequently committed/synced as `8687071` and merged
+through PR #45 into `3f9e474`. **R9 technical work and its Git handoff are
+complete.** No application redeploy was needed for those notes. The separate
+professional/prelaunch items remain deferred and are not counted as passed.
+
+## R10 completion record — December 19, 2026
+
+**R10 is complete for the agreed scope. Full Production recovery acceptance
+remains open.** The owner accepted primary incident response on December 19.
+The [operations runbook](r10-checkpoint-6-operations.md#responsibilities-and-incident-record)
+records who receives alerts, investigates, authorizes recovery and verifies
+the result. No alternate responder has been confirmed.
+
+- **Verified release.** Production serves `4310c1d`. Both environments
+  match all 62 migrations. Both [CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50435884614)
+  passed at that revision, including 1,611 database assertions. The
+  [environment runbook](r10-staging-runbook.md) identifies the separate targets.
+- **Recovery limits.** The rollback drill used protected Preview before
+  migration 62. No earlier Production build supports the required MFA flow.
+  Test a fix on the current schema until a compatible fallback is verified.
+- **Deferred.** The [prelaunch checklist](final-prelaunch-deferred-items.md)
+  tracks Production backups, an isolated restore with uploaded files,
+  proof of the recovery targets and the separate owner password update.
+- **Git handoff at review.** The local and remote R10 branch matched
+  `4310c1d`. The final documentation still needs owner commit, sync, CI
+  review and merge into `develop`. The notes require no new Production
+  deployment or migration.
+
+### Evidence by checkpoint
+
+The [inventory](r10-checkpoint-1-operations-inventory.md) and
+[environment separation](r10-checkpoint-2-environments.md) are complete. The
+[CI and deployment record](r10-checkpoint-3-ci.md#final-verification)
+confirms both GitHub jobs passed at `283b695`. The application passed
+418 unit, 87 component and 72 browser tests. Two optional component captures
+and twelve opt-in browser checks were skipped. All 60 migrations replayed
+without demo data. All 1,569 tests across 28 SQL files passed, including
+the corrected R4 test for R9 ownership rules.
+
+The owner redeployed that revision to protected Preview without the existing
+build cache. Vercel ran `npm ci` and compiled Next.js 16.4.6. Staging Auth
+and the disabled worker passed verification. Production and develop aliases
+stayed unchanged. The owner synced the completion notes at `a7cdef2`.
+
+**[Checkpoint 4](r10-checkpoint-4-monitoring.md) passed.** The owner
+selected Better Stack Free. The owner confirmed receipt of the test email
+on December 16. On December 18 both homepage and service keyword monitors
+reported Up with three-minute checks.
+Both GitHub jobs passed at `596324d`. Staging and Production then had all
+61 migrations. The protected Preview verified staging Auth, healthy
+services and disabled mail. Production database health and permissions
+passed on December 18. Production reached Ready at `596324d`. The homepage,
+Auth and service health checks returned 200 after promotion. Better Stack
+detected the planned keyword failure and resolved the incident automatically.
+The temporary monitor is paused. Both live monitors remained Up. The owner
+confirmed receipt of the incident and recovery emails. A synthetic error
+on the protected Preview produced one fixed-category event. The response
+and available runtime logs contained none of the test values. This
+evidence is limited to the inspected paths and samples.
+
+The owner synced the checkpoint 4 documentation at `fa8e29a`. Both
+[CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50384930459) passed.
+
+**[Checkpoint 5](r10-checkpoint-5-backup-recovery.md) passed the synthetic
+drill. Production backup acceptance is deferred to prelaunch.**
+After the initial file recovery failure at `2c8aa05`, both
+[CI jobs at `3d962d4`](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50388513409)
+passed. The encrypted synthetic Supabase restore took 43 seconds and
+verified four tables, two recovered files, one excluded file, login,
+access controls and isolation. Cleanup passed. On December 18 the owner
+deferred all remaining backup decisions and work to the
+[mandatory prelaunch checklist](final-prelaunch-deferred-items.md).
+The 24-hour and four-hour targets remain unproven.
+
+**[Checkpoint 6](r10-checkpoint-6-operations.md) is complete.**
+The protected R10 Preview switch from `3d962d4` to `596324d` and back
+passed. Staging protection, homepage, backend identity and service
+health passed. Production and develop mappings were unchanged.
+The [www HTTPS fix](r10-checkpoint-6-operations.md#www-domain-and-https--verified)
+passed certificate and browser checks. Vercel redirects the hostname
+permanently to `https://myrealhub.ca` with the path and query intact.
+[Administrator MFA](r10-checkpoint-6-operations.md#administrator-mfa)
+passed CI, the staging sign-in and role removal tests, and fixture cleanup.
+Migration 62 is verified on staging and Production. The owner confirmed
+recovery access without the usual phone and authorized revocation of the
+old administrator session. Production serves `4310c1d` and both health
+checks passed. Production administrator enrollment and a fresh sign-in
+both passed with verified MFA sessions. The owner confirmed regular
+customer access without a code prompt. The Production configuration
+review passed within the documented scope. No earlier Production build
+supports the administrator MFA flow. Vercel eligibility is unverified.
+The owner confirmed primary incident responsibility. The administrator
+password change is still open. The December 15 entries below are historical.
+
+### December 15 environment separation
+
+**Checkpoint 2 is complete; R10 remains in progress.** The clean entry checkout at
+`C:/Users/jabou/Desktop/MyRealHub` and remote R10 branch both match the owner's
+committed/synced `7f1be4cb3976e24d28ee4f31912aa546e5f6cada`. Separate Ready
+deployments are verified: Production `dpl_GgvBMpqvXrxyPSZ1Wm2L2Hdc5Vyb` serves
+`myrealhub.ca` with healthy production Auth; Preview
+`dpl_Gb2iwGp3oWZbxdYDZdox2TJfhRzo` has protected access, staging-only inspected
+browser bindings and a disabled worker. Preview health initially returned 502
+because staging Auth returned **526 / Invalid SSL certificate**. Continuation
+checks now return 200 directly and through Preview; the dashboard is Healthy.
+No configuration change or restart was made; the earlier cause is unconfirmed.
+
+The observed R10 branch alias points to Production and must not become a
+staging callback. The owner rebuilt develop as Ready Preview
+`dpl_UXtXp5PpXKJJ9vgvAoeogfCAvJeJ`, source `redeploy`, exact SHA
+`3f9e4741f560eaaa7a85f356862cfe107ab93c1e`. Its unique URL is
+`my-real-7r3kivdh9-myrealhub2026-1861.vercel.app`; direct lookup confirms the
+persistent develop alias now points here rather than old
+`dpl_EbAmnnQMrA57HtFuH8T7LrnpyQXy` at the same SHA. Anonymous access to both
+new origins redirects to Vercel SSO; authenticated health returns 200 with the
+staging backend, login returns 200 and the worker returns 503 / `worker_disabled`.
+All eleven inspected login scripts contain staging public bindings with no
+production host or server credential detected. Production's alias and healthy
+production backend remain unchanged.
+
+Signed-in dashboard readback confirms matching develop/local callbacks and
+existing signup/email safeguards. The develop baseline is now approved for
+controlled staging use. Its R9 source does not include R10's new configuration
+guard, already verified on `7f1be4c`; that reaches develop through the later
+owner Git handoff. Older unique Preview URLs remain protected and operationally
+quarantined, not retroactively isolated; no deployment was deleted. R9
+Production is retained for the later compatibility drill. See the
+[checkpoint 2 evidence](r10-checkpoint-2-environments.md) and
+[staging runbook](r10-staging-runbook.md).
+
+This laptop's local environment and CLI initially still selected production.
+They now select staging with private credential handling and a reconstructed
+staging workdir. Current staging checks pass all 60 migrations, disabled/fenced
+controls and zero queued requests/fixtures. No hosted schema, application
+environment or production configuration changed by the assistant; the owner
+performed the develop Preview redeployment. No business write, assistant
+deployment, commit or push occurred. Protected probes used temporary connector
+share access without retaining its link/token. Application source is unchanged;
+earlier feature suites were not repeated. The three updated readiness/runbook
+documents await owner commit/sync on the existing R10 branch, separately from
+verified application/database acceptance. The already completed `7f1be4c`
+handoff does not need repeating. Earlier deferred R2/prelaunch items remain
+unperformed; staging email/geocoding and production cleanup remain disabled.
+
+Checkpoint-three input is now [CI run 48879107231](https://github.com/My-Real-Hub/MyRealHub/actions/runs/48879107231)
+at this exact SHA: both lockfile installs passed, both jobs failed and downstream
+checks were skipped. Missing `PageProps` is confirmed; database startup logs
+still need authenticated access. Local Node/npm are `24.16.0`/`11.13.0`, with
+project Supabase `2.101.0`; installed Next `16.2.6` differs from locked `16.4.6`.
+Docker/WSL are absent. Restore dependencies with `npm ci` and prepare local
+database tooling when needed for checkpoint 3. No tools were installed or CI
+fixes made; CI still selects Node 22.
+
+### December 11 inventory and checkpoint-two history
+
+The following retains the original evidence and handoff state; the current
+outcome above supersedes its pending Git/deployment wording.
+
+The R10 branch was verified clean before checkpoint 1:
+`MYR-57-R10-Production-Operations-Monitoring-Backups-and-Recovery`, based on
+`3f9e474`. [Checkpoint 1 operations inventory](r10-checkpoint-1-operations-inventory.md)
+is complete as a read-only audit and gap plan. The owner designated
+`myrealhub2026@gmail.com` for critical alerts and selected targets of at most
+24 hours of lost data and recovery within four hours. These are untested targets.
+
+Preview shares the Production Supabase connection/key records, including the
+server service-role key; local development also points at that backend. Only
+one hosted backend was visible to the connected account. The database dispatch
+function targets the production worker URL, so staging needs explicit outbound
+isolation as well as separate application variables.
+
+The actual latest GitHub CI run fails in both jobs: application type checking
+cannot find generated `PageProps`, and disposable Supabase startup/replay fails
+before SQL assertions. Both lockfile installs succeeded; downstream skipped
+checks remain unverified. The main domain/Auth health check passes, while
+`www.myrealhub.ca` fails HTTPS hostname validation and is absent from the
+expected Vercel project's domain lookup. Operational alert receipt, managed
+backup availability, full restoration and compatible rollback proof remain
+open. One active application administrator has no verified Auth MFA factor;
+platform owner access/recovery needs its own review.
+
+No application/configuration, hosted data, migration, deployment, email or
+cleanup behavior changed. Existing R1–R9 evidence is reused. **R10 remains in
+progress**; next is checkpoint 2, staging/production separation, on this same
+verified branch. Only checkpoint 1 documentation awaits the owner's Git handoff.
+
+[Checkpoint 2 environment separation](r10-checkpoint-2-environments.md) now has
+verified backend/local implementation on the same branch. After the owner
+confirmed Free and deferred upgrades, a separate Free staging project was
+created and all 60 migrations replayed without seed. Its Auth/callbacks are
+configured, delivery/Cron/cleanup are off, its dispatcher is fenced and no
+production credentials/data were copied. Preview/Development now use staging
+bindings; Production values stay on their original Production-only records.
+The local environment, repository CLI link and setup default also select staging.
+
+Thirteen new automated scenarios, focused lint/types, the production build,
+actual local runtime/worker and browser-secret checks pass. A temporary staging
+customer logged in and uploaded/downloaded a file; production rejected its key
+and session with HTTP 401. Both fixtures were removed and staging is empty.
+Production aggregate counts, delivery/cleanup controls and live alias remain
+unchanged. The existing Preview alias requires Vercel authentication, but its
+old deployment retains its old backend snapshot. The owner's fresh Preview
+deployment, exact branch callback/binding checks and legacy-Preview handoff
+remain. No production app deployment or business-record mutation occurred.
+**Checkpoint 2 and R10 remain open pending that handoff.**
+
 ## Decision and current position
 
 **Keep the application in one repository.** It already has a backend: Next.js server actions/HTTP handlers and Supabase Postgres, Auth, and Storage. That is appropriate for this directory. A separate API repository would add deployments, authentication boundaries, and coordination without fixing the current problems. A background email worker can later live in this repository; consider a separate service when another client, workload isolation, or measured scaling needs justify it.
@@ -597,11 +803,19 @@ A private demo can happen earlier than November 23 if the relevant gates pass. T
 ```bash
 npm ci
 npm run check
-npx playwright install chromium
+npm audit --audit-level=high
+npx --no-install playwright install chromium
+npm run test:components
 npm run test:e2e
 ```
 
-The default browser command starts a fresh **production server from the existing build** on port 3100. Run `npm run build` after source changes first. It intentionally refuses to reuse an existing server, because an old production process can serve stale HTML and missing JavaScript chunks after a rebuild. Close a previous audit server or use an explicit `E2E_BASE_URL` pointing to a fresh staging/local deployment. Run one browser suite at a time so reports and server ownership remain clear.
+For the isolated CI environment, set the [checkpoint 3 test variables](r10-checkpoint-3-ci.md)
+in a clean checkout before building. The default browser command starts a
+production server from that build on port 3100. CI also starts a read-only
+directory fixture on port 3101. The tests refuse to reuse existing servers
+because stale builds can serve mismatched HTML and JavaScript. Use
+`E2E_BASE_URL` for a separate staging or local deployment. Run one browser
+suite at a time so reports and server ownership remain clear.
 
 For optional read-only integration checks, set `E2E_CHECK_BACKEND=1` and point `E2E_BASE_URL` at the intended environment. Those checks require actual provider/service-region data and the configured geocoder. Routine browser tests stub OpenStreetMap image tiles to avoid repeated traffic to community-funded servers; they do not prove live map availability. Set `E2E_CHECK_TILES=1` for one explicit desktop viewport check of the default OpenStreetMap provider. Alternative tile providers need an equivalent check. OpenStreetMap requires a valid web referrer and cache-respecting use; see its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 
@@ -610,8 +824,8 @@ For real role scenarios set `E2E_USER_EMAIL/PASSWORD`, `E2E_PROVIDER_EMAIL/PASSW
 With Docker and Supabase CLI available, replay migrations and run SQL tests against a **disposable local** instance:
 
 ```bash
-npx supabase start
-npx supabase db reset
+npx --no-install supabase start
+npx --no-install supabase db reset --local --no-seed
 npm run test:db
 ```
 

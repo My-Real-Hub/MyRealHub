@@ -50,6 +50,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
 select is((select role::text from public.profiles where id = '91000000-0000-4000-8000-000000000005'),
   'user', 'signup metadata cannot assign the administrator role');
 update public.profiles set role = 'admin' where id = '91000000-0000-4000-8000-000000000005';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('91000000-0000-4000-8000-000000000005','91000000-0000-4000-8000-000000000005','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('91000000-0000-4000-8000-000000000005','91000000-0000-4000-8000-000000000005','91000000-0000-4000-8000-000000000005','aal2');
 delete from public.profiles where id = '91000000-0000-4000-8000-000000000006';
 
 insert into public.categories (id, name, slug, is_active) values
@@ -267,7 +271,7 @@ where id='91000000-0000-4000-8100-000000000001';
 -- Administrators can inspect and moderate provider content and private feedback.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000005', true);
-select set_config('request.jwt.claims', '{"sub":"91000000-0000-4000-8000-000000000005","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"91000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2","session_id":"91000000-0000-4000-8000-000000000005"}', true);
 select is(pg_temp.visible_count($q$select * from public.provider_profiles where id in ('91000000-0000-4000-8100-000000000001', '91000000-0000-4000-8100-000000000002')$q$), 2::bigint, 'administrator can review draft and active listings');
 select is(pg_temp.visible_count($q$select provider_profile_id from public.provider_languages where provider_profile_id = '91000000-0000-4000-8100-000000000001'
   union all select provider_profile_id from public.provider_specialties where provider_profile_id = '91000000-0000-4000-8100-000000000001'$q$), 2::bigint, 'administrator can inspect private draft language and specialty assignments');

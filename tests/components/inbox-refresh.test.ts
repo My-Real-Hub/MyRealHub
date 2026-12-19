@@ -43,7 +43,7 @@ window.__refresh=async(input,signal)=>{
  }while(hasGap&&threads.length<3);
  const result=window.__error?{status:'error',expired:Boolean(window.__expired),message:'Refresh unavailable. Your draft is still here.'}:
   {status:'success',page:page(input),threads,hasGap};
- return window.__hold?await new Promise(resolve=>window.__release=()=>resolve(result)):result;
+ return (window.__hold||(window.__holdContinuation&&input.before))?await new Promise(resolve=>window.__release=()=>resolve(result)):result;
 };
 window.__write=async input=>{window.__writeInput=input;window.__last++;window.__own=window.__last;
  return {status:'success',writeOutcome:'saved',message:'Message saved.',thread:thread()}};
@@ -153,10 +153,15 @@ test("a superseded refresh cannot replace a newer list page or change its open d
 });
 test("a 171-message gap stays buffered until joined to existing history and retains older-page progress",async()=>{
  await fixture(async page=>{
-  await reply(page).fill("Catch-up draft");await page.evaluate("window.__last=231");await page.clock.runFor(15_000);
+  // Keep the continuation in flight until the partial state has been inspected.
+  // A busy browser may otherwise finish both requests before the first assertion.
+  await reply(page).fill("Catch-up draft");await page.evaluate("window.__last=231;window.__holdContinuation=true");await page.clock.runFor(15_000);
   await expect(page.getByText("Catching up on replies. Your draft stays in place.",{exact:true})).toBeVisible();
   await expect(log(page).getByText(/^Incoming reply \d+$/)).toHaveCount(0);
-  await page.clock.runFor(250);await expect(log(page).getByText(/^Incoming reply \d+$/)).toHaveCount(171);
+  await page.clock.runFor(250);
+  await expect.poll(()=>page.evaluate("Boolean(window.__release)")).toBe(true);
+  await page.evaluate("window.__release()");
+  await expect(log(page).getByText(/^Incoming reply \d+$/)).toHaveCount(171);
   await expect(reply(page)).toHaveValue("Catch-up draft");
   const calls=await page.evaluate("window.__calls") as {before:{id:string}|null;after:{id:string}}[];
   assert.equal(calls.length,2);assert.ok(calls[1].before);assert.equal(calls[0].after.id,calls[1].after.id);

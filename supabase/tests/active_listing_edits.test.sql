@@ -13,6 +13,10 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('94000000-0000-4000-8000-000000000007','active-banned@example.invalid',now(),'{"role":"provider"}');
 delete from public.profiles where id='94000000-0000-4000-8000-000000000005';
 update public.profiles set role='admin' where id='94000000-0000-4000-8000-000000000003';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('94000000-0000-4000-8000-000000000003','94000000-0000-4000-8000-000000000003','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('94000000-0000-4000-8000-000000000003','94000000-0000-4000-8000-000000000003','94000000-0000-4000-8000-000000000003','aal2');
 update auth.users set banned_until=now()+interval '1 day' where id='94000000-0000-4000-8000-000000000007';
 insert into public.categories(id,name,slug,is_active) values('94000000-0000-4000-8200-000000000001','Active category','active-category',true);
 insert into public.languages(id,name,slug,is_active) values
@@ -26,7 +30,7 @@ insert into public.service_regions(id,province_code,name,slug,is_active,center_l
  ('94000000-0000-4000-8200-000000000032','ON','Active region two','active-region-two',true,44,-76);
 create function pg_temp.identity(id uuid) returns void language plpgsql as $$begin
  perform set_config('request.jwt.claim.sub',coalesce(id::text,''),true);
- perform set_config('request.jwt.claims',json_build_object('sub',id,'role','authenticated')::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',id,'role','authenticated','session_id',id,'aal',case when id='94000000-0000-4000-8000-000000000003' then 'aal2' else 'aal1' end)::text,true);
 end;$$;
 create function pg_temp.payload(extra jsonb default '{}') returns jsonb language sql as $$
  select jsonb_build_object('display_name','Approved name','business_name','Approved business','bio','Approved biography',
@@ -193,7 +197,18 @@ select is((select fields->>'phone' from public.provider_listing_changes where pr
 select is((select state from public.provider_listing_changes where provider_profile_id=pg_temp.listing_id()),'draft','personal save does not submit other draft edits implicitly');
 select is((select status::text from public.provider_profiles where id=pg_temp.listing_id()),'active','personal contact change never deactivates the listing');
 reset role;
-delete from auth.users where id='94000000-0000-4000-8000-000000000001';
-select is((select count(*) from public.provider_listing_changes),0::bigint,'Auth deletion cascades to private proposals without leaving orphaned rows');
+-- R9 keeps a closed listing for customer history. Direct Auth deletion must
+-- fail while the listing is active, leaving both publication and draft intact.
+select set_config('a.whole',pg_temp.everything()::text,true);
+select throws_ok($q$delete from auth.users where id='94000000-0000-4000-8000-000000000001'$q$,
+ '23514','new row for relation "provider_profiles" violates check constraint "provider_profiles_closed_owner_check"',
+ 'direct Auth deletion cannot orphan an active listing');
+select is(pg_temp.everything(),current_setting('a.whole')::jsonb,'blocked deletion preserves the listing and private proposal');
+
+-- Rollback-only fixture teardown. The listing-to-proposal cascade still applies.
+select set_config('a.listing_id',pg_temp.listing_id()::text,true);
+delete from public.provider_profiles where id=current_setting('a.listing_id')::uuid;
+select is((select count(*) from public.provider_listing_changes where provider_profile_id=current_setting('a.listing_id')::uuid),
+ 0::bigint,'removing the fixture listing removes its private proposal');
 select * from finish();
 rollback;

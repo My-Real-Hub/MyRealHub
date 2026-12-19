@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import process from "node:process";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const defaultProjectRef = "eywzwkfeghbhwtsnjuti";
+const deploymentEnvironments = JSON.parse(readFileSync(join(projectRoot, "config/deployment-environments.json"), "utf8"));
+const defaultProjectRef = deploymentEnvironments.stagingSupabaseProjectRef;
 const args = new Set(process.argv.slice(2));
 const optionValues = new Map(
   process.argv
@@ -142,13 +143,13 @@ Usage:
 
 What it does:
   1. Creates .env.local from .env.example if it does not exist.
-  2. Installs npm dependencies.
+  2. Installs dependencies from package-lock.json with npm ci.
   3. Offers to log into Supabase, link the project, and check migrations.
   4. Offers to run lint and typecheck.
 
 Options:
   --yes                 Use default answers for prompts.
-  --skip-install        Do not run npm install.
+  --skip-install        Do not run npm ci.
   --skip-supabase       Do not run Supabase login/link/migration checks.
   --skip-validation     Do not run lint or typecheck.
   --apply-migrations    Apply remote migrations after the dry run.
@@ -189,9 +190,9 @@ you replace them with the project's URL and anon key.
 }
 
 if (!hasFlag("--skip-install")) {
-  run("npm", ["install"]);
+  run("npm", ["ci"]);
 } else {
-  console.log("\nSkipped npm install.");
+  console.log("\nSkipped npm ci.");
 }
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -208,18 +209,22 @@ try {
       )));
 
   if (setupSupabase) {
-    run("npx", ["supabase", "login"], { interactive: true, required: false });
+    run("npx", ["--no-install", "supabase", "login"], { interactive: true, required: false });
 
     const projectRef =
       getOptionValue("--project-ref") ??
-      (await askText(rl, `Supabase project ref [${defaultProjectRef}]: `, defaultProjectRef));
+      (await askText(rl, `Supabase staging project ref [${defaultProjectRef}]: `, defaultProjectRef));
 
-    const linked = run("npx", ["supabase", "link", "--project-ref", projectRef], {
+    if (!projectRef || projectRef === deploymentEnvironments.productionSupabaseProjectRef) {
+      throw new Error("Development setup requires a staging project. Use the separate production operator workdir for production changes.");
+    }
+
+    const linked = run("npx", ["--no-install", "supabase", "link", "--project-ref", projectRef], {
       required: false,
     });
 
     if (linked) {
-      const dryRunSucceeded = run("npx", ["supabase", "db", "push", "--dry-run"], {
+      const dryRunSucceeded = run("npx", ["--no-install", "supabase", "db", "push", "--dry-run"], {
         required: false,
       });
 
@@ -233,7 +238,7 @@ try {
           )));
 
       if (applyMigrations) {
-        run("npx", ["supabase", "db", "push"], {
+        run("npx", ["--no-install", "supabase", "db", "push"], {
           required: false,
         });
       } else {
@@ -243,7 +248,7 @@ try {
       console.log(`
 Supabase linking did not complete. This usually means the logged-in Supabase
 account does not have access to project ${projectRef}, or you need to run
-npx supabase login with the correct account.
+npx --no-install supabase login with the correct account.
 `);
     }
   } else {

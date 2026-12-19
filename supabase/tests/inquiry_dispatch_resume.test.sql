@@ -10,9 +10,13 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('b3000000-0000-4000-8000-000000000091','resume-admin@example.invalid',now(),'{}'),
  ('b3000000-0000-4000-8000-000000000092','resume-missing@example.invalid',now(),'{}');
 update public.profiles set role='admin' where id='b3000000-0000-4000-8000-000000000091';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('b3000000-0000-4000-8000-000000000091','b3000000-0000-4000-8000-000000000091','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('b3000000-0000-4000-8000-000000000091','b3000000-0000-4000-8000-000000000091','b3000000-0000-4000-8000-000000000091','aal2');
 delete from public.profiles where id='b3000000-0000-4000-8000-000000000092';
 create function pg_temp.actor(id uuid) returns void language plpgsql as $$begin
- perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',id)::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',id,'session_id',id,'aal',case when id='b3000000-0000-4000-8000-000000000091' then 'aal2' else 'aal1' end)::text,true);
  perform set_config('request.jwt.claim.role','authenticated',true);
  perform set_config('request.jwt.claim.sub',id::text,true);
 end;$$;

@@ -19,12 +19,13 @@ const fixture = {
   throwError: false,
   badReceipt: false,
   workerReady: true,
+  verified: true,
 };
 before(async () => {
   const actions = await loadServerModule<{ recoverInquiryEmail: Action; pauseInquiryEmailDispatch: Action; resumeInquiryEmailDispatch: Action }>(
     "app/admin/dashboard/email/actions.ts", {
       "next/cache": "export const revalidatePath=path=>fixture.paths.push(path);",
-      "@/lib/auth/session": "export const getCurrentProfile=async()=>fixture.profile;",
+      "@/lib/auth/session": "export const getCurrentProfile=async()=>fixture.profile; export const administratorVerified=async()=>fixture.verified;",
       "@/lib/email/inquiry-worker-signature": "export const getInquiryWorkerSecret=()=>fixture.workerReady?'PRIVATE fixture signing key':null;",
       "@/lib/supabase/server": "export const getServerSupabaseClient=async()=>({rpc:async(name,args)=>{fixture.calls.push({name,args});if(fixture.throwError)throw Error('PRIVATE transport');return {error:fixture.error,data:fixture.badReceipt?{}:name==='pause_inquiry_email_dispatch'?{enabled:false}:name==='resume_inquiry_email_dispatch'?{enabled:true}:{request_id:args.target_request_id,job_id:'b2000000-0000-4000-8100-000000000002'}};}});",
     }, { fixture, FormData, BigInt },
@@ -39,6 +40,17 @@ function form(changes: Record<string, string> = {}) {
   for (const [key, value] of Object.entries({ ...ids, expectedRevision: "2", expectedRequestUpdatedAt: "2026-12-04T12:10:00.123456+00:00", ...changes })) data.set(key, value);
   return data;
 }
+test("password-only admin cannot pause, resume or recover email jobs", async () => {
+  fixture.verified = false;
+  try {
+    for (const operation of [pause, resume, recover]) {
+      assert.equal((await operation(idle, form())).status, "error");
+      assert.equal(fixture.calls.length, 0);
+    }
+  } finally {
+    fixture.verified = true;
+  }
+});
 test("recovery uses user-bound RPC and revalidates only after a checked receipt", async () => {
   const result = await recover(idle, form());
   assert.equal(result.status, "success");

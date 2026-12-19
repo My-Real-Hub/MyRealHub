@@ -1,3 +1,5 @@
+import { ACCOUNT_PROFILE_ERROR } from "./account";
+
 export const EXISTING_ACCOUNT_MESSAGE =
   "An account may already exist for this email. Signing up again does not change its password. Log in with your existing password, or use Reset password below.";
 
@@ -44,7 +46,10 @@ export function getAuthErrorMessage(error: unknown, fallback: string) {
     ) {
       return "Your account email could not be sent. Please try again later or contact support.";
     }
-    return error.message;
+    // Only repeat our own fixed guidance. SDK messages may contain private data.
+    if (error.message === ACCOUNT_PROFILE_ERROR) return ACCOUNT_PROFILE_ERROR;
+    if (error.message === "Account creation could not be confirmed. Please try again." ||
+        error.message === "Login could not be completed. Please try again.") return error.message;
   }
   return fallback;
 }

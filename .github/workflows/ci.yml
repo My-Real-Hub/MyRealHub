@@ -7,21 +7,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      NEXT_PUBLIC_SUPABASE_URL: https://audit-ci.supabase.co
+      # Only the browser job uses the loopback directory fixture.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3101
       NEXT_PUBLIC_SUPABASE_ANON_KEY: audit-public-test-key
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
           cache: npm
       - run: npm ci
       - run: npm run check
       - run: npm audit --audit-level=high
-      - run: npx playwright install --with-deps chromium
+      - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:components
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: browser-test-results
@@ -32,16 +35,39 @@ jobs:
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      CI_POSTGRES_TAG: "17.11.0.006"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
           cache: npm
       - run: npm ci
-      - name: Start disposable local Supabase and replay migrations
-        run: npx supabase start
+      - name: Pin the disposable Postgres image for permission tests
+        # CLI 2.101.0 defaults to an image affected by supabase/postgres#2112.
+        # Only the unlinked runner uses this local version override.
+        run: |
+          test ! -e supabase/.temp/project-ref
+          mkdir -p supabase/.temp
+          printf '%s' "$CI_POSTGRES_TAG" > supabase/.temp/postgres-version
+          npx --no-install supabase services --output json | node -e '
+            const services = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const postgres = services.find(service => service.name === "supabase/postgres");
+            require("node:assert/strict").equal(postgres?.local, process.env.CI_POSTGRES_TAG);
+            console.log("Supabase Postgres", postgres.local);
+          '
+      - name: Start disposable local Supabase and replay migrations without demo data
+        id: start
+        # Keep the CLI's local connection and key summary out of the job log.
+        run: npx --no-install supabase start > /dev/null
       - run: npm run test:db
+      - name: Restore a synthetic backup and test administrator MFA on a disposable stack
+        env:
+          DRILL_RUNNER: ${{ runner.environment }}
+        run: node scripts/test-recovery-drill.mjs
       - name: Stop disposable database
-        if: always()
-        run: npx supabase stop --no-backup
+        if: always() && steps.start.outcome != 'skipped'
+        run: npx --no-install supabase stop --no-backup

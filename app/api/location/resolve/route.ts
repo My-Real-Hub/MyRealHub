@@ -10,6 +10,7 @@ import {
 } from "@/lib/location/photon-data";
 import { autocompleteAddress, reverseLocation } from "@/lib/location/geocoder";
 import { getCurrentProfile } from "@/lib/auth/session";
+import { recordFailure } from "@/lib/operations/events";
 import { admitLocationRequest, LocationAdmissionError } from "@/lib/abuse/location";
 import {
   getServiceRegionMatchRows,
@@ -272,9 +273,11 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     if (error instanceof LocationAdmissionError) {
+      if (error.retryAfterSeconds === null) await recordFailure("location");
       return errorResponse(error.retryAfterSeconds === null ? "LOCATION_UNAVAILABLE" : "LOCATION_LIMITED",
         error.message, error.retryAfterSeconds === null ? 503 : 429, error.retryAfterSeconds ?? undefined);
     }
+    await recordFailure("location");
     return errorResponse(
       "GEOCODER_UNAVAILABLE",
       "Address search is temporarily unavailable. Please try again.",

@@ -15,7 +15,7 @@ movers, cleaners, and other real estate-related professionals.
 
 ## New Device Setup
 
-You need Node.js installed first. Then run:
+Install Node.js 24.x with npm. From the repository root, run
 
 ```bash
 npm run setup
@@ -23,9 +23,9 @@ npm run setup
 
 The setup script will:
 
-1. Install npm packages.
-2. Create `.env.local` from `.env.example` if needed.
-3. Offer to log into Supabase and link the project.
+1. Create `.env.local` from `.env.example` if needed.
+2. Install dependencies from `package-lock.json` with `npm ci`.
+3. Offer to log into Supabase and link the staging project.
 4. Offer to check/apply database migrations.
 5. Offer to run lint and typecheck.
 
@@ -36,7 +36,9 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-publishable-or-anon-key
 ```
 
-Find these in Supabase Dashboard > Project Settings > API.
+Use local Supabase or the staging project listed in the
+[staging runbook](docs/r10-staging-runbook.md). Keep production credentials out
+of local setup. Review existing ignored files and CLI links on each machine.
 
 Address search and map tiles have safe development defaults. Before
 production, replace `GEOCODER_USER_AGENT` with a value that identifies your
@@ -69,34 +71,30 @@ Open:
 
 ## Manual Setup
 
-Use these commands if you do not want to use the setup script:
+If `.env.local` is missing, copy `.env.example` to it and set the local or
+staging values before running the app. An existing staging project needs no
+migration replay for a new laptop. To use staging without the setup script, run
 
 ```bash
-npm install
-copy .env.example .env.local
-npx supabase login
-npx supabase link --project-ref eywzwkfeghbhwtsnjuti
-npx supabase db push --dry-run
-npx supabase db push
+npm ci
+npx --no-install supabase login
+npx --no-install supabase link --project-ref ylughhlwfipftnqrwrim
 npm run lint
 npm run typecheck
 npm run dev
 ```
 
-On macOS or Linux, use this instead of the Windows `copy` command:
-
-```bash
-cp .env.example .env.local
-```
-
 ## Common Commands
 
-The October 2026 audit, remaining gaps, and demo/public release gates are in
-[the production readiness plan](docs/production-readiness-plan.md).
+See the [production readiness plan](docs/production-readiness-plan.md) for release
+gates. To reproduce CI without accessing hosted resources, use the
+[isolated test settings](docs/r10-checkpoint-3-ci.md) before running these checks.
 
 ```bash
 npm run check
-npx playwright install chromium
+npm audit --audit-level=high
+npx --no-install playwright install chromium
+npm run test:components
 npm run test:e2e
 ```
 
@@ -123,7 +121,7 @@ Runs ESLint.
 npm run typecheck
 ```
 
-Runs TypeScript without emitting files.
+Generates Next.js route types and runs TypeScript without emitting JavaScript.
 
 ```bash
 npm run db:dry-run
@@ -145,9 +143,10 @@ Shows local and remote Supabase migration history.
 
 ## Supabase Notes
 
-- The cloud Supabase project ref is `eywzwkfeghbhwtsnjuti`.
+- Development uses local Supabase or staging `ylughhlwfipftnqrwrim`.
 - Database migrations live in `supabase/migrations`.
-- Seed data lives in `supabase/seed.sql`.
+- Automatic seeding is disabled. The legacy `supabase/seed.sql` is incompatible
+  with the current schema and must stay out of hosted environments.
 - The current schema is documented in `docs/database.md`.
 - Supabase Auth owns `auth.users`; app-specific user data lives in
   `public.profiles`.

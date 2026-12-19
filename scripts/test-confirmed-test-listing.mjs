@@ -26,7 +26,7 @@ const sql = statement => execFileSync(docker, ['exec', '-i', 'supabase_db_' + pr
 { input: statement, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
 const q = value => "'" + String(value).replaceAll("'", "''") + "'";
 const beforeSchema = Number(sql('select count(*) from supabase_migrations.schema_migrations;'));
-assert.ok([59, 60].includes(beforeSchema)); assert.equal(REVIEWED_SCHEMA.count, 60);
+assert.ok([59, 60, 61].includes(beforeSchema)); assert.equal(REVIEWED_SCHEMA.count, 61);
 const tables = ['auth.users', 'public.profiles', 'public.provider_profiles', 'public.contact_requests',
   'public.contact_request_messages', 'app_private.inquiry_email_jobs', 'app_private.abuse_quota_operations'];
 for (const table of [...tables, 'storage.objects', 'app_private.privacy_cases', 'app_private.privacy_file_jobs']) {
@@ -58,11 +58,11 @@ try {
   const owner = await actor('provider', ownerId), control = await actor('provider');
   const transferred = await actor('provider'), customer = await actor('user');
   sql(`begin;
-    ${beforeSchema === 60 ? 'alter table public.provider_profiles disable trigger provider_owner_confirmed_test_publication_guard;' : ''}
+    ${beforeSchema >= 60 ? 'alter table public.provider_profiles disable trigger provider_owner_confirmed_test_publication_guard;' : ''}
     insert into public.provider_profiles(id,user_id,business_name,slug,status) values
     (${q(targetId)},${q(owner.id)},'Owner-confirmed test fixture','r9-owner-test','active'),
     (${q(controlId)},${q(control.id)},'Northline Realty Group','r9-owner-control','active');
-    ${beforeSchema === 60 ? 'alter table public.provider_profiles enable trigger provider_owner_confirmed_test_publication_guard;' : ''}
+    ${beforeSchema >= 60 ? 'alter table public.provider_profiles enable trigger provider_owner_confirmed_test_publication_guard;' : ''}
     insert into public.contact_requests(id,provider_profile_id,sender_user_id,sender_name,sender_email,subject,message,email_delivery_status)
     values(${q(request)},${q(targetId)},${q(customer.id)},'Customer fixture',${q(customer.email)},'Preserve owner test history','OWNER_HISTORY_MUST_REMAIN','pending');
     insert into app_private.inquiry_email_jobs(contact_request_id,notification_kind,provider_user_id,recipient_email,message_snapshot,state)
@@ -77,7 +77,7 @@ try {
     await copyFile(join(REPO_ROOT, 'supabase/migrations', migrationName), join(workdir, 'supabase/migrations', migrationName));
     execFileSync(cli, ['migration', 'up', '--local', '--workdir', workdir], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } else sql('begin;\n' + dml + '\ncommit;');
-  assert.equal(sql('select count(*) from supabase_migrations.schema_migrations;'), '60');
+  assert.equal(Number(sql('select count(*) from supabase_migrations.schema_migrations;')), Math.max(60, beforeSchema));
   assert.equal(identityFingerprint(), beforeIdentity);
   assert.equal(controlFingerprint(), beforeControl);
   assert.equal(sql(`select status='inactive' and not accept_new_inquiries and not new_message_email_enabled from public.provider_profiles where id=${q(targetId)};`), 't');
@@ -111,7 +111,7 @@ try {
 const directory = join(REPO_ROOT, 'audit-artifacts/r9/checkpoint5');
 await mkdir(directory, { recursive: true });
 await writeFile(join(directory, 'owner-confirmed-test-listing.json'), JSON.stringify({
-  checkpoint: 'R9 checkpoint 5 owner decision', date: '2026-12-11', project, schema: 60,
+  checkpoint: 'R9 checkpoint 5 owner decision', date: '2026-12-11', project, schema: Math.max(60, beforeSchema),
   checks, passed: checks.length, fixturesRemaining: 0, productionWrites: false, emailsSent: false,
 }, null, 2) + '\n');
 console.log('PASS 3 owner-confirmed test-listing scenarios; all synthetic records removed; no hosted writes or emails');

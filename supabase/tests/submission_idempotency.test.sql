@@ -9,6 +9,10 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('95000000-0000-4000-8000-000000000003','pending-admin@example.invalid',now(),'{}'),
  ('95000000-0000-4000-8000-000000000004','pending-customer@example.invalid',now(),'{}');
 update public.profiles set role='admin' where id='95000000-0000-4000-8000-000000000003';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('95000000-0000-4000-8000-000000000003','95000000-0000-4000-8000-000000000003','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('95000000-0000-4000-8000-000000000003','95000000-0000-4000-8000-000000000003','95000000-0000-4000-8000-000000000003','aal2');
 insert into public.categories(id,name,slug,is_active) values ('95000000-0000-4000-8200-000000000001','Pending category','pending-category',true);
 insert into public.languages(id,name,slug,is_active) values
  ('95000000-0000-4000-8200-000000000011','Pending language','pending-language',true),
@@ -23,7 +27,7 @@ insert into storage.objects(bucket_id,name,owner_id) values
  ('provider-profile-images','95000000-0000-4000-8000-000000000001/pending.png','95000000-0000-4000-8000-000000000001');
 create function pg_temp.identity(id uuid) returns void language plpgsql as $$begin
  perform set_config('request.jwt.claim.sub',coalesce(id::text,''),true);
- perform set_config('request.jwt.claims',json_build_object('sub',id,'role','authenticated')::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',id,'role','authenticated','session_id',id,'aal',case when id='95000000-0000-4000-8000-000000000003' then 'aal2' else 'aal1' end)::text,true);
 end;$$;
 create function pg_temp.payload(extra jsonb default '{}') returns jsonb language sql as $$
  select coalesce((select jsonb_build_object('display_name',p.display_name,'business_name',p.business_name,'bio',p.bio,
