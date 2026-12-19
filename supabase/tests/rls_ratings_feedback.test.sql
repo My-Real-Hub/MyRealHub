@@ -19,6 +19,10 @@ update auth.users set email_confirmed_at=now() where id::text like '93000000-%';
 update public.profiles
 set role = 'admin'
 where id = '93000000-0000-4000-8000-000000000005';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('93000000-0000-4000-8000-000000000005','93000000-0000-4000-8000-000000000005','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('93000000-0000-4000-8000-000000000005','93000000-0000-4000-8000-000000000005','93000000-0000-4000-8000-000000000005','aal2');
 delete from public.profiles
 where id = '93000000-0000-4000-8000-000000000006';
 
@@ -94,7 +98,7 @@ reset role;
 -- Exercise successful administrator operations against existing records.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '93000000-0000-4000-8000-000000000005', true);
-select set_config('request.jwt.claims', '{"sub":"93000000-0000-4000-8000-000000000005","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"93000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2","session_id":"93000000-0000-4000-8000-000000000005"}', true);
 select is((select count(*) from public.get_admin_provider_ratings('93000000-0000-4000-8000-000000000101')), 3::bigint, 'administrator can inspect visible, hidden, and removed ratings');
 select is((select reviewer_email from public.get_admin_provider_ratings('93000000-0000-4000-8000-000000000101') where id = '93000000-0000-4000-8000-000000000201'), 'r1-rating-customer-a@example.invalid'::text, 'guarded administrator API retains necessary reviewer identity');
 select results_eq(
@@ -250,7 +254,7 @@ reset role;
 -- Confirm denied callers did not change administrator state or other accounts.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '93000000-0000-4000-8000-000000000005', true);
-select set_config('request.jwt.claims', '{"sub":"93000000-0000-4000-8000-000000000005","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"93000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2","session_id":"93000000-0000-4000-8000-000000000005"}', true);
 select ok((select status = 'resolved' and internal_notes = 'R1 updated private administrator note' and reviewed_by = '93000000-0000-4000-8000-000000000005'::uuid from public.get_admin_platform_feedback(null, null, 100) where id = '93000000-0000-4000-8000-000000000301'), 'denied callers leave administrator feedback status and private notes unchanged');
 select ok((select status = 'reviewing' and internal_notes = 'R1 private administrator provider note' from public.get_admin_platform_feedback(null, null, 100) where id = '93000000-0000-4000-8000-000000000303'), 'denied provider edits leave unrelated administrator notes unchanged');
 select results_eq(

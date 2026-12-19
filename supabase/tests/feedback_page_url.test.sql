@@ -9,11 +9,15 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('b9600000-0000-4000-8000-000000000002','url-b@example.invalid',now(),'{}'),
  ('b9600000-0000-4000-8000-000000000003','url-admin@example.invalid',now(),'{}');
 update public.profiles set role='admin' where id='b9600000-0000-4000-8000-000000000003';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('b9600000-0000-4000-8000-000000000003','b9600000-0000-4000-8000-000000000003','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('b9600000-0000-4000-8000-000000000003','b9600000-0000-4000-8000-000000000003','b9600000-0000-4000-8000-000000000003','aal2');
 create function pg_temp.id(n integer) returns uuid language sql immutable as $$
  select ('b9600000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid;
 $$;
 create function pg_temp.actor(n integer) returns void language plpgsql as $$begin
- perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',pg_temp.id(n))::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',pg_temp.id(n),'session_id',pg_temp.id(n),'aal',case when pg_temp.id(n)='b9600000-0000-4000-8000-000000000003' then 'aal2' else 'aal1' end)::text,true);
  perform set_config('request.jwt.claim.role','authenticated',true);
  perform set_config('request.jwt.claim.sub',pg_temp.id(n)::text,true);
 end;$$;

@@ -1,9 +1,38 @@
 # Final prelaunch deferred items
 
-Updated December 11, 2026. At the owner's request, professional review and
-comparable external engagements are postponed to the final prelaunch stage.
-Continue independent technical work now. This is a deferral of timing, not a
-record that an unperformed review passed or a waiver of applicable obligations.
+Updated December 18, 2026. The owner postponed professional review and
+comparable external engagements on December 11 and remaining R10 backup
+work on December 18. All outstanding acceptance items remain open.
+
+## R10 Production backups — required before public launch
+
+The owner will choose a free or paid approach at final prelaunch. No
+provider, purchase, region, retention period or live export is approved
+by this entry. Until a complete independent copy has been verified,
+loss of Production records or uploads may be unrecoverable.
+
+The [checkpoint 5 record](r10-checkpoint-5-backup-recovery.md) preserves
+the procedure and the successful 43-second encrypted **synthetic** drill
+at `3d962d4`. Keep the automatic CI drill. It covers selected records and
+files on a disposable stack. It cannot establish Production recoverability.
+
+The owner and operator must close these items before launch.
+
+- [ ] Choose the provider and operating cost, review region and processor
+  handling, and approve retention, version protection, holds and expiry.
+- [ ] Configure scheduled encrypted backups of database, Auth, configuration
+  and actual bytes in both Storage buckets. Verify complete offsite copies
+  against a protected catalog. Separate writer and recovery access and
+  prove recovery of the keys independently of the primary laptop.
+- [ ] Test failed and overdue backup alerts and confirm owner receipt
+  including recovery. Existing availability checks do not cover backup age.
+- [ ] Recover a representative offsite set in isolation. Block delivery,
+  network jobs, cleanup and erasure before replay. Reconcile R9 deletions,
+  holds and quarantines. Check file integrity, authorization and usable
+  service, then verify disposal.
+- [ ] Record UTC evidence for a recovery point within **24 hours** and
+  recovery through usable service within **four hours**. Resolve any
+  shortfall before accepting the result. An app rollback cannot close this item.
 
 ## Items to revisit together
 

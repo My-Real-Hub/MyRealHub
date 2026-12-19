@@ -12,6 +12,11 @@ values
   ('90000000-0000-4000-8000-000000000003', 'audit-admin@example.invalid', '{}'),
   ('90000000-0000-4000-8000-000000000004', 'audit-orphan@example.invalid', '{}');
 update public.profiles set role = 'admin' where id = '90000000-0000-4000-8000-000000000003';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+update auth.users set email_confirmed_at=now() where id='90000000-0000-4000-8000-000000000003';
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('90000000-0000-4000-8000-000000000003','90000000-0000-4000-8000-000000000003','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('90000000-0000-4000-8000-000000000003','90000000-0000-4000-8000-000000000003','90000000-0000-4000-8000-000000000003','aal2');
 delete from public.profiles where id = '90000000-0000-4000-8000-000000000004';
 
 select ok(not has_function_privilege('anon', 'public.moderate_provider_rating(uuid,text)', 'EXECUTE'), 'moderate_provider_rating: anonymous execution denied');
@@ -64,7 +69,7 @@ reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000003', true);
-select set_config('request.jwt.claims', '{"sub":"90000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"90000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2","session_id":"90000000-0000-4000-8000-000000000003"}', true);
 select throws_ok($test$select * from public.moderate_provider_rating('90000000-0000-4000-8000-000000000099', 'hidden')$test$, '42501', 'rating_not_found', 'moderate_provider_rating: administrator passes role check and reaches record validation');
 select lives_ok($test$select * from public.get_admin_provider_ratings('90000000-0000-4000-8000-000000000099')$test$, 'get_admin_provider_ratings: administrator allowed');
 select lives_ok($test$select * from public.get_admin_platform_growth_counts()$test$, 'get_admin_platform_growth_counts: administrator allowed');

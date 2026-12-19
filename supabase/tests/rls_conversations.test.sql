@@ -18,6 +18,10 @@ values
   ('92000000-0000-4000-8000-000000000099', 'conversations-orphan@example.invalid', '{}');
 update public.profiles set role = 'admin'
 where id = '92000000-0000-4000-8000-000000000091';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('92000000-0000-4000-8000-000000000091','92000000-0000-4000-8000-000000000091','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('92000000-0000-4000-8000-000000000091','92000000-0000-4000-8000-000000000091','92000000-0000-4000-8000-000000000091','aal2');
 delete from public.profiles
 where id = '92000000-0000-4000-8000-000000000099';
 
@@ -255,7 +259,7 @@ reset role;
 -- Administrators retain their explicitly authorized operational visibility.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '92000000-0000-4000-8000-000000000091', true);
-select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000091","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"92000000-0000-4000-8000-000000000091","role":"authenticated","aal":"aal2","session_id":"92000000-0000-4000-8000-000000000091"}', true);
 select is((select count(*) from public.contact_requests where id in (pg_temp.inquiry_a(), '92000000-0000-4000-8200-000000000002', '92000000-0000-4000-8200-000000000003')), 3::bigint, 'administrator retains authorized inquiry metadata visibility');
 select is((select count(*) from public.provider_profiles where id = '92000000-0000-4000-8100-000000000013'), 1::bigint, 'administrator can inspect draft listings');
 select is((select count(*) from public.provider_notification_preferences where provider_profile_id in ('92000000-0000-4000-8100-000000000011', '92000000-0000-4000-8100-000000000012', '92000000-0000-4000-8100-000000000013')), 3::bigint, 'administrator retains authorized notification preference visibility');

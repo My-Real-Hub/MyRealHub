@@ -9,12 +9,16 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
  select pg_temp.id(n),'reply-'||n||'@example.invalid',case when n=6 then null else now() end,
  case when n=3 then '{"role":"provider"}'::jsonb else '{}'::jsonb end from generate_series(1,6) n;
 update public.profiles set role='admin' where id=pg_temp.id(4);
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values(pg_temp.id(4),pg_temp.id(4),'totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values(pg_temp.id(4),pg_temp.id(4),pg_temp.id(4),'aal2');
 delete from public.profiles where id=pg_temp.id(5);
 insert into public.platform_feedback(id,type,title,description,reporter_user_id,updated_at)
  select pg_temp.id(100+n),'bug','Reply test','Synthetic report',pg_temp.id(n),'2000-01-01'::timestamptz
  from generate_series(1,2) n;
 create function pg_temp.actor(n integer) returns void language plpgsql as $$begin
- perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',pg_temp.id(n))::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',pg_temp.id(n),'session_id',pg_temp.id(n),'aal',case when pg_temp.id(n)=pg_temp.id(4) then 'aal2' else 'aal1' end)::text,true);
  perform set_config('request.jwt.claim.role','authenticated',true);perform set_config('request.jwt.claim.sub',pg_temp.id(n)::text,true);
 end;$$;
 set local role anon;

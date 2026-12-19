@@ -58,6 +58,27 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile | null> 
   };
 });
 
+// The database verifies the signed AAL claim against the current Auth session,
+// enrolled factor and canonical profile. A failed or missing RPC grants nothing.
+export const administratorAssurance = cache(async () => {
+  const profile = await getCurrentProfile();
+  if (profile?.role !== "admin") return "unavailable";
+  const supabase = await getServerSupabaseClient();
+  const { data, error } = await supabase.rpc("admin_session_verified");
+  if (error || typeof data !== "boolean") return "unavailable";
+  return data ? "verified" : "challenge";
+});
+
+export async function administratorVerified() {
+  return (await administratorAssurance()) === "verified";
+}
+
+async function enforceAdminVerification(role: ProfileRole) {
+  if (role === "admin" && !(await administratorVerified())) {
+    redirect("/admin/verify");
+  }
+}
+
 export async function requireProfileRole(requiredRole: ProfileRole) {
   const profile = await getCurrentProfile();
 
@@ -69,6 +90,7 @@ export async function requireProfileRole(requiredRole: ProfileRole) {
     redirect(getDashboardPathForRole(profile.role));
   }
 
+  await enforceAdminVerification(profile.role);
   return profile;
 }
 
@@ -85,5 +107,6 @@ export async function requireProfileCapability(
     redirect(getDashboardPathForRole(profile.role));
   }
 
+  if (requiredCapability === "administer_platform") await enforceAdminVerification(profile.role);
   return profile;
 }

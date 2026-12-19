@@ -1,12 +1,22 @@
 # R10 checkpoint 5 — Backup and isolated recovery
 
-**In progress, December 18, 2026.** The owner coordinates recovery, controls
+**Synthetic drill passed. Production backup acceptance deferred to final
+prelaunch by the owner on December 18, 2026.** The
+[launch checklist](final-prelaunch-deferred-items.md#r10-production-backups--required-before-public-launch)
+tracks the remaining work. Continue checkpoint 6 independently. The
+provider, free or paid plan and settings below are proposals only.
+
+The owner coordinates recovery, controls
 offsite access and authorizes any return to service. The operator records
 UTC times, the recovered data boundary and verification results. No live
 export, account creation, purchase, hosted restore or schedule change took
 place during the work below.
 
 ## Evidence so far
+
+Checkpoint 6 adds a separate [administrator MFA test](r10-checkpoint-6-operations.md#administrator-mfa)
+after the timed restore, using only the disposable restored account.
+The earlier restore result does not establish that MFA passed.
 
 - The owner synced checkpoint 4 at `fa8e29a`. Both [previous CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50384930459)
   passed before the new drill was added.
@@ -44,7 +54,7 @@ place during the work below.
   The fresh stack, archive validation, database replay, isolation and
   restored user, identity, profile and hold assertions passed before
   that phase. The log did not distinguish individual file operations.
-  File recovery and exclusion remain unverified. Access, login and final
+  That run did not verify file recovery or exclusion. Access, login and final
   isolation checks were not reached. Stack cleanup succeeded at 21:04:20 UTC.
 - **Local follow-up passed.** A loopback Storage SDK test on Node 24.16.0
   closed the source connections during a synchronous restart. The first
@@ -55,7 +65,25 @@ place during the work below.
   It retains the original integrity and permission checks and does not
   retry or overwrite a failed upload. All 430 unit tests including the new
   regression, focused lint, type checking and the local target refusal passed.
-- **Pending** — a successful GitHub drill, offsite destination and recovery
+- **Synthetic Supabase recovery passed at `3d962d4`.** Both jobs in
+  [run 50388513409](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50388513409)
+  passed on the first attempt with the connection fix. The
+  [database job](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50388513409/job/155459885699)
+  passed all 1,591 SQL assertions in 29 files. On December 18 the drill
+  step ran from 21:14:16 to 21:15:03 UTC. Its internal timer measured
+  **43 seconds** from starting source removal through final isolation.
+  The fixture age at verification was also 43 seconds. Cleanup passed
+  at 21:15:14 UTC.
+  - The fresh stack restored the synthetic Auth user, identity, profile
+    with avatar reference and privacy hold from four tables.
+  - Both retained PNGs matched. The excluded file stayed absent. The
+    public image loaded, anonymous access to the private screenshot was
+    denied, and the restored owner signed in and read the profile and
+    held screenshot. Dispatch, schedules, cleanup and erasure stayed off.
+  - The runner used a temporary local archive and disposable key. These
+    timings exclude offsite retrieval, independent key recovery and
+    restoring a complete Production service.
+- **Deferred to prelaunch** — offsite destination and recovery
   credentials, a scheduled complete backup, independent failure and age
   alerts, and a representative recovery using the offsite copy. Neither
   recovery objective is established.
@@ -103,7 +131,7 @@ the first file capture. It does not measure the age of a real recovery
 point. The runner has ordinary CI network access and must never receive
 Production data or credentials.
 
-## Proposed offsite arrangement — owner decision pending
+## Proposed offsite arrangement — deferred to prelaunch
 
 Use a dedicated private Backblaze B2 bucket outside the application and
 Supabase accounts. The [first 10 GB of storage](https://www.backblaze.com/cloud-storage/transaction-pricing)

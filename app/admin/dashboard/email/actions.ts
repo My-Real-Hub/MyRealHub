@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentProfile } from "@/lib/auth/session";
+import { administratorVerified, getCurrentProfile } from "@/lib/auth/session";
 import { getInquiryWorkerSecret } from "@/lib/email/inquiry-worker-signature";
 import { emailOperationError, type EmailOperationFormState } from "@/lib/inquiries/email-operations";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
@@ -20,7 +20,8 @@ function invalidForm(): EmailOperationFormState {
 }
 async function administratorMatches(form: FormData) {
   const profile = await getCurrentProfile();
-  return profile?.role === "admin" && profile.id === field(form, "administratorId");
+  return profile?.role === "admin" && profile.id === field(form, "administratorId")
+    && await administratorVerified();
 }
 export async function recoverInquiryEmail(
   _previous: EmailOperationFormState, form: FormData,

@@ -1,6 +1,7 @@
 // GitHub-hosted disposable stack only. No user-selected URL, dump, key or file path.
 import { spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -81,6 +82,56 @@ async function download(client, bucket, path) {
   const result = await client.storage.from(bucket).download(path);
   requirePass(!result.error && result.data);
   return Buffer.from(await result.data.arrayBuffer());
+}
+
+// Simulate an authenticator for the just-created disposable factor only.
+// Never accept a key from disk, an argument, or the environment.
+async function testAdministrator(target, uid, email, password) {
+  stage = 'disposable administrator password-only denial';
+  requireRunner();
+  requirePass(stack().id === target.id);
+  const client = target.anonymous;
+  const check = async expected => {
+    const status = await client.rpc('admin_session_verified');
+    requirePass(!status.error && status.data === expected);
+    const dashboard = await client.rpc('get_admin_platform_growth_counts');
+    requirePass(expected ? !dashboard.error : dashboard.error?.code === '42501');
+  };
+  target.sql("update public.profiles set role='admin' where id='" + uid + "';");
+  await check(false);
+  stage = 'disposable administrator enrollment';
+  const enrollment = await client.auth.mfa.enroll({ factorType: 'totp', issuer: 'MyRealHub' });
+  requirePass(!enrollment.error && enrollment.data?.totp?.secret);
+  const { id, totp } = enrollment.data;
+  const bits = [...totp.secret.replace(/=+$/, '')].map(letter => {
+    const i = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(letter);
+    requirePass(i >= 0);
+    return i.toString(2).padStart(5, '0');
+  }).join('');
+  const key = Buffer.from(bits.match(/.{8}/g).map(byte => Number.parseInt(byte, 2)));
+  async function verify() {
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const mac = createHmac('sha1', key).update(counter).digest();
+    const code = String((mac.readUInt32BE(mac[19] & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
+    const result = await client.auth.mfa.challengeAndVerify({ factorId: id, code });
+    requirePass(!result.error && result.data.user.id === uid);
+    await check(true);
+  }
+  await verify();
+  stage = 'fresh password session requires a new code';
+  requirePass(!(await client.auth.signOut({ scope: 'local' })).error);
+  requirePass(!(await client.auth.signInWithPassword({ email, password })).error);
+  await check(false);
+  const factors = await client.auth.mfa.listFactors();
+  requirePass(!factors.error && factors.data.totp.some(factor => factor.id === id));
+  // Wait for the next authenticator interval to avoid reusing a code.
+  await delay(31000 - Date.now() % 30000);
+  stage = 'disposable administrator second sign-in';
+  await verify();
+  key.fill(0);
+  checkIsolation(target);
+  console.log('Synthetic admin MFA passed: enrollment, fresh sign-in, password-only denial and verified access');
 }
 
 async function drill() {
@@ -190,6 +241,7 @@ async function drill() {
     console.log(JSON.stringify({ synthetic: true, restoreSeconds: elapsed,
       fixtureAgeAtRestoreSeconds: Math.ceil((Date.now() - started) / 1000),
       verifiedTables: 4, filesVerified: 2, excluded: 1, login: true, privateAccessChecked: true, isolated: true }));
+    await testAdministrator(target, uid, email, password);
   });
 }
 

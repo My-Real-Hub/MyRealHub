@@ -29,10 +29,13 @@ After `54ed874` it moved to Ready Git Preview `596324d` at
 `https://my-real-gnbys8vcj-myrealhub2026-1861.vercel.app`
 (`dpl_2ghQNgR4D4NszsyiQUAQkmN7G9qK`). Staging now matches all 61 migrations.
 The [checkpoint 4 checks](r10-checkpoint-4-monitoring.md#verified-staging-rollout-december-16)
-confirmed both health endpoints and disabled mail. **The R10 branch alias
-moved to Production on December 18.** Use the unique Preview above for R10
-staging tests after verifying its identity. The develop alias stayed on its
-protected baseline.
+confirmed both health endpoints and disabled mail. The R10 branch alias
+moved to Production during the December 18 promotion. After checkpoint 5,
+direct lookup confirmed it returned to protected Preview `3d962d4`
+(`dpl_DbiXZF423gouFioinkNguuWdcjEd`). The develop alias stayed on its
+protected baseline. The [checkpoint 6 exercise](r10-checkpoint-6-operations.md#controlled-staging-exercise--passed)
+temporarily routed the R10 alias to the earlier `596324d` Preview and
+verified its return to `3d962d4`. Production and develop stayed unchanged.
 Keep this changing alias out of the staging callback list. Reconfirm its
 target after every sync.
 

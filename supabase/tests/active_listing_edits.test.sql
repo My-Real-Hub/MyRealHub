@@ -13,6 +13,10 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('94000000-0000-4000-8000-000000000007','active-banned@example.invalid',now(),'{"role":"provider"}');
 delete from public.profiles where id='94000000-0000-4000-8000-000000000005';
 update public.profiles set role='admin' where id='94000000-0000-4000-8000-000000000003';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('94000000-0000-4000-8000-000000000003','94000000-0000-4000-8000-000000000003','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('94000000-0000-4000-8000-000000000003','94000000-0000-4000-8000-000000000003','94000000-0000-4000-8000-000000000003','aal2');
 update auth.users set banned_until=now()+interval '1 day' where id='94000000-0000-4000-8000-000000000007';
 insert into public.categories(id,name,slug,is_active) values('94000000-0000-4000-8200-000000000001','Active category','active-category',true);
 insert into public.languages(id,name,slug,is_active) values
@@ -26,7 +30,7 @@ insert into public.service_regions(id,province_code,name,slug,is_active,center_l
  ('94000000-0000-4000-8200-000000000032','ON','Active region two','active-region-two',true,44,-76);
 create function pg_temp.identity(id uuid) returns void language plpgsql as $$begin
  perform set_config('request.jwt.claim.sub',coalesce(id::text,''),true);
- perform set_config('request.jwt.claims',json_build_object('sub',id,'role','authenticated')::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',id,'role','authenticated','session_id',id,'aal',case when id='94000000-0000-4000-8000-000000000003' then 'aal2' else 'aal1' end)::text,true);
 end;$$;
 create function pg_temp.payload(extra jsonb default '{}') returns jsonb language sql as $$
  select jsonb_build_object('display_name','Approved name','business_name','Approved business','bio','Approved biography',

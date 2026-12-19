@@ -64,7 +64,7 @@ jobs:
         # Keep the CLI's local connection and key summary out of the job log.
         run: npx --no-install supabase start > /dev/null
       - run: npm run test:db
-      - name: Restore an encrypted synthetic backup into a fresh disposable stack
+      - name: Restore a synthetic backup and test administrator MFA on a disposable stack
         env:
           DRILL_RUNNER: ${{ runner.environment }}
         run: node scripts/test-recovery-drill.mjs

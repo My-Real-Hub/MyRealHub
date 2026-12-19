@@ -13,6 +13,10 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('96000000-0000-4000-8000-000000000007','edit-banned@example.invalid',now(),'{"role":"provider"}');
 delete from public.profiles where id='96000000-0000-4000-8000-000000000006';
 update public.profiles set role='admin' where id='96000000-0000-4000-8000-000000000003';
+-- Synthetic verified session for this administrator only. Rolled back with the fixture.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at)
+ values('96000000-0000-4000-8000-000000000003','96000000-0000-4000-8000-000000000003','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal) values('96000000-0000-4000-8000-000000000003','96000000-0000-4000-8000-000000000003','96000000-0000-4000-8000-000000000003','aal2');
 update auth.users set banned_until=now()+interval '1 day' where id='96000000-0000-4000-8000-000000000007';
 insert into public.categories(id,name,slug,is_active) values ('96000000-0000-4000-8200-000000000001','Editor category','editor-category',true);
 insert into public.languages(id,name,slug,is_active) values
@@ -27,7 +31,7 @@ insert into public.service_regions(id,province_code,name,slug,is_active,center_l
  ('96000000-0000-4000-8200-000000000033','ON','Editor inactive region','editor-inactive-region',false,44,-78);
 create function pg_temp.identity(id uuid) returns void language plpgsql as $$begin
  perform set_config('request.jwt.claim.sub',coalesce(id::text,''),true);
- perform set_config('request.jwt.claims',json_build_object('sub',id,'role','authenticated')::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',id,'role','authenticated','session_id',id,'aal',case when id='96000000-0000-4000-8000-000000000003' then 'aal2' else 'aal1' end)::text,true);
 end;$$;
 create function pg_temp.payload(extra jsonb default '{}') returns jsonb language sql as $$
  select jsonb_build_object('display_name','Editor A','business_name','Editor business','bio','Original bio',
