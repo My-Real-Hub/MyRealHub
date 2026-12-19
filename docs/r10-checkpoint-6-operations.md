@@ -167,7 +167,8 @@ still expires February 27, 2027 UTC. Recheck both on renewal.
 
 ## Administrator MFA
 
-**Prepared locally. Hosted enforcement and enrollment are pending.**
+**Synced at `9b605e7`. A CI test correction, hosted enforcement and
+enrollment are pending verification.**
 Read-only checks found one active Production administrator and none with
 a verified Auth factor. Staging had no administrators. Both databases
 were at migration 61. Anonymous access to the Production dashboard
@@ -197,8 +198,36 @@ setting, database or deployment was changed during this review.
 Local lint, type checks, 433 unit tests and the production build passed.
 Chromium tested setup, returning sign-in, errors and account changes with
 simulated Auth responses. A synthetic PostgreSQL smoke test used stand-in
-functions to check the migration and session denial rules. Actual migration
-replay, SQL assertions and Supabase Auth verification are pending in CI.
+functions to check the migration and session denial rules.
+
+### December 18 verification after sync (Toronto)
+
+- [GitHub Actions run 50435363136](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50435363136)
+  matched the R10 branch and commit `9b605e7`. The application job passed,
+  including the component and end-to-end tests. The database job replayed
+  the migrations and the new `admin_mfa.test.sql` passed. One of 1,610
+  assertions across 30 SQL files failed. GitHub skipped the following
+  restore and Auth MFA drill.
+- The older email delivery test expected three private preferences for
+  an administrator without a verified session. The database returned zero.
+  The local test correction clears the prior simulated service claim,
+  checks denial before MFA, supplies a disposable verified session and
+  retains the three-row check and the server-only delivery safeguard.
+  A local PGlite simulation with the preference admin policy and migration
+  62 returned zero rows before MFA, three after and zero for the next
+  identity. The full SQL suite and Auth drill still need a new CI run.
+- Vercel reported [Preview `9b605e7`](https://my-real-pb6qzdrww-myrealhub2026-1861.vercel.app)
+  Ready on the R10 branch. Anonymous `/admin/verify` redirected to Vercel
+  authentication (302). Both authorized health checks returned 200 and
+  the Supabase endpoint identified staging. These checks do not exercise
+  a signed-in administrator.
+- Supabase displayed TOTP (App Authenticator) enabled and the AAL1
+  session duration limit checked on both projects. This does not establish
+  that the owner enrolled. Staging matched the first 61 migrations with
+  only `20261219030000` pending. The signing and dispatch fences passed,
+  there was no worker secret, all six fixture counts were zero, no jobs
+  were active or HTTP calls queued, and dispatch, cleanup and erasure
+  remained disabled. No hosted changes were made.
 
 ### Rollout and verification
 
