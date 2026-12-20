@@ -1,5 +1,12 @@
 # R11 checkpoint 2 — Directory filtering and pagination
 
+**December 20 update:** the owner committed/synced implementation `c9f139e`.
+Its application CI job passed, while the full database job exposed four
+directory fixture assertion failures. The fixture correction below now passes
+the full migrated database locally. Its corrective commit/sync and new CI run,
+including the recovery/MFA drill, remain pending. No hosted migration or
+application promotion was performed. Checkpoint 2 remains open.
+
 **Local implementation and isolated checks passed December 19, 2026 (Toronto).**
 Full Supabase CI replay and hosted rollout remain open. The entry branch
 `MYR-58-R11-Performance-Search-Engine-Optimization-Accessibility-and-Browser-Compatibility`
@@ -101,6 +108,45 @@ run the database and rendered HTML checks alone.
   row policies and synthetic Auth helpers. CI must still replay the full
   migration chain on the pinned Supabase stack.
 
+## Full-schema fixture correction — December 20
+
+The [implementation CI run](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50692140836)
+matches `c9f139e`. Application checks, audit, components and E2E passed.
+The database job installed/replayed all 63 migrations, then failed directory
+assertions 3–6; the subsequent synthetic recovery/MFA drill was skipped.
+This is a fixture failure, distinct from the earlier R10 infrastructure issues.
+
+On the original laptop, a new unlinked disposable Supabase stack replayed all
+63 migrations without seed on the same Postgres image `17.11.0.006`. The
+original fixture reproduced exactly the four CI failures. Inspecting fixture
+state confirmed 20 active listings, listings 121/122 pending approval, and
+listing 123 still a draft. Existing relationship revision triggers had
+invalidated the two active approvals during language/specialty assignment.
+
+The fixture now constructs all 23 listings as drafts, adds the relationships,
+then publishes only the intended 22 listings with an approval timestamp under
+the trusted setup role. Listing 123 stays a draft. This follows the existing
+RLS fixture precedent. The ten directory assertions and expected results are
+unchanged. No trigger, policy, migration or application behavior changed.
+
+| Local full-schema check | Result |
+| --- | --- |
+| Original directory fixture | Reproduced failures 3, 4, 5 and 6: total 20 instead of 22, missing second page/combined result, zero specialty matches. |
+| Corrected directory fixture | All 10 assertions passed. |
+| Complete SQL regression | All 31 files / 1,621 tests passed. |
+| Final disposable state | 63 migration entries; zero Auth users, profiles, listings, inquiries, messages, Storage objects, active schedules and queued HTTP requests. |
+
+Only the test data construction and verification documentation changed.
+Application code was already green on this exact implementation and was not
+retested for the fixture-only correction. The local SQL suite does not replace
+the new GitHub CI run. Its synthetic recovery/MFA drill is deliberately limited
+to GitHub-hosted Linux and was not bypassed or repeated manually here.
+
+Sanitized local evidence is under ignored `audit-artifacts/r11/checkpoint2/`.
+The dedicated project is `myrealhub-r11-directory-ci-20261220`, separate from
+older local stacks and both hosted projects. Existing laptop credentials and
+hosted project links were not copied into it.
+
 ## Hosted handoff
 
 The read-only staging check matched all 62 existing versions in order.
@@ -110,8 +156,10 @@ listings, active schedules and queued HTTP requests. Dispatch, cleanup and
 account erasure were disabled. No migration was applied and no hosting
 settings changed.
 
-1. Owner commits and syncs the branch. Check both CI jobs and the protected
-   Preview revision. The new app depends on migration 63 for directory reads.
+1. Owner commits/syncs the fixture correction and notes on this same R11 branch;
+   the original `c9f139e` implementation handoff is already done. Verify both
+   new CI jobs, including SQL assertions and the synthetic recovery/MFA drill,
+   and the protected Preview revision. The app needs migration 63 for reads.
 2. With staging approval, recheck the project, dry-run the migration and
    apply only 63. Verify the [staging safeguards](r10-staging-runbook.md),
    public reads and protected Preview with the new schema. Keep the

@@ -751,6 +751,19 @@ Apply the migration before promoting the application. Concurrent performance
 acceptance, SEO, manual accessibility and real browser and device testing
 remain open.
 
+**December 20 CI correction:** implementation `c9f139e` is committed/synced.
+Its application job passed; the database job replayed all 63 migrations but
+failed four new directory assertions because relationship setup moved two
+active fixture listings to pending approval. The test now constructs drafts
+and publishes its intended 22 listings after setup, preserving the remaining
+draft and all ten assertions. On the original laptop's fresh, unlinked
+Supabase/Postgres `17.11.0.006` stack, the original four failures reproduced,
+the corrected ten assertions passed, and all 31 SQL files / 1,621 tests passed.
+No application, trigger, policy or hosted migration changed. The corrective
+commit/sync and new CI run, including its skipped recovery/MFA drill, remain
+pending. Staging and Production migration approvals remain separate;
+checkpoint 2 is open and checkpoint 3 has not started.
+
 ## Decision and current position
 
 **Keep the application in one repository.** It already has a backend: Next.js server actions/HTTP handlers and Supabase Postgres, Auth, and Storage. That is appropriate for this directory. A separate API repository would add deployments, authentication boundaries, and coordination without fixing the current problems. A background email worker can later live in this repository; consider a separate service when another client, workload isolation, or measured scaling needs justify it.

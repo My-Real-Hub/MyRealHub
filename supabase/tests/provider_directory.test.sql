@@ -20,13 +20,18 @@ values(pg_temp.directory_id(82),pg_temp.directory_id(80),'Directory specialty','
 insert into public.provider_profiles(id,user_id,category_id,business_name,slug,status)
 select pg_temp.directory_id(100+n),pg_temp.directory_id(n),pg_temp.directory_id(80),
   'Directory tie','directory-63-' || n,
-  (case when n=23 then 'draft' else 'active' end)::public.provider_profile_status
+  'draft'::public.provider_profile_status
 from generate_series(23,1,-1) n;
 insert into public.provider_languages(provider_profile_id,language_id)
 values(pg_temp.directory_id(121),pg_temp.directory_id(81));
 insert into public.provider_specialties(provider_profile_id,specialty_id)
 values(pg_temp.directory_id(121),pg_temp.directory_id(82)),
       (pg_temp.directory_id(122),pg_temp.directory_id(82));
+
+-- Finish trusted fixture construction before publication. Assignment triggers
+-- invalidate approval on active listings; provider 123 must remain a draft.
+update public.provider_profiles set status='active',approved_at=now()
+where id in (select pg_temp.directory_id(100+n) from generate_series(1,22) n);
 
 select ok(not (select prosecdef from pg_proc
   where oid='public.search_provider_directory(integer,uuid,uuid,uuid,uuid[],text,uuid[],uuid[])'::regprocedure),
