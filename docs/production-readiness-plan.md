@@ -548,10 +548,14 @@ the result. No alternate responder has been confirmed.
 - **Deferred.** The [prelaunch checklist](final-prelaunch-deferred-items.md)
   tracks Production backups, an isolated restore with uploaded files,
   proof of the recovery targets and the separate owner password update.
-- **Git handoff at review.** The local and remote R10 branch matched
-  `4310c1d`. The final documentation still needs owner commit, sync, CI
-  review and merge into `develop`. The notes require no new Production
-  deployment or migration.
+- **Git handoff complete.** The [documentation push](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50518306068)
+  passed at `a62bf14`. The separate [PR run](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50518365370)
+  passed application checks but hit a registry data limit pulling a
+  database image. Its SQL and recovery checks were skipped.
+  [PR 46](https://github.com/My-Real-Hub/MyRealHub/pull/46) merged as
+  `a678ab5` with the same tree. Both jobs passed on
+  [develop](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50518467443).
+  Production stayed at `4310c1d`.
 
 ### Evidence by checkpoint
 
@@ -730,6 +734,15 @@ old deployment retains its old backend snapshot. The owner's fresh Preview
 deployment, exact branch callback/binding checks and legacy-Preview handoff
 remain. No production app deployment or business-record mutation occurred.
 **Checkpoint 2 and R10 remain open pending that handoff.**
+
+## R11 status update — December 19, 2026
+
+**[Checkpoint 1](r11-checkpoint-1-directory-baseline.md) complete. R11 remains
+in progress.** The isolated 10,000-provider baseline reproduced incomplete
+results and oversized requests. The next checkpoint covers database filtering,
+stable pagination and index selection. No directory behavior, hosted schema
+or deployment changed. Concurrent performance acceptance, SEO, manual
+accessibility and real browser and device testing remain open.
 
 ## Decision and current position
 
