@@ -759,9 +759,21 @@ and publishes its intended 22 listings after setup, preserving the remaining
 draft and all ten assertions. On the original laptop's fresh, unlinked
 Supabase/Postgres `17.11.0.006` stack, the original four failures reproduced,
 the corrected ten assertions passed, and all 31 SQL files / 1,621 tests passed.
-No application, trigger, policy or hosted migration changed. The corrective
-commit/sync and new CI run, including its skipped recovery/MFA drill, remain
-pending. Staging and Production migration approvals remain separate;
+No application, trigger, policy or hosted migration changed. The owner then
+committed/synced the correction as `33ad09b`. Both jobs in
+[run 50694610139](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50694610139)
+passed after a database-only retry for image-registry throttling/runner port
+failure. The retry includes SQL assertions and the synthetic recovery/MFA
+drill; application checks passed without a retry. The exact Ready Preview
+returned healthy staging responses. A fresh guarded staging check and dry run
+confirmed history 62 and only migration 63 pending, with isolation safeguards
+intact. The owner then explicitly approved MyRealHub-Staging only. Migration
+63 is now applied there; all versions match source, the function body/grants
+and valid index are verified, and anonymous RPC reads and invalid-page
+rejection pass. The exact R11 Preview renders the empty directory and
+out-of-range recovery while preserving the keyword filter. The full staging
+guard passes; no hosted fixtures were loaded and no Production action was
+performed. Separate Production migration approval and owner promotion remain;
 checkpoint 2 is open and checkpoint 3 has not started.
 
 ## Decision and current position

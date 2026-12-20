@@ -1,14 +1,15 @@
 # R11 checkpoint 2 — Directory filtering and pagination
 
-**December 20 update:** the owner committed/synced implementation `c9f139e`.
-Its application CI job passed, while the full database job exposed four
-directory fixture assertion failures. The fixture correction below now passes
-the full migrated database locally. Its corrective commit/sync and new CI run,
-including the recovery/MFA drill, remain pending. No hosted migration or
-application promotion was performed. Checkpoint 2 remains open.
+**December 20 current outcome:** the owner committed/synced fixture correction
+`33ad09b`. Both jobs in [CI run 50694610139](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50694610139)
+passed after one database-only infrastructure retry, including SQL tests and
+the synthetic recovery/MFA drill. The owner then approved migration 63 for
+MyRealHub-Staging only. It is applied and verified there, including anonymous
+RPC reads, the exact Preview directory and staging safeguards. Separate
+Production approval/rollout remains. Checkpoint 2 is open.
 
 **Local implementation and isolated checks passed December 19, 2026 (Toronto).**
-Full Supabase CI replay and hosted rollout remain open. The entry branch
+At that point, full Supabase CI and hosted rollout were still unverified. The entry branch
 `MYR-58-R11-Performance-Search-Engine-Optimization-Accessibility-and-Browser-Compatibility`
 matched GitHub at `7d21cec`. Both [entry jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50562074558)
 passed on that checkpoint 1 commit. They predate migration 63.
@@ -147,6 +148,76 @@ The dedicated project is `myrealhub-r11-directory-ci-20261220`, separate from
 older local stacks and both hosted projects. Existing laptop credentials and
 hosted project links were not copied into it.
 
+## Corrective commit CI and Preview — December 20
+
+The clean checkout and synced R11 branch matched
+`33ad09b3114665b0bdc3421fb667c1eec0c1d6a2` (`FIX`). Its application job passed
+lint, generated types, TypeScript, unit/build checks, audit, components and E2E.
+
+The first database attempt failed before SQL tests: registry image pulls
+reported `Rate exceeded`, followed by a runner port-54322 binding failure.
+The failed database job alone was retried on the same commit, without debug
+logging or a source change. Attempt 2 passed startup, all migration replay,
+SQL tests, the synthetic recovery/administrator-MFA drill and cleanup. The
+application success was retained. This records both attempts rather than
+presenting the transient startup failure as a fixture regression or a skip
+as a pass.
+
+Preview `dpl_8bSqS97hq2TgRfCcf5kYpBswTzBJ` is Ready on that exact SHA and R11
+branch at `https://my-real-13arg5uw1-myrealhub2026-1861.vercel.app`.
+Authenticated `/api/health` returned 200 / `ok: true`; `/api/supabase/health`
+returned 200 / `ok: true` and staging project `ylughhlwfipftnqrwrim`.
+These are health/binding checks, not directory acceptance before its function
+is installed. The approved persistent callback origin was not changed.
+
+The original laptop's staging migration cache was refreshed from 60 to all 63
+tracked files after verifying the staging link and nonsecret pooler identity.
+Guarded read-only checks match the first 62 source versions exactly. The new
+function/index are absent, listings are zero, all schedules/dispatch/cleanup
+are off, the dispatcher is fenced and no HTTP requests are queued. A dry run
+lists only `20261220010000_paginate_provider_directory.sql`. No migration,
+application deployment, Auth configuration or Production setting changed.
+
+The short suggested commit-message preference is now recorded in `AGENTS.md`.
+The owner retains commit/sync control. Verification notes can be committed as
+`R11: Record CI verification`; they do not need a manual application redeploy.
+
+## Staging migration 63 — applied and verified December 20
+
+The owner explicitly approved only MyRealHub-Staging. The operator verified
+project `ylughhlwfipftnqrwrim`, the dedicated workdir link and pooler identity,
+the passing `33ad09b` CI revision, and all 63 cached/source migration files
+against that commit. Fresh read-only history matched the first 62 versions;
+the new function/index were absent and the dry run listed only
+`20261220010000_paginate_provider_directory.sql`.
+
+Only that migration was pushed. History now matches all 63 source versions.
+The installed function body matches the reviewed source, is stable/security
+invoker, uses an empty search path and forces custom plans. Anonymous and
+authenticated execution are granted; PUBLIC and service-role execution are
+not. The partial active-listing index is ready/valid with the expected business
+name and unique ID keys. No existing trigger, row policy, Auth setting or
+mail configuration was changed.
+
+| Staging verification | Observed result |
+| --- | --- |
+| Public PostgREST RPC | Anonymous page 1 and page 2 returned HTTP 200 / empty arrays, matching the empty staging dataset. Page 0 returned HTTP 400 / `invalid_directory_page` (`22023`). |
+| Full staging guard | `npm run check:staging` passed with all 63 versions. Dispatch, both cleanup flags and all schedules remain off; the signing key/HTTP dispatcher remain fenced, with no worker secret or queued HTTP request. |
+| Exact Ready Preview | `dpl_8bSqS97hq2TgRfCcf5kYpBswTzBJ` still matches R11 commit `33ad09b` and the observed R11 branch alias. |
+| `/search` | HTTP 200, `0 providers available` and the expected empty-directory message; no lookup/results error. |
+| `/search?page=2` | HTTP 200 with the expected unavailable-page state and a return-to-first-page link. |
+| Filtered unavailable page | The keyword remained in the first-page recovery link, which correctly omits the default page-one parameter. No load error. |
+
+No synthetic hosted fixtures were loaded. These checks establish empty-dataset
+integration on the actual staging deployment; nonempty ordering/filter and
+pagination correctness retains the isolated/full-CI evidence above. No new
+concurrency, real-device or browser-compatibility acceptance is claimed.
+
+Source/dry-run/application logs, definition digests, RPC results and sanitized
+Preview checks are under ignored `audit-artifacts/r11/checkpoint2/`. No
+Production command, application deployment, promotion, seed or email send was
+performed. Notes can be committed as `R11: Verify staging directory migration`.
+
 ## Hosted handoff
 
 The read-only staging check matched all 62 existing versions in order.
@@ -156,14 +227,11 @@ listings, active schedules and queued HTTP requests. Dispatch, cleanup and
 account erasure were disabled. No migration was applied and no hosting
 settings changed.
 
-1. Owner commits/syncs the fixture correction and notes on this same R11 branch;
-   the original `c9f139e` implementation handoff is already done. Verify both
-   new CI jobs, including SQL assertions and the synthetic recovery/MFA drill,
-   and the protected Preview revision. The app needs migration 63 for reads.
-2. With staging approval, recheck the project, dry-run the migration and
-   apply only 63. Verify the [staging safeguards](r10-staging-runbook.md),
-   public reads and protected Preview with the new schema. Keep the
-   synthetic dataset isolated.
+1. The corrective commit/sync, both CI jobs and Preview checks are complete
+   at `33ad09b`.
+2. Owner-approved staging migration 63, its exact installed definition/index,
+   public reads, Preview directory and [staging safeguards](r10-staging-runbook.md)
+   are verified. The large synthetic dataset remains isolated.
 3. Before any Production promotion, separately authorize and verify the
    additive migration on Production. Check for an appropriate index-build
    window because a normal index build can block listing writes. Keep the
