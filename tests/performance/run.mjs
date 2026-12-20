@@ -36,6 +36,7 @@ try {
     "package-lock.json", "postcss.config.mjs", "proxy.ts", "tsconfig.json"],
   { cwd: root, encoding: "utf8" });
   for (const path of sources.split("\0").filter(Boolean)) copy(path);
+  copy("supabase/migrations/20261220010000_paginate_provider_directory.sql");
   for (const name of ["package.json", "package-lock.json", "fixture.mjs", "measure.mjs", "directory.sql"]) {
     copy("tests/performance/" + name);
   }
@@ -43,7 +44,7 @@ try {
     run(cwd, process.env.npm_execpath, "ci", "--prefer-offline", "--no-audit", "--no-fund");
   }
   run(work, "node_modules/next/dist/bin/next", "build");
-  run(work, "tests/performance/measure.mjs");
+  run(work, "tests/performance/measure.mjs", ...process.argv.slice(2));
 } finally {
   // Only the fresh, private workspace created by this process.
   if (dirname(work) !== parent || realpathSync(work) !== work) throw new Error("Unexpected cleanup path");

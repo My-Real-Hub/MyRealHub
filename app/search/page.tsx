@@ -13,6 +13,7 @@ import { getServerSupabaseClient } from "@/lib/supabase/server";
 type SearchPageSearchParams = {
   category?: string | string[];
   language?: string | string[];
+  page?: string | string[];
   province?: string | string[];
   q?: string | string[];
   region?: string | string[];
@@ -46,20 +47,16 @@ type ProviderProfileRow = {
   business_name: string | null;
   display_name: string | null;
   bio: string | null;
-  phone: string | null;
   city: string | null;
-  province_state: string | null;
-  country: string | null;
-  service_area: string | null;
   profile_image_url: string | null;
   accept_new_inquiries: boolean | null;
 };
 
-type ProviderRelationRow = {
-  provider_profile_id: string;
-  language_id?: string;
-  service_region_id?: string;
-  specialty_id?: string;
+type DirectoryRow = ProviderProfileRow & {
+  language_ids: string[];
+  specialty_ids: string[];
+  service_region_ids: string[];
+  total_count: number;
 };
 
 type ProviderSearchFilters = {
@@ -87,26 +84,14 @@ type ProviderSearchData = {
   filters: ProviderSearchFilters;
   languages: LookupRow[];
   providers: ProviderSearchResult[];
+  total: number;
   serviceRegions: ServiceRegionLookupRow[];
   specialties: SpecialtyLookupRow[];
   subdivisions: SubdivisionOption[];
 };
 
-const providerSelectColumns = [
-  "id",
-  "slug",
-  "category_id",
-  "business_name",
-  "display_name",
-  "bio",
-  "phone",
-  "city",
-  "province_state",
-  "country",
-  "service_area",
-  "profile_image_url",
-  "accept_new_inquiries",
-].join(",");
+// Fixed by search_provider_directory. The caller cannot request a larger page.
+const pageSize = 20;
 const ratingValues = [1, 2, 3, 4, 5];
 const providerSearchFormId = "provider-search-form";
 const providerRegionControlId = "provider-region";
@@ -144,9 +129,6 @@ const broadLookupMatchTokens = new Set([
   "services",
   "support",
 ]);
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 type ProviderRatingSummaryRow = {
   provider_profile_id: string;
   average_rating: number | string | null;
@@ -220,28 +202,6 @@ function sanitizeSearchTerm(value: string) {
     .replace(/[%_*,()]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function getIlikeExpression(columns: string[], value: string) {
-  const sanitizedValue = sanitizeSearchTerm(value);
-
-  if (!sanitizedValue) {
-    return "";
-  }
-
-  return columns
-    .map((column) => `${column}.ilike.%${sanitizedValue}%`)
-    .join(",");
-}
-
-function getInExpression(column: string, values: string[]) {
-  const validValues = values.filter((value) => uuidPattern.test(value));
-
-  if (validValues.length === 0) {
-    return "";
-  }
-
-  return `${column}.in.(${validValues.join(",")})`;
 }
 
 function normalizeSearchText(value: string | null | undefined) {
@@ -400,12 +360,6 @@ function getKeywordLookupMatches(
   };
 }
 
-function intersectProviderIds(firstIds: string[], secondIds: string[]) {
-  const secondIdSet = new Set(secondIds);
-
-  return firstIds.filter((id) => secondIdSet.has(id));
-}
-
 function getProviderName(provider: ProviderSearchResult) {
   return (
     provider.business_name ??
@@ -518,7 +472,13 @@ function getActiveFilterCount(filters: ProviderSearchFilters) {
   ].filter(Boolean).length;
 }
 
-function getSearchReturnPath(query: SearchPageSearchParams) {
+function requestedPage(query: SearchPageSearchParams) {
+  const value = getSearchParam(query.page);
+  const page = Number(value);
+  return /^[1-9]\d{0,9}$/.test(value) && page <= 2147483647 ? page : 1;
+}
+
+function getSearchReturnPath(query: SearchPageSearchParams, page = requestedPage(query)) {
   const params = new URLSearchParams();
 
   (
@@ -539,89 +499,10 @@ function getSearchReturnPath(query: SearchPageSearchParams) {
       }
     });
 
+  if (page > 1) params.set("page", String(page));
   const queryString = params.toString();
 
   return `/search${queryString ? `?${queryString}` : ""}`;
-}
-
-async function getProviderIdsForRelation(
-  tableName:
-    | "provider_languages"
-    | "provider_service_regions"
-    | "provider_specialties",
-  filterColumn: "language_id" | "service_region_id" | "specialty_id",
-  filterValue: string,
-) {
-  const supabase = await getServerSupabaseClient();
-  const { data, error } = await supabase
-    .from(tableName)
-    .select("provider_profile_id")
-    .eq(filterColumn, filterValue);
-
-  if (error) {
-    return { ids: [] as string[], ok: false };
-  }
-
-  return {
-    ids: ((data ?? []) as ProviderRelationRow[]).map(
-      (row) => row.provider_profile_id,
-    ),
-    ok: true,
-  };
-}
-
-async function getProviderIdsForSpecialties(specialtyIds: string[]) {
-  if (specialtyIds.length === 0) {
-    return { ids: [] as string[], ok: true };
-  }
-
-  const supabase = await getServerSupabaseClient();
-  const { data, error } = await supabase
-    .from("provider_specialties")
-    .select("provider_profile_id")
-    .in("specialty_id", specialtyIds);
-
-  if (error) {
-    return { ids: [] as string[], ok: false };
-  }
-
-  return {
-    ids: Array.from(
-      new Set(
-        ((data ?? []) as ProviderRelationRow[]).map(
-          (row) => row.provider_profile_id,
-        ),
-      ),
-    ),
-    ok: true,
-  };
-}
-
-async function getProviderIdsForServiceRegions(serviceRegionIds: string[]) {
-  if (serviceRegionIds.length === 0) {
-    return { ids: [] as string[], ok: true };
-  }
-
-  const supabase = await getServerSupabaseClient();
-  const { data, error } = await supabase
-    .from("provider_service_regions")
-    .select("provider_profile_id")
-    .in("service_region_id", serviceRegionIds);
-
-  if (error) {
-    return { ids: [] as string[], ok: false };
-  }
-
-  return {
-    ids: Array.from(
-      new Set(
-        ((data ?? []) as ProviderRelationRow[]).map(
-          (row) => row.provider_profile_id,
-        ),
-      ),
-    ),
-    ok: true,
-  };
 }
 
 async function getSearchData(
@@ -698,308 +579,92 @@ async function getSearchData(
     categories,
     specialties,
   );
-  const keywordSpecialtyProviderIds =
-    await getProviderIdsForSpecialties(keywordLookupMatches.specialtyIds);
-  const keywordLookupError = keywordSpecialtyProviderIds.ok
-    ? null
-    : "Some keyword matches could not be applied.";
-  const lookupError =
-    categoriesResult.error ||
-    languagesResult.error ||
-    specialtiesResult.error ||
-    serviceRegionsResult.error ||
-    subdivisionsResult.error
-      ? "Some filter options could not be loaded."
+  const options = { categories, filters, languages, serviceRegions, specialties, subdivisions };
+  const empty = { ...options, total: 0, providers: [] };
+  if (categoriesResult.error || languagesResult.error || specialtiesResult.error ||
+      serviceRegionsResult.error || subdivisionsResult.error) {
+    // Never widen a filtered search when its lookup data is unavailable.
+    return { ...empty, errorMessage: "Some filter options could not be loaded. Please try again." };
+  }
+
+  const regionIds = filters.regionId
+    ? [filters.regionId]
+    : filters.provinceCode
+      ? serviceRegions.filter(region => region.province_code === filters.provinceCode).map(region => region.id)
       : null;
-  const filterErrorMessage = lookupError || keywordLookupError;
-  const relationFilters: string[][] = [];
-
-  if (filters.languageId) {
-    const languageProviderIds = await getProviderIdsForRelation(
-      "provider_languages",
-      "language_id",
-      filters.languageId,
-    );
-
-    if (!languageProviderIds.ok) {
-      return {
-        categories,
-        errorMessage: "Language filter could not be applied.",
-        filters,
-        languages,
-        providers: [],
-        serviceRegions,
-        specialties,
-        subdivisions,
-      };
-    }
-
-    relationFilters.push(languageProviderIds.ids);
+  const { data, error } = await supabase.rpc("search_provider_directory", {
+    page_number: requestedPage(query),
+    category_filter: filters.categoryId || null,
+    language_filter: filters.languageId || null,
+    specialty_filter: filters.specialtyId || null,
+    region_filters: regionIds,
+    keyword_filter: sanitizeSearchTerm(filters.keyword) || null,
+    keyword_categories: keywordLookupMatches.categoryIds,
+    keyword_specialties: keywordLookupMatches.specialtyIds,
+  });
+  if (error || !Array.isArray(data)) {
+    return { ...empty, errorMessage: "Provider results could not be loaded. Please try again." };
   }
 
-  if (filters.specialtyId) {
-    const specialtyProviderIds = await getProviderIdsForRelation(
-      "provider_specialties",
-      "specialty_id",
-      filters.specialtyId,
-    );
+  const providers = data as DirectoryRow[];
+  if (!providers.length) return { ...empty, errorMessage: null };
 
-    if (!specialtyProviderIds.ok) {
-      return {
-        categories,
-        errorMessage: "Specialty filter could not be applied.",
-        filters,
-        languages,
-        providers: [],
-        serviceRegions,
-        specialties,
-        subdivisions,
-      };
-    }
-
-    relationFilters.push(specialtyProviderIds.ids);
-  }
-
-  if (filters.regionId) {
-    const regionProviderIds = await getProviderIdsForRelation(
-      "provider_service_regions",
-      "service_region_id",
-      filters.regionId,
-    );
-
-    if (!regionProviderIds.ok) {
-      return {
-        categories,
-        errorMessage: "Area filter could not be applied.",
-        filters,
-        languages,
-        providers: [],
-        serviceRegions,
-        specialties,
-        subdivisions,
-      };
-    }
-
-    relationFilters.push(regionProviderIds.ids);
-  } else if (filters.provinceCode) {
-    const provinceServiceRegionIds = serviceRegions
-      .filter((region) => region.province_code === filters.provinceCode)
-      .map((region) => region.id);
-    const provinceProviderIds = await getProviderIdsForServiceRegions(
-      provinceServiceRegionIds,
-    );
-
-    if (!provinceProviderIds.ok) {
-      return {
-        categories,
-        errorMessage: "Region filter could not be applied.",
-        filters,
-        languages,
-        providers: [],
-        serviceRegions,
-        specialties,
-        subdivisions,
-      };
-    }
-
-    relationFilters.push(provinceProviderIds.ids);
-  }
-
-  const relationProviderIds =
-    relationFilters.length === 0
-      ? null
-      : relationFilters.reduce((currentIds, nextIds) =>
-          intersectProviderIds(currentIds, nextIds),
-        );
-
-  if (relationProviderIds?.length === 0) {
-    return {
-      categories,
-      errorMessage: filterErrorMessage,
-      filters,
-      languages,
-      providers: [],
-      serviceRegions,
-      specialties,
-      subdivisions,
-    };
-  }
-
-  let providerQuery = supabase
-    .from("provider_profiles")
-    .select(providerSelectColumns)
-    .eq("status", "active")
-    .order("business_name", { ascending: true, nullsFirst: false });
-
-  if (filters.categoryId) {
-    providerQuery = providerQuery.eq("category_id", filters.categoryId);
-  }
-
-  if (relationProviderIds) {
-    providerQuery = providerQuery.in("id", relationProviderIds);
-  }
-
-  const keywordExpression = getIlikeExpression(
-    ["business_name", "display_name", "bio", "service_area"],
-    filters.keyword,
+  const providerIds = providers.map(provider => provider.id);
+  const [ratings, savedProviderIds] = await Promise.all([
+    supabase.rpc("get_provider_rating_summaries", { target_provider_profile_ids: providerIds }),
+    currentUserId ? getSavedProviderIds(currentUserId, providerIds) : new Set<string>(),
+  ]);
+  const summaries = new Map(
+    ((ratings.data ?? []) as ProviderRatingSummaryRow[]).map(row => [row.provider_profile_id, row]),
   );
-  const keywordExpressions = [
-    keywordExpression,
-    getInExpression("category_id", keywordLookupMatches.categoryIds),
-    getInExpression("id", keywordSpecialtyProviderIds.ids),
-  ].filter(Boolean);
-
-  if (keywordExpressions.length > 0) {
-    providerQuery = providerQuery.or(keywordExpressions.join(","));
-  }
-
-  const { data: providerRows, error: providerError } = await providerQuery;
-
-  if (providerError) {
-    return {
-      categories,
-      errorMessage: "Provider results could not be loaded.",
-      filters,
-      languages,
-      providers: [],
-      serviceRegions,
-      specialties,
-      subdivisions,
-    };
-  }
-
-  const providers = (providerRows ?? []) as unknown as ProviderProfileRow[];
-  const providerIds = providers.map((provider) => provider.id);
-
-  if (providerIds.length === 0) {
-    return {
-      categories,
-      errorMessage: filterErrorMessage,
-      filters,
-      languages,
-      providers: [],
-      serviceRegions,
-      specialties,
-      subdivisions,
-    };
-  }
-
-  const [
-    providerLanguagesResult,
-    providerSpecialtiesResult,
-    providerServiceRegionsResult,
-    providerRatingSummariesResult,
-  ] =
-    await Promise.all([
-      supabase
-        .from("provider_languages")
-        .select("provider_profile_id,language_id")
-        .in("provider_profile_id", providerIds),
-      supabase
-        .from("provider_specialties")
-        .select("provider_profile_id,specialty_id")
-        .in("provider_profile_id", providerIds),
-      supabase
-        .from("provider_service_regions")
-        .select("provider_profile_id,service_region_id")
-        .in("provider_profile_id", providerIds)
-        .order("created_at"),
-      supabase.rpc("get_provider_rating_summaries", {
-        target_provider_profile_ids: providerIds,
-      }),
-    ]);
-  const savedProviderIds = currentUserId
-    ? await getSavedProviderIds(currentUserId, providerIds)
-    : new Set<string>();
-
-  const providerLanguageRows =
-    (providerLanguagesResult.data ?? []) as ProviderRelationRow[];
-  const providerSpecialtyRows =
-    (providerSpecialtiesResult.data ?? []) as ProviderRelationRow[];
-  const providerServiceRegionRows =
-    (providerServiceRegionsResult.data ?? []) as ProviderRelationRow[];
-  const languageIdsByProvider = new Map<string, string[]>();
-  const ratingSummariesByProvider = new Map<string, ProviderRatingSummaryRow>();
-  const serviceRegionIdsByProvider = new Map<string, string[]>();
-  const specialtyIdsByProvider = new Map<string, string[]>();
-
-  providerLanguageRows.forEach((row) => {
-    if (!row.language_id) {
-      return;
-    }
-
-    languageIdsByProvider.set(row.provider_profile_id, [
-      ...(languageIdsByProvider.get(row.provider_profile_id) ?? []),
-      row.language_id,
-    ]);
-  });
-
-  providerSpecialtyRows.forEach((row) => {
-    if (!row.specialty_id) {
-      return;
-    }
-
-    specialtyIdsByProvider.set(row.provider_profile_id, [
-      ...(specialtyIdsByProvider.get(row.provider_profile_id) ?? []),
-      row.specialty_id,
-    ]);
-  });
-
-  providerServiceRegionRows.forEach((row) => {
-    if (!row.service_region_id) {
-      return;
-    }
-
-    serviceRegionIdsByProvider.set(row.provider_profile_id, [
-      ...(serviceRegionIdsByProvider.get(row.provider_profile_id) ?? []),
-      row.service_region_id,
-    ]);
-  });
-
-  ((providerRatingSummariesResult.data ?? []) as ProviderRatingSummaryRow[])
-    .forEach((row) => {
-      ratingSummariesByProvider.set(row.provider_profile_id, row);
-    });
 
   return {
-    categories,
-    errorMessage:
-      filterErrorMessage ||
-      (providerLanguagesResult.error ||
-        providerSpecialtiesResult.error ||
-        providerServiceRegionsResult.error ||
-        providerRatingSummariesResult.error
-        ? "Some result details could not be loaded."
-        : null),
-    filters,
-    languages,
+    ...options,
+    total: Number(providers[0].total_count),
+    errorMessage: ratings.error ? "Some result details could not be loaded." : null,
     providers: providers.map((provider) => {
-      const ratingSummary = ratingSummariesByProvider.get(provider.id);
-
+      const rating = summaries.get(provider.id);
       return {
         ...provider,
-        averageRating: Number(ratingSummary?.average_rating ?? 0),
+        averageRating: Number(rating?.average_rating ?? 0),
         categoryName: getCategoryName(categories, provider.category_id),
         isSaved: savedProviderIds.has(provider.id),
-        languageNames: getNamesById(
-          languages,
-          languageIdsByProvider.get(provider.id) ?? [],
-        ),
-        ratingCount: Number(ratingSummary?.rating_count ?? 0),
-        serviceRegionNames: getNamesById(
-          serviceRegions,
-          serviceRegionIdsByProvider.get(provider.id) ?? [],
-        ),
-        specialtyNames: getNamesById(
-          specialties,
-          specialtyIdsByProvider.get(provider.id) ?? [],
-        ),
+        languageNames: getNamesById(languages, provider.language_ids),
+        ratingCount: Number(rating?.rating_count ?? 0),
+        serviceRegionNames: getNamesById(serviceRegions, provider.service_region_ids),
+        specialtyNames: getNamesById(specialties, provider.specialty_ids),
       };
     }),
-    serviceRegions,
-    specialties,
-    subdivisions,
   };
+}
+
+function DirectoryPagination({ query, total }: { query: SearchPageSearchParams; total: number }) {
+  const page = requestedPage(query);
+  const last = Math.ceil(total / pageSize);
+  if (last <= 1) return null;
+
+  function pageLink(target: number, label: string) {
+    return (
+      <Link
+        href={getSearchReturnPath(query, target) + "#search-results-heading"}
+        prefetch={false}
+        className="search-secondary-button"
+        aria-label={label + " page, page " + target}
+      >
+        {label}
+      </Link>
+    );
+  }
+
+  return (
+    <nav className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm" aria-label="Provider results pages">
+      {page > 1 && pageLink(page - 1, "Previous")}
+      <span aria-current="page" className="font-medium text-stone-700">
+        Page {page} of {last}
+      </span>
+      {page < last && pageLink(page + 1, "Next")}
+    </nav>
+  );
 }
 
 function FilterSelect({
@@ -1329,7 +994,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   }
   const currentProfile = await getCurrentProfile();
   const searchData = await getSearchData(query, currentProfile?.id ?? null);
+  const page = requestedPage(query);
   const returnPath = getSearchReturnPath(query);
+  const missingPage = page > 1 && !searchData.providers.length && !searchData.errorMessage;
   const activeFilterCount = getActiveFilterCount(searchData.filters);
   const filteredSpecialties = searchData.filters.categoryId
     ? searchData.specialties.filter(
@@ -1526,10 +1193,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 </p>
                 <h2
                   id="search-results-heading"
-                  className="mt-2 text-xl font-semibold tracking-tight text-stone-950 sm:text-2xl"
+                  tabIndex={-1}
+                  className="mt-2 scroll-mt-24 text-xl font-semibold tracking-tight text-stone-950 sm:text-2xl"
                 >
-                  {searchData.providers.length} provider
-                  {searchData.providers.length === 1 ? "" : "s"} available
+                  {missingPage ? "Page unavailable" : searchData.errorMessage && !searchData.total
+                    ? "Search unavailable"
+                    : `${searchData.total} provider${searchData.total === 1 ? "" : "s"} available`}
                 </h2>
               </div>
               {activeFilterCount > 0 ? (
@@ -1565,13 +1234,21 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                     returnPath={returnPath}
                   />
                 ))
-              ) : (
+              ) : missingPage ? (
+                <div className="rounded-2xl border border-stone-200 bg-white p-6">
+                  <p>There are no providers on this page.</p>
+                  <Link href={getSearchReturnPath(query, 1)} prefetch={false} className="search-primary-button mt-4">
+                    Return to first page
+                  </Link>
+                </div>
+              ) : searchData.errorMessage ? null : (
                 <EmptyState
                   hasFilters={activeFilterCount > 0}
                   regionName={selectedServiceRegion?.name ?? null}
                 />
               )}
             </div>
+            <DirectoryPagination query={query} total={searchData.total} />
           </section>
         </div>
       </section>

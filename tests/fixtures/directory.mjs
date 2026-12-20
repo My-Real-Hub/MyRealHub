@@ -17,6 +17,11 @@ const rows = new Map([
 ]);
 
 createServer((request, response) => {
+  if (request.method === "POST" && request.url === "/rest/v1/rpc/search_provider_directory") {
+    if (request.headers.apikey !== "audit-public-test-key") return response.writeHead(403).end();
+    request.resume();
+    return response.writeHead(200, { "Content-Type": "application/json" }).end("[]");
+  }
   if (request.method !== "GET") return response.writeHead(405).end();
   if (request.url === "/ready") return response.writeHead(204).end();
   const table = /^\/rest\/v1\/([a-z_]+)(?:\?|$)/.exec(request.url)?.[1];

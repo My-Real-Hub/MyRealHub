@@ -1,0 +1,124 @@
+# R11 checkpoint 2 — Directory filtering and pagination
+
+**Local implementation and isolated checks passed December 19, 2026 (Toronto).**
+Full Supabase CI replay and hosted rollout remain open. The entry branch
+`MYR-58-R11-Performance-Search-Engine-Optimization-Accessibility-and-Browser-Compatibility`
+matched GitHub at `7d21cec`. Both [entry jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50562074558)
+passed on that checkpoint 1 commit. They predate migration 63.
+
+## What changed
+
+- [Migration 63](../supabase/migrations/20261220010000_paginate_provider_directory.sql)
+  adds one partial index on active business names and IDs and a stable,
+  read-only directory function. It runs under the caller's existing grants
+  and row policies with an empty search path. Only active listings are
+  eligible, even for a signed-in owner who can read a draft directly.
+- The database intersects category, language, specialty, area and keyword
+  predicates before counting and slicing. Membership checks use `exists`
+  so multiple matching regions cannot duplicate a listing. Null regions
+  mean unrestricted, while an empty array matches nothing. A province
+  uses the active service region IDs already resolved by the page.
+- Order is business name ascending, nulls last, then the unique listing ID.
+  Each page has at most 20 records. Related IDs are returned in arrays
+  for those records only. No unbounded provider ID list travels in a URL.
+  The existing rating summary and signed-in saved state reads run in parallel
+  on the current page. No new subject records or file references are stored.
+  The [R9 schema check](../scripts/lib/data-request.mjs) now pins 63 migration
+  versions after review. Use tooling matching the target schema during rollout.
+- [The directory](../app/search/page.tsx) retains keyword lookup matching,
+  the service alias, location admission before database work, active filters,
+  profile slugs and save return paths. Previous and Next links disable
+  prefetch so a visible link cannot spend a location search allowance.
+  A submitted search starts on page one. Invalid page syntax defaults to
+  one. An empty later page offers the filtered first page. A failed lookup
+  or search shows an error instead of silently widening results.
+- The total reflects one query snapshot. Later pages use new snapshots.
+  A listing added, renamed or withdrawn between requests can move page
+  boundaries. The no-duplicates check uses an unchanged dataset.
+
+## Isolated evidence
+
+[Checkpoint 1](r11-checkpoint-1-directory-baseline.md) recorded the prior
+behavior. The updated [runner](../tests/performance/run.mjs) applies the
+actual migration to the reduced, isolated PGlite schema. Its local HTTP
+adapter now calls the function directly. The old adapter and test results
+are preserved at `7d21cec`.
+
+| Search | Previously accessible | Now reachable | Pages | First HTML before → after (KiB) |
+| --- | ---: | ---: | ---: | ---: |
+| All active | 1,000 | 9,500 | 475 | 5,625 → 153 |
+| Lawyers | 847 | 847 | 43 | 4,846 → 156 |
+| Lakeside | 1,000 | 1,355 | 68 | 5,674 → 156 |
+| Toronto | 1,000 | 4,612 | 231 | 5,666 → 154 |
+| English and Commercial | 48 | 413 | 21 | 329 → 161 |
+
+- Across 12 search cases, all 1,289 nonempty SQL pages matched the exact
+  ordered slices of independent uncapped queries. The first page beyond
+  each result set was empty. The cases also cover a 20-match keyword,
+  no matches, language, Ontario, service alias, category keyword and
+  specialty keyword. Cases overlap and must not be added as distinct users.
+- The server-rendered first, middle and last pages checked the total,
+  exact provider links, navigation and expected language tag counts.
+  No sampled cards lost language tags. Anonymous browse made seven backend
+  calls instead of ten. The longest observed backend request path including
+  its query was 105 bytes, down from 39,255. Payloads are uncompressed.
+- Chromium at 390 and 1366 pixels verified forward and backward navigation,
+  filter preservation, no horizontal overflow, the 13-card final combined
+  page, resubmission and recovery from an out-of-range page. These are
+  viewport tests. Real mobile devices, Safari and Firefox remain open.
+- The fixture runs `EXPLAIN ANALYZE` on the migration's inner query with
+  the same parameters. The planner selected the partial index for language
+  and region cases and the existing category index for Lawyers. Index
+  selection varies by predicate. Exact totals still require counting
+  matches. Deep offsets and broad substring searches need the checkpoint 3
+  load test before making a latency or capacity claim.
+- The initial full run hit a local socket reset. The test servers now
+  keep idle connections open for two minutes during long SQL traversals.
+  The rerun completed. Production connection settings are unchanged.
+
+Run from the repository root with Node 24, npm and local Playwright Chromium.
+
+```sh
+npm --prefix tests/performance run baseline -- --browser
+```
+
+The runner uses clean lockfile installs, a production-mode build and loopback
+ports 3190 and 3191. It requires no hosted accounts. Omit `--browser` to
+run the database and rendered HTML checks alone.
+
+### Additional checks
+
+- TypeScript, lint and 436 unit tests passed. The initial R9 schema check
+  refused the changed history until its review was recorded. The new
+  [page tests](../tests/directory-pagination.test.ts) use substitutes for
+  the signed-in customer, save and rating transports. They also verify
+  invalid page handling, private error suppression and failed lookups.
+- Five location component tests passed. The focused Chromium directory
+  and location suite passed 14 checks. Six opt-in hosted or live tile
+  cases were skipped.
+- All 10 [SQL assertions](../supabase/tests/provider_directory.test.sql)
+  passed in a separate in-memory pgTAP run with reduced tables, selected
+  row policies and synthetic Auth helpers. CI must still replay the full
+  migration chain on the pinned Supabase stack.
+
+## Hosted handoff
+
+The read-only staging check matched all 62 existing versions in order.
+Only `20261220010000` was pending. Neither the new index nor the function
+was present. The required read grants were present. Staging had zero
+listings, active schedules and queued HTTP requests. Dispatch, cleanup and
+account erasure were disabled. No migration was applied and no hosting
+settings changed.
+
+1. Owner commits and syncs the branch. Check both CI jobs and the protected
+   Preview revision. The new app depends on migration 63 for directory reads.
+2. With staging approval, recheck the project, dry-run the migration and
+   apply only 63. Verify the [staging safeguards](r10-staging-runbook.md),
+   public reads and protected Preview with the new schema. Keep the
+   synthetic dataset isolated.
+3. Before any Production promotion, separately authorize and verify the
+   additive migration on Production. Check for an appropriate index-build
+   window because a normal index build can block listing writes. Keep the
+   previous app live until the function is verified. Recheck the live
+   deployment, both health routes and directory after owner promotion.
+   No downgrade of the administrator MFA controls is required.

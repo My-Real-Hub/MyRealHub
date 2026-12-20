@@ -739,10 +739,17 @@ remain. No production app deployment or business-record mutation occurred.
 
 **[Checkpoint 1](r11-checkpoint-1-directory-baseline.md) complete. R11 remains
 in progress.** The isolated 10,000-provider baseline reproduced incomplete
-results and oversized requests. The next checkpoint covers database filtering,
-stable pagination and index selection. No directory behavior, hosted schema
-or deployment changed. Concurrent performance acceptance, SEO, manual
-accessibility and real browser and device testing remain open.
+results and oversized requests. Both [checkpoint 1 CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50562074558)
+passed at `7d21cec`.
+
+**[Checkpoint 2](r11-checkpoint-2-directory-pagination.md) passed local
+verification.** The directory now filters before paging, returns 20 cards
+per page and sorts ties by listing ID. Across 12 synthetic searches,
+1,289 nonempty database pages matched independent expectations. Migration
+63 and the application changes still need full CI and hosted verification.
+Apply the migration before promoting the application. Concurrent performance
+acceptance, SEO, manual accessibility and real browser and device testing
+remain open.
 
 ## Decision and current position
 
