@@ -37,7 +37,8 @@ before(async()=>{
  put("app/fixture.css",".myrealhub-location-map{height:280px}.hidden{display:none}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}");
  for(const path of ["app/search/page.tsx","components/providers/listing-review-notice.tsx",
   "components/providers/provider-location-search-fields.tsx",
-  "components/providers/location-picker-map.tsx","lib/location/types.ts","lib/service-regions.ts"])copy(path);
+  "components/providers/location-picker-map.tsx","lib/location/types.ts","lib/service-regions.ts",
+  "lib/seo.ts","lib/public-information.ts"])copy(path);
  put("lib/auth/roles.js","export const canJoinAsProvider=()=>false;");
  put("lib/auth/session.js","export const getCurrentProfile=async()=>null;");
  put("lib/saved-providers.js","export const getSavedProviderIds=async()=>new Set();");

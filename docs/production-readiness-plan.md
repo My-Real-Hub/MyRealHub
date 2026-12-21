@@ -838,6 +838,17 @@ integrity and full load evidence was reused. No hosted migration or app release
 occurred. The batched implementation now needs commit/sync for CI and the owner's
 Production build/live SEO verification. Checkpoint 4 and R11 remain open.
 
+**December 21 checkpoint 4 CI follow-up:** synced `c15c56c` matches the reviewed
+source. [CI run 50735303335](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50735303335)
+passed the database/recovery job, application checks and audit, but the component
+stage failed on the isolated navigation fixture's missing SEO dependencies;
+E2E was skipped. Copying the two new real helper modules fixes the fixture.
+Its failing case and clean full follow-up now pass: 88 enabled component checks,
+the build and 78 enabled E2E checks, with existing opt-in skips recorded.
+The exact Ready Preview has healthy Staging binding and the expected crawler
+exclusions. A corrected commit/new CI run and the owner's Production release
+remain; no application logic, assertion, timeout or hosted setting was weakened.
+
 ## Decision and current position
 
 **Keep the application in one repository.** It already has a backend: Next.js server actions/HTTP handlers and Supabase Postgres, Auth, and Storage. That is appropriate for this directory. A separate API repository would add deployments, authentication boundaries, and coordination without fixing the current problems. A background email worker can later live in this repository; consider a separate service when another client, workload isolation, or measured scaling needs justify it.

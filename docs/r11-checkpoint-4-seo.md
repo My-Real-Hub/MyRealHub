@@ -6,6 +6,14 @@ pending load-test harness and verification notes. Checkpoint 4 remains open for
 GitHub CI, the owner's Production build and live verification. No hosted
 migration, configuration or release was performed for this checkpoint.
 
+**Current CI outcome:** owner-synced `c15c56c` matches all reviewed files.
+[Run 50735303335](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50735303335)
+passed the database job, application checks/build, 446 unit tests and audit.
+The component stage failed because the isolated navigation fixture omitted the
+new SEO helper dependencies; CI's E2E stage was skipped. That fixture is now
+corrected locally, with full component/browser follow-up passing. A corrected
+commit and new CI run are required before the Production handoff.
+
 ## Indexing policy
 
 - Production homepage, support and active public provider pages are indexable.
@@ -81,10 +89,10 @@ No new database migration or vendor credential is required.
 
 ## Required handoff
 
-1. Commit/sync the current R11 implementation, pending load harness and notes.
-   This is now necessary for GitHub CI and a deployable revision; it is not a
-   separate documentation-only commit. Suggested message:
-   `R11: Add public metadata and crawler controls`.
+1. The owner committed/synced the implementation and batched load work as
+   `c15c56c`. Commit/sync the corrected navigation fixture and its CI notes so
+   GitHub can verify the fix. Suggested message:
+   `R11: Fix navigation test dependencies`.
 2. Verify both GitHub CI jobs and the exact Ready Preview. Preview must remain
    blocked from indexing and advertise no public sitemap entries.
 3. The owner builds/promotes the approved revision using **Production**
@@ -97,3 +105,36 @@ No new database migration or vendor credential is required.
    page URLs; do not reactivate test listings to manufacture hosted evidence.
 
 Only after that release check can checkpoint 4 close. R11 remains in progress.
+
+## CI follow-up — December 21
+
+The clean R11 workspace and remote matched
+`c15c56c301b7eb517e3cd5fe876881f9eb48f790`, and all 38 prepared source/note files
+matched their reviewed normalized digests. The database job passed migration
+replay, SQL tests, the synthetic recovery/MFA drill and cleanup. Application
+lint/types/unit/build and high-severity dependency audit passed. Component
+results were 87 passes, one failure and two optional visual-capture skips;
+the browser stage was not executed and is not reported as a CI pass.
+
+The failing real-Next location navigation fixture copied `app/search/page.tsx`
+without its new `lib/seo.ts` and `lib/public-information.ts` dependencies.
+Webpack rendered a missing-module overlay, so the unchanged map-control
+assertion timed out. The fixture now copies those two real helpers. No map,
+application, metadata, security, timeout or assertion behavior was changed.
+
+The original failing case now passes. A clean private follow-up then passed
+all 88 enabled component checks, its production-mode build and all 78 enabled
+E2E checks. Two optional visual captures and 12 existing opt-in live/role cases
+remain skipped; prior manual role/device work is not repeated or claimed as
+automated evidence. The temporary verification copy was removed.
+
+Ready Preview `dpl_C8eHKi77ZeuvL9TivSWrGZrH6jiV` is on exact source `c15c56c`.
+Protected connector reads returned 200, a healthy Staging binding, noindex
+headers, robots blocking all crawlers without advertising a sitemap, zero
+sitemap URLs and the Production support canonical. This verifies that source's
+Preview safeguards, not a Production release or the uncommitted fixture fix.
+
+The correction must be committed/synced to obtain new CI results. Suggested
+message: `R11: Fix navigation test dependencies`. The original CI failure is
+retained in the record. No retry of unchanged failing source, hosted migration,
+settings change, test-data load or Production promotion was performed.
