@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cache } from "react";
+import { privatePageMetadata, publicPageMetadata } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { ContactProviderForm } from "@/components/providers/contact-provider-form";
 import { ProviderRatingForm } from "@/components/providers/provider-rating-form";
@@ -183,7 +185,7 @@ function getServiceRegionNames(rows: ServiceRegionNameRow[], ids: string[]) {
     .filter((value): value is string => Boolean(value));
 }
 
-async function getPublicProviderProfile(identifier: string) {
+const getPublicProviderProfile = cache(async (identifier: string) => {
   const supabase = await getServerSupabaseClient();
   let providerQuery = supabase
     .from("provider_profiles")
@@ -305,6 +307,19 @@ async function getPublicProviderProfile(identifier: string) {
       specialtyIds,
     ),
   } satisfies PublicProviderProfile;
+});
+
+export async function generateMetadata({ params }: PublicProviderProfilePageProps) {
+  const { providerSlug } = await params;
+  if (!isProviderProfileId(providerSlug) && !isProviderProfileSlug(providerSlug)) return privatePageMetadata("Provider unavailable");
+  const provider = await getPublicProviderProfile(providerSlug);
+  if (!provider) return privatePageMetadata("Provider unavailable");
+  const name = getProviderName(provider);
+  const location = [provider.city, provider.province_state].filter(Boolean).join(", ");
+  const summary = provider.bio?.slice(0, 1000).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return publicPageMetadata({ title: `${name}${location ? ` in ${location}` : ""}`,
+    description: (summary || `View ${name}'s public listing${location ? ` in ${location}` : ""}, services and contact options on MyRealHub.`).slice(0, 160),
+    path: `/providers/${provider.slug || provider.id}` });
 }
 
 async function getProviderRatingData(

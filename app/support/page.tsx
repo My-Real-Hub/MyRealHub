@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ContactDetails } from "@/components/legal/contact-details";
 import { InformationPage, type InformationSection } from "@/components/legal/information-page";
-import { PUBLIC_SITE_URL, supportEmailHref } from "@/lib/public-information";
+import { supportEmailHref } from "@/lib/public-information";
 
-export const metadata: Metadata = {
-  title: "Support | MyRealHub",
+export const metadata = publicPageMetadata({
+  title: "Support",
   description: "Contact MyRealHub for account help, privacy requests and content reports. No login is required to email the team.",
-  alternates: { canonical: `${PUBLIC_SITE_URL}/support` },
-};
+  path: "/support",
+});
 
 const sections: InformationSection[] = [
   {

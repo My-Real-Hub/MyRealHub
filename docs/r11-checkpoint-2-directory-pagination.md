@@ -1,15 +1,16 @@
 # R11 checkpoint 2 — Directory filtering and pagination
 
-**December 20 current outcome:** migration 63 is applied and verified on both
-MyRealHub-Staging and Production under their separate owner approvals. The
-owner committed/synced the rollout plan as `6d01908`; both jobs in
+**Checkpoint 2 complete, December 20, 2026 (Toronto).** Migration 63 is applied
+and verified on both MyRealHub-Staging and Production under separate owner
+approvals. The owner released tested `6d01908` to Production; its
 [CI run 50698157264](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50698157264)
-passed on attempt 1. Application/SQL definitions are unchanged from the tested
-`74044b5` candidate. [Production database verification](r11-checkpoint-2-production-rollout.md#production-execution--verified-december-20)
-passed history, exact function, grants, index, anonymous RPC, existing operations
-and health checks. The current MFA-capable app is still live; the owner's R11
-application release and subsequent live directory verification remain.
-Checkpoint 2 is open.
+passed on attempt 1. [Live verification](r11-checkpoint-2-production-rollout.md#production-application-verification--checkpoint-2-complete)
+confirmed the actual deployment, Production binding, directory/empty-page
+behavior, preserved filters, healthy services and administrator login guards.
+Nonempty ordering/pagination retains the existing isolated/full-CI evidence;
+test listings remain inactive. R11 remains in progress; the separate
+[checkpoint 3 load run](r11-checkpoint-3-directory-load.md) has now passed.
+Verification notes can wait for the next required commit.
 
 **Local implementation and isolated checks passed December 19, 2026 (Toronto).**
 At that point, full Supabase CI and hosted rollout were still unverified. The entry branch
@@ -221,7 +222,7 @@ Preview checks are under ignored `audit-artifacts/r11/checkpoint2/`. No
 Production command, application deployment, promotion, seed or email send was
 performed. Notes can be committed as `R11: Verify staging directory migration`.
 
-## Hosted handoff
+## Hosted handoff — complete
 
 The read-only staging check matched all 62 existing versions in order.
 Only `20261220010000` was pending. Neither the new index nor the function
@@ -241,7 +242,13 @@ settings changed.
    [Production verification](r11-checkpoint-2-production-rollout.md#production-execution--verified-december-20)
    passed all 63 versions, installed function/grants/index, anonymous RPC reads,
    unchanged record counts, operations, administrator protection and health.
-4. The owner can now release R11 using Production environment variables.
-   Verify the actual live deployment, health routes, Production binding and
-   directory after that release. The existing MFA-capable app remains live
-   until then. No administrator-MFA downgrade or repeated enrollment is needed.
+4. The owner released R11 `6d01908` using Production environment variables.
+   The apex resolves to Ready Production `dpl_77aEYqWPuxKnUDfsmfLQuTfsxPae`.
+   [Live verification](r11-checkpoint-2-production-rollout.md#production-application-verification--checkpoint-2-complete)
+   passed directory states, keyword/profession/language preservation, both
+   health routes, Production client binding and administrator login guards.
+   The newer owner-synced `4200a23` differs only in verification documentation;
+   application and SQL definitions match the tested/deployed source.
+5. Checkpoint 2 is complete. Controlled concurrency/response-time acceptance,
+   SEO, manual accessibility and real browser/device checks remain within R11.
+   No extra commit or deployment is required for these completion notes.

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "baseline": "node run.mjs"
+    "baseline": "node run.mjs",
+    "load": "node load.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3"

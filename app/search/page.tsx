@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Form from "next/form";
+import { cache } from "react";
+import { publicPageMetadata } from "@/lib/seo";
 import { admitLocationSearch, LocationAdmissionError } from "@/lib/abuse/location";
 import { ProviderLocationSearchFields } from "@/components/providers/provider-location-search-fields";
 import { SaveProviderButton } from "@/components/providers/save-provider-button";
@@ -979,21 +981,48 @@ function EmptyState({
   );
 }
 
-export default async function SearchPage({ searchParams }: SearchPageProps) {
-  const query = await searchParams;
+// React cache is scoped to this render request. Metadata and page rendering
+// share one admission, profile read, directory RPC and saved/rating lookup.
+const getDirectoryContext = cache(async (queryKey: string) => {
+  const query = JSON.parse(queryKey) as SearchPageSearchParams;
   if (getSearchParam(query.province) || getSearchParam(query.region)) {
     try { await admitLocationSearch(); } catch (error) {
-      const message = error instanceof LocationAdmissionError ? error.message : "Location search is temporarily unavailable. Please try again later.";
-      return <main className="mx-auto max-w-3xl space-y-4 px-6 py-16">
-        <h1 className="text-2xl font-semibold">Location search is temporarily paused</h1>
-        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">{message}</p>
-        <div className="flex gap-6"><a href={getSearchReturnPath(query)} className="text-emerald-700 underline">Try this search again</a>
-          <Link href="/search" className="text-emerald-700 underline">Browse all providers</Link></div>
-      </main>;
+      return { admissionError: error instanceof LocationAdmissionError ? error.message : "Location search is temporarily unavailable. Please try again later." };
     }
   }
   const currentProfile = await getCurrentProfile();
   const searchData = await getSearchData(query, currentProfile?.id ?? null);
+  return { currentProfile, searchData };
+});
+
+function directoryContext(query: SearchPageSearchParams) {
+  return getDirectoryContext(JSON.stringify(query, Object.keys(query).sort()));
+}
+
+export async function generateMetadata({ searchParams }: SearchPageProps) {
+  const query = await searchParams;
+  const page = requestedPage(query);
+  const context = await directoryContext(query);
+  const filtered = Object.keys(query).some(key => key !== "page");
+  const validPage = query.page === undefined || query.page === String(page);
+  const available = "searchData" in context && context.searchData && !context.searchData.errorMessage && (page === 1 || context.searchData.providers.length > 0);
+  return publicPageMetadata({ title: `Find providers${page > 1 ? ` — page ${page}` : ""}`,
+    description: "Browse real estate service providers in Canada. Search by profession, specialty, language and service area.",
+    path: getSearchReturnPath(query), index: Boolean(!filtered && validPage && available) });
+}
+
+export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const query = await searchParams;
+  const context = await directoryContext(query);
+  if (!("searchData" in context) || !context.searchData) {
+    return <main className="mx-auto max-w-3xl space-y-4 px-6 py-16">
+        <h1 className="text-2xl font-semibold">Location search is temporarily paused</h1>
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">{context.admissionError}</p>
+        <div className="flex gap-6"><a href={getSearchReturnPath(query)} className="text-emerald-700 underline">Try this search again</a>
+          <Link href="/search" className="text-emerald-700 underline">Browse all providers</Link></div>
+      </main>;
+  }
+  const { currentProfile, searchData } = context;
   const page = requestedPage(query);
   const returnPath = getSearchReturnPath(query);
   const missingPage = page > 1 && !searchData.providers.length && !searchData.errorMessage;

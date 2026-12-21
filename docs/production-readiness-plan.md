@@ -735,21 +735,20 @@ deployment, exact branch callback/binding checks and legacy-Preview handoff
 remain. No production app deployment or business-record mutation occurred.
 **Checkpoint 2 and R10 remain open pending that handoff.**
 
-## R11 status update — December 19, 2026
+## R11 status update — December 20, 2026
 
 **[Checkpoint 1](r11-checkpoint-1-directory-baseline.md) complete. R11 remains
 in progress.** The isolated 10,000-provider baseline reproduced incomplete
 results and oversized requests. Both [checkpoint 1 CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50562074558)
 passed at `7d21cec`.
 
-**[Checkpoint 2](r11-checkpoint-2-directory-pagination.md) passed local
-verification.** The directory now filters before paging, returns 20 cards
-per page and sorts ties by listing ID. Across 12 synthetic searches,
-1,289 nonempty database pages matched independent expectations. Migration
-63 and the application changes still need full CI and hosted verification.
-Apply the migration before promoting the application. Concurrent performance
-acceptance, SEO, manual accessibility and real browser and device testing
-remain open.
+**[Checkpoint 2](r11-checkpoint-2-directory-pagination.md) complete.** The
+directory filters before paging, returns 20 cards per page and sorts ties by
+listing ID. Across 12 synthetic searches, 1,289 nonempty database pages matched
+independent expectations. CI, migration 63 on staging and Production, and the
+owner's Production application release are verified. Concurrent performance
+acceptance, SEO, manual accessibility and real browser/device testing remain
+open within R11.
 
 **December 20 CI correction:** implementation `c9f139e` is committed/synced.
 Its application job passed; the database job replayed all 63 migrations but
@@ -798,6 +797,46 @@ are preserved; health checks pass and the live app remains `4310c1d`. See the
 [execution record](r11-checkpoint-2-production-rollout.md#production-execution--verified-december-20).
 The owner's R11 Production app release and live directory verification remain.
 Checkpoint 2 and R11 are still open; checkpoint 3 has not started.
+
+**December 20 Production release — checkpoint 2 complete:** the owner released
+tested `6d01908`; the apex and domain resolution identify Ready Production
+`dpl_77aEYqWPuxKnUDfsmfLQuTfsxPae`. The newer synced `4200a23` contains only
+verification-note changes. Live homepage/services, Production Supabase binding,
+empty directory, unavailable-page recovery, preserved keyword/profession/language
+filters and anonymous administrator login guards pass. Thirteen sampled client
+scripts/page HTML show no staging reference or server-secret/service-role key
+pattern. See the [live record](r11-checkpoint-2-production-rollout.md#production-application-verification--checkpoint-2-complete).
+Existing nonempty SQL/CI evidence is reused; test listings were not reactivated.
+R11 remains in progress; checkpoint 3 has not started. Per the owner's clarified
+workflow, these verification notes wait for the next necessary implementation
+commit and do not require an extra commit or deployment.
+
+**December 20 [checkpoint 3](r11-checkpoint-3-directory-load.md) complete:** a
+fresh unlinked local Supabase stack replayed all 63 migrations, preserved real
+grants/RLS and verified the 1,000-row API limit. With 10,000 synthetic providers
+(9,500 active), 25 concurrent anonymous visitors completed 3,750 measured searches
+across 15 cases after warm-up. All case p95 values were below one second
+(315.8–511.4 ms), with zero server/transport errors, timeouts, limited responses
+or incorrect result content. Real location quota rules remained enabled and
+their phases used separate windows. Cleanup, queues and isolated-resource
+removal passed. Existing full-CI and complete-traversal evidence was reused.
+These local figures exclude WAN, Vercel cold starts and hosted Free-plan
+contention. Runtime source/migrations are unchanged; new test files and notes
+wait for the next required commit. R11 remains open for SEO, manual accessibility
+and actual browser/device acceptance.
+
+**December 21 [checkpoint 4](r11-checkpoint-4-seo.md) locally verified:** public
+metadata now includes fixed Production canonical URLs and social previews;
+valid directory pages canonicalize separately, while filters/error states stay
+noindex. Private/auth pages and nonproduction HTTP responses are noindex;
+robots/sitemap follow the environment and preserve R9's draft-policy exclusions.
+The anonymous cursor sitemap reached all 9,500 active fixture providers beyond
+the API cap. Metadata/page sharing passed real render and database checks,
+including exactly one location charge per request. Clean lint/type/build checks,
+446 final unit tests and 14 focused Playwright checks passed. Existing role,
+integrity and full load evidence was reused. No hosted migration or app release
+occurred. The batched implementation now needs commit/sync for CI and the owner's
+Production build/live SEO verification. Checkpoint 4 and R11 remain open.
 
 ## Decision and current position
 

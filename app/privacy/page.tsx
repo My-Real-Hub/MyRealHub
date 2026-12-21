@@ -1,15 +1,14 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ContactDetails } from "@/components/legal/contact-details";
 import { InformationPage, type InformationSection } from "@/components/legal/information-page";
-import { OPERATING_LOCATION, PUBLIC_SITE_URL } from "@/lib/public-information";
+import { OPERATING_LOCATION } from "@/lib/public-information";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | MyRealHub",
+export const metadata = publicPageMetadata({
+  title: "Privacy Policy",
   description: "How MyRealHub handles account, listing, conversation, feedback and location information, and how to contact the team about privacy.",
-  alternates: { canonical: `${PUBLIC_SITE_URL}/privacy` },
-  robots: { index: false, follow: true },
-};
+  path: "/privacy", index: false,
+});
 
 const sections: InformationSection[] = [
   {

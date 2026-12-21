@@ -40,10 +40,29 @@ async function render(query: Record<string, string>, failure: "lookup" | "search
           }
         };
       }`,
-  }, { state, process: { env: { NODE_ENV: "production" } } });
-  const output = renderToStaticMarkup(await page.default({ searchParams: Promise.resolve(query) }));
-  return { output, state };
+  }, { state, process: { env: { NODE_ENV: "production", VERCEL_ENV: "production" } } });
+  const searchParams = Promise.resolve(query);
+  const metadata = await page.generateMetadata({ searchParams });
+  const output = renderToStaticMarkup(await page.default({ searchParams }));
+  return { output, state, metadata };
 }
+
+test("valid catalog pages have individual canonical URLs while filtered and invalid views are noindex", async () => {
+  const first = await render({});
+  assert.equal(first.metadata.alternates?.canonical, "https://myrealhub.ca/search");
+  assert.equal((first.metadata.robots as { index: boolean }).index, true);
+  const second = await render({ page: "2" });
+  assert.equal(second.metadata.alternates?.canonical, "https://myrealhub.ca/search?page=2");
+  assert.equal((second.metadata.robots as { index: boolean }).index, true);
+  for (const query of [{ q: "private query" }, { page: "0" }, { ignored: "private-token" }] as Record<string, string>[]) {
+    const result = await render(query);
+    assert.equal((result.metadata.robots as { index: boolean }).index, false);
+    assert.doesNotMatch(String(result.metadata.title), /private/);
+    assert.doesNotMatch(String(result.metadata.alternates?.canonical), /private-token/);
+  }
+  const failed = await render({}, "search");
+  assert.equal((failed.metadata.robots as { index: boolean }).index, false);
+});
 
 test("a signed-in directory page keeps the query and requests saved and rating state only for its cards", async () => {
   const { output, state } = await render({ q: "buyer & seller", page: "2", ignored: "discard" });

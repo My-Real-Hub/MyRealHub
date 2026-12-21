@@ -1,10 +1,11 @@
 # R11 checkpoint 2 — Production directory rollout
 
-**Production migration 63 applied and verified December 20, 2026 (Toronto).**
-The owner separately approved Production only after committing/syncing the
-plan. Database steps 1–4 below are complete. The owner retains application
-deployment/promotion control; that release has not occurred. Checkpoint 2
-remains open and checkpoint 3 has not started.
+**Checkpoint 2 complete, December 20, 2026 (Toronto).** The owner separately
+approved migration 63 for Production, then released tested R11 source
+`6d01908`. Database and live application verification passed. All six rollout
+steps below are complete; they remain documented for review. R11 is still in
+progress; [checkpoint 3 load results](r11-checkpoint-3-directory-load.md) are
+recorded separately.
 
 ## Release and environment evidence
 
@@ -16,7 +17,7 @@ remains open and checkpoint 3 has not started.
 | Candidate Preview | Ready `dpl_C24Rggfcce3a9cybYkxqV7JPm98t`, source `6d01908` (metadata verified). Directory integration retains the application-identical `74044b5` Preview evidence: `/search` returned 200 with the expected zero-result state and no load error; database health returned 200 / `ok: true` and staging `ylughhlwfipftnqrwrim`. |
 | Staging | MyRealHub-Staging, `ylughhlwfipftnqrwrim`: migration 63 applied and verified under the earlier staging-only approval. [Staging evidence](r11-checkpoint-2-directory-pagination.md#staging-migration-63--applied-and-verified-december-20). |
 | Production database | MyRealHub, `eywzwkfeghbhwtsnjuti`: all 63 source versions now match; migration `20261220010000` is applied and verified. |
-| Current Production app | `myrealhub.ca` still resolves to Ready Production `dpl_CqzCVDkPVPbmoAM2SoEjcexmeQT1`, source `4310c1d4362889f9311ee470cfe382dd88f353e4`. Both health routes returned 200 / `ok: true`; Auth identifies Production. |
+| Current Production app | `myrealhub.ca` resolves to Ready Production `dpl_77aEYqWPuxKnUDfsmfLQuTfsxPae`, source `6d0190848afb048a9cf0df773b20a619ea69eeac`. Both health routes return 200 / `ok: true`; Auth identifies Production. |
 
 The changes from `33ad09b` to `74044b5` are documentation and `AGENTS.md` only.
 Application, migration and fixture corrections retain the staging-tested
@@ -66,8 +67,8 @@ service nor closes that deferred work.
 
 ## Rollout sequence
 
-Database steps 1–4 are complete; owner application release and live directory
-verification in steps 5–6 remain.
+Database steps 1–4 and the owner release/live verification in steps 5–6 are
+complete. This sequence records the order used for the rollout.
 
 1. **Repeat the guards immediately before applying.** Confirm the approved
    branch/source, unchanged migration digest, Production operator identity and
@@ -166,5 +167,43 @@ approval preflight, dry run, the single push log, installed definitions,
 anonymous RPC/health results and CI/alias evidence are under the ignored
 `audit-artifacts/r11/checkpoint2/` folder.
 
-**Next: the owner releases the tested R11 source using Production variables,
-then the actual live directory is verified.** R11 and checkpoint 2 remain open.
+The owner subsequently released the tested R11 application. The completed live
+verification is recorded below.
+
+## Production application verification — checkpoint 2 complete
+
+The owner committed/synced the database verification notes as `4200a23` and
+released tested `6d01908`. Their differences are confined to three documentation
+files; application and migration definitions match. No additional implementation
+CI run or redeployment was needed to publish those notes. The deployed source's
+successful CI and the existing isolated/nonempty test evidence were reused.
+
+Fresh apex-alias and domain-resolution metadata both identify Ready Production
+`dpl_77aEYqWPuxKnUDfsmfLQuTfsxPae` at `6d01908` on the R11 branch. Its unique
+URL is `https://my-real-d3pd8moks-myrealhub2026-1861.vercel.app`. The checks below
+used the public `https://myrealhub.ca` origin, with trusted HTTPS and no user
+session, and completed at `2026-12-21T00:27:52Z` (December 20 in Toronto).
+
+| Live check | Observed result |
+| --- | --- |
+| Homepage and services | Homepage and both health routes returned 200. Both health responses report `ok: true`; the Supabase route identifies Production `eywzwkfeghbhwtsnjuti`. |
+| Directory | `/search` returned 200 and `0 providers available`; `/search?page=2` returned 200 and `Page unavailable`, with a valid first-page recovery link. No directory load error. |
+| Filter recovery | A keyword containing spaces and `&`, a valid profession and a valid language stayed selected. The unavailable-page link retained all three values and returned to the filtered first page with those selections intact. |
+| Administrator guards | Anonymous `/admin/dashboard` and `/admin/verify` requests redirected to the same site's login page (307). Existing MFA enrollment evidence is retained; no factor or account changes were made. |
+| Public client binding | Thirteen distinct linked JavaScript files plus sampled page HTML contained the Production binding. No staging reference, Supabase server-secret key pattern or service-role JWT was detected in that sample. No key or raw bundle was saved in the report. |
+
+These are deployed empty-dataset integration and configuration checks. All 13
+test listings remain inactive. Nonempty filtering/order/pagination correctness
+retains the existing isolated/full-CI results. No production load, real-device
+or screen-reader acceptance is claimed, and no hosted fixtures were created.
+
+Sanitized deployment/alias metadata and HTTP results are in ignored
+`audit-artifacts/r11/checkpoint2/production-directory-live-verification.json`
+and the release metadata alongside it. This verification made no database,
+Auth, hosting configuration or application changes. The assistant did not
+perform another release.
+
+**Checkpoint 2 is complete; R11 remains in progress.** The owner clarified that
+commit messages are wanted only when a commit is necessary to continue.
+Routine verification notes are batched with the next required implementation
+commit. No commit or redeployment is required for this completion record.
