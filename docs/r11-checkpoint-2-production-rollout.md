@@ -1,20 +1,21 @@
 # R11 checkpoint 2 — Production directory rollout
 
-**Prepared December 20, 2026 (Toronto). Not executed.** The owner authorized
-rollout preparation. Applying migration 63 to Production requires separate
-approval. The owner retains application deployment/promotion control.
-Checkpoint 2 remains open; checkpoint 3 has not started.
+**Production migration 63 applied and verified December 20, 2026 (Toronto).**
+The owner separately approved Production only after committing/syncing the
+plan. Database steps 1–4 below are complete. The owner retains application
+deployment/promotion control; that release has not occurred. Checkpoint 2
+remains open and checkpoint 3 has not started.
 
 ## Release and environment evidence
 
 | Item | Verified state |
 | --- | --- |
 | Branch | `MYR-58-R11-Performance-Search-Engine-Optimization-Accessibility-and-Browser-Compatibility` |
-| Synced candidate | `74044b5c4bc24acf48d19533f07756949dd41d31` (`R11: Verify staging directory migration`); local and GitHub agree. |
-| Candidate CI | [Run 50696945090](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50696945090), attempt 1: both jobs passed, including application checks, component/browser tests, all SQL tests and the synthetic recovery/administrator-MFA drill. |
-| Candidate Preview | Ready `dpl_Fu5r3RCWdspyYqM7WPUEfusYDGKA`, source `74044b5`; `/search` returned 200 with the expected zero-result state and no load error. Its database health route returned 200 / `ok: true` and staging `ylughhlwfipftnqrwrim`. |
+| Synced candidate | `6d0190848afb048a9cf0df773b20a619ea69eeac` (`R11: Prepare Production directory rollout`); local and GitHub agree. Only three documentation files differ from passing `74044b5`. |
+| Candidate CI | [Run 50698157264](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50698157264), attempt 1: both jobs passed. The prior application-identical `74044b5` [run](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50696945090) also passed application checks, component/browser tests, SQL tests and the synthetic recovery/administrator-MFA drill. |
+| Candidate Preview | Ready `dpl_C24Rggfcce3a9cybYkxqV7JPm98t`, source `6d01908` (metadata verified). Directory integration retains the application-identical `74044b5` Preview evidence: `/search` returned 200 with the expected zero-result state and no load error; database health returned 200 / `ok: true` and staging `ylughhlwfipftnqrwrim`. |
 | Staging | MyRealHub-Staging, `ylughhlwfipftnqrwrim`: migration 63 applied and verified under the earlier staging-only approval. [Staging evidence](r11-checkpoint-2-directory-pagination.md#staging-migration-63--applied-and-verified-december-20). |
-| Production database | MyRealHub, `eywzwkfeghbhwtsnjuti`: all first 62 source versions match; only `20261220010000` is pending. |
+| Production database | MyRealHub, `eywzwkfeghbhwtsnjuti`: all 63 source versions now match; migration `20261220010000` is applied and verified. |
 | Current Production app | `myrealhub.ca` still resolves to Ready Production `dpl_CqzCVDkPVPbmoAM2SoEjcexmeQT1`, source `4310c1d4362889f9311ee470cfe382dd88f353e4`. Both health routes returned 200 / `ok: true`; Auth identifies Production. |
 
 The changes from `33ad09b` to `74044b5` are documentation and `AGENTS.md` only.
@@ -63,7 +64,10 @@ restore work remains on the agreed [prelaunch list](final-prelaunch-deferred-ite
 The synthetic CI recovery drill does not replace it. This plan neither buys a
 service nor closes that deferred work.
 
-## Authorized sequence after Production approval
+## Rollout sequence
+
+Database steps 1–4 are complete; owner application release and live directory
+verification in steps 5–6 remain.
 
 1. **Repeat the guards immediately before applying.** Confirm the approved
    branch/source, unchanged migration digest, Production operator identity and
@@ -92,7 +96,7 @@ service nor closes that deferred work.
 5. **Hand the application release to the owner.** Only after database
    verification, use the tested candidate's **Production** build/rebuild and
    Production environment variables in Vercel. The owner may promote Preview
-   `dpl_Fu5r3RCWdspyYqM7WPUEfusYDGKA` using Vercel's Promote to Production
+   `dpl_C24Rggfcce3a9cybYkxqV7JPm98t` using Vercel's Promote to Production
    workflow, which rebuilds with Production variables. Do not assign the live
    domain directly to the existing staging-backed Preview. If a newer commit
    is selected, verify its diff and CI before the release. Keep secrets private
@@ -123,7 +127,7 @@ service nor closes that deferred work.
   an MFA-compatible revision. Earlier pre-MFA builds `596324d` and `3d962d4`
   remain unsuitable. Reuse the [R10 operations procedure](r10-checkpoint-6-operations.md).
 
-## Preparation record and next approval
+## Original preparation record
 
 Preparation made no Production schema/data/configuration or application-release
 change. The only hosted database commands were catalog/read checks and a
@@ -131,6 +135,36 @@ migration dry run. No seed, email, backup export or Production promotion ran.
 The ignored `audit-artifacts/r11/checkpoint2/` folder contains the sanitized
 preflight, pending-only dry run, health, candidate Preview and exact CI evidence.
 
-Next approval requested: **apply migration 63 to Production only**. Application
-deployment remains an owner handoff after database verification. R11 and
-checkpoint 2 are not yet complete.
+The owner then explicitly approved migration 63 to Production only. The
+execution and remaining handoff are recorded below.
+
+## Production execution — verified December 20
+
+After a fresh remote fetch, the clean R11 workspace and GitHub matched
+`6d01908`. All 63 source/cache migration files matched passing `74044b5`, the
+reviewed digest was unchanged, and the dedicated operator identified Production
+in both its project link and pooler identity. Fresh history matched the first
+62 versions; the repeated dry run listed only migration 63. No conflicting
+locks, old client transactions or recent listing writes were observed.
+
+One standard CLI push applied only `20261220010000`; it exited successfully.
+Verification completed at `2026-12-21T00:08:02Z` (December 20 in Toronto).
+
+| Verification | Result |
+| --- | --- |
+| History | All 63 versions exactly match source, including migration 63 once. |
+| Function | Body matches the reviewed source/digest; stable, security invoker, empty search path and forced custom plans. Anonymous/authenticated execute is granted; PUBLIC/service-role execute is absent. |
+| Index | Expected active-listing partial index on business name and ID; ready and valid. |
+| Anonymous API | Pages 1 and 2 returned HTTP 200 / empty arrays. Page 0 returned HTTP 400 / `invalid_directory_page` (`22023`). No user session or server key was used. |
+| Existing data | Before/after counts match: 19 Auth users, 19 profiles, 13 inactive listings, 26 inquiries, 32 messages and 10 Storage objects. Listing status/latest update are unchanged. |
+| Operations | Dispatch and both schedules remain enabled; routine file cleanup/account erasure remain disabled. Administrator-MFA function and the single verified administrator factor are preserved. |
+| Live app | Both health routes returned 200 / `ok: true`, with the Production binding verified. Anonymous administrator dashboard/verification routes still redirect to login (307). The live alias remains on `dpl_CqzCVDkPVPbmoAM2SoEjcexmeQT1` / `4310c1d`. |
+
+No staging migration, fixture load, test-listing activation, email send, backup
+export, Auth/settings change or application release was performed. Sanitized
+approval preflight, dry run, the single push log, installed definitions,
+anonymous RPC/health results and CI/alias evidence are under the ignored
+`audit-artifacts/r11/checkpoint2/` folder.
+
+**Next: the owner releases the tested R11 source using Production variables,
+then the actual live directory is verified.** R11 and checkpoint 2 remain open.

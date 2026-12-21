@@ -1,14 +1,15 @@
 # R11 checkpoint 2 — Directory filtering and pagination
 
-**December 20 current outcome:** migration 63 is applied and verified on
-MyRealHub-Staging under the owner's staging-only approval. The owner then
-committed/synced `74044b5`; both jobs in [CI run 50696945090](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50696945090)
-passed on attempt 1, including SQL tests and the synthetic recovery/MFA drill.
-Its exact Ready Preview passes directory and staging-binding checks. The
-[Production rollout](r11-checkpoint-2-production-rollout.md) is prepared from
-read-only preflight and a pending-only dry run. Production remains on history
-62 and the existing MFA-capable app; separate migration approval and owner
-application release remain. Checkpoint 2 is open.
+**December 20 current outcome:** migration 63 is applied and verified on both
+MyRealHub-Staging and Production under their separate owner approvals. The
+owner committed/synced the rollout plan as `6d01908`; both jobs in
+[CI run 50698157264](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50698157264)
+passed on attempt 1. Application/SQL definitions are unchanged from the tested
+`74044b5` candidate. [Production database verification](r11-checkpoint-2-production-rollout.md#production-execution--verified-december-20)
+passed history, exact function, grants, index, anonymous RPC, existing operations
+and health checks. The current MFA-capable app is still live; the owner's R11
+application release and subsequent live directory verification remain.
+Checkpoint 2 is open.
 
 **Local implementation and isolated checks passed December 19, 2026 (Toronto).**
 At that point, full Supabase CI and hosted rollout were still unverified. The entry branch
@@ -229,17 +230,18 @@ listings, active schedules and queued HTTP requests. Dispatch, cleanup and
 account erasure were disabled. No migration was applied and no hosting
 settings changed.
 
-1. The corrective commit/sync, both CI jobs and Preview checks are complete
-   at `33ad09b`.
+1. The corrective commit/sync, both CI jobs and Preview checks are complete.
+   The latest owner-synced `6d01908` has passing CI and a Ready Preview; only
+   documentation differs from application-tested `74044b5`.
 2. Owner-approved staging migration 63, its exact installed definition/index,
    public reads, Preview directory and [staging safeguards](r10-staging-runbook.md)
    are verified. The large synthetic dataset remains isolated.
-3. The [Production rollout plan](r11-checkpoint-2-production-rollout.md)
-   records the synced `74044b5` candidate's passing CI and Preview, exact
-   Production target, quiet-window preflight, pending-only dry run and fallback.
-   Before any Production promotion, separately authorize and verify the
-   additive migration on Production. Check for an appropriate index-build
-   window because a normal index build can block listing writes. Keep the
-   previous app live until the function is verified. Recheck the live
-   deployment, both health routes and directory after owner promotion.
-   No downgrade of the administrator MFA controls is required.
+3. The owner separately approved Production only. Its one pending migration
+   was applied after fresh target/history/source/activity guards and a dry run.
+   [Production verification](r11-checkpoint-2-production-rollout.md#production-execution--verified-december-20)
+   passed all 63 versions, installed function/grants/index, anonymous RPC reads,
+   unchanged record counts, operations, administrator protection and health.
+4. The owner can now release R11 using Production environment variables.
+   Verify the actual live deployment, health routes, Production binding and
+   directory after that release. The existing MFA-capable app remains live
+   until then. No administrator-MFA downgrade or repeated enrollment is needed.
