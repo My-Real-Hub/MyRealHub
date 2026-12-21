@@ -1,18 +1,18 @@
 # R11 checkpoint 4 — Public metadata and crawler controls
 
-**Local implementation verified December 21, 2026 (Toronto).** Checkpoints 1–3
-are complete. The workspace remains on the existing R11 branch, preserving the
-pending load-test harness and verification notes. Checkpoint 4 remains open for
-GitHub CI, the owner's Production build and live verification. No hosted
-migration, configuration or release was performed for this checkpoint.
+**Checkpoint 4 complete — December 21, 2026 (Toronto).** Application, CI,
+Preview and the owner's Production rebuild have been verified. The workspace
+remains on the existing R11 branch, preserving the load-test harness and
+verification notes. The assistant performed read-only release checks; no hosted
+migration or configuration change was needed. R11 remains open for manual
+accessibility and actual browser/device acceptance.
 
-**Current CI outcome:** owner-synced `c15c56c` matches all reviewed files.
-[Run 50735303335](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50735303335)
-passed the database job, application checks/build, 446 unit tests and audit.
-The component stage failed because the isolated navigation fixture omitted the
-new SEO helper dependencies; CI's E2E stage was skipped. That fixture is now
-corrected locally, with full component/browser follow-up passing. A corrected
-commit and new CI run are required before the Production handoff.
+**Current CI outcome:** owner-synced correction `5972c55` matches the reviewed
+files. Both jobs in [run 50737144215](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50737144215)
+passed on attempt 1, including the component and E2E stages, SQL suite and
+synthetic recovery/MFA drill. The exact Ready Preview passes Staging binding
+and crawler-exclusion checks. The earlier `c15c56c` fixture failure is retained
+below; it was fixed without changing application behavior or assertions.
 
 ## Indexing policy
 
@@ -87,24 +87,26 @@ Sanitized evidence is under ignored `audit-artifacts/r11/checkpoint4/` and
 `audit-artifacts/r11/checkpoint3/myrealhub-r11-load-1797829183401-7160/`.
 No new database migration or vendor credential is required.
 
-## Required handoff
+## Release handoff — complete
 
-1. The owner committed/synced the implementation and batched load work as
-   `c15c56c`. Commit/sync the corrected navigation fixture and its CI notes so
-   GitHub can verify the fix. Suggested message:
-   `R11: Fix navigation test dependencies`.
-2. Verify both GitHub CI jobs and the exact Ready Preview. Preview must remain
-   blocked from indexing and advertise no public sitemap entries.
-3. The owner builds/promotes the approved revision using **Production**
-   environment variables. The environment's crawler directives are built into
-   the release, so do not assign the live domain to the existing Preview build.
-4. Verify the actual apex deployment/source and Production backend, homepage,
-   support and directory metadata, robots and sitemap URLs, social PNG, private
-   noindex/authorization and preserved draft-policy exclusions. At the current
-   zero-active-provider state, the sitemap should contain only the three public
-   page URLs; do not reactivate test listings to manufacture hosted evidence.
+1. The implementation/batched load work and fixture correction are committed
+   and synced, most recently as `5972c55`. Both CI jobs passed on that source.
+2. Ready Preview `dpl_6LLzZzwsMHp6QmH69xFTfNh8zKA5` matches that exact source.
+   It remains bound to Staging, blocked from indexing and advertises no public
+   sitemap entries. No extra commit is needed for these verification notes.
+3. The owner rebuilt/released the approved revision using **Production**
+   environment variables. Ready deployment `dpl_2ugPCFekdsJjEV1XoXU74pGNUx7i`
+   serves the live apex domain on exact source `5972c55`; the Staging Preview
+   build was not assigned to the live domain.
+4. Actual apex/source and Production backend, public metadata, robots/sitemap,
+   social PNG, anonymous protected-route redirects, private noindex controls and
+   draft-policy exclusions passed. At the current zero-active-provider state,
+   the sitemap contains only the three expected public page URLs. No test
+   listings were reactivated to manufacture hosted evidence.
 
-Only after that release check can checkpoint 4 close. R11 remains in progress.
+Checkpoint 4 is complete. R11 remains in progress for checkpoint 5's manual
+accessibility and actual browser/device checks. Routine verification notes wait
+for the next required commit; no additional commit or deployment is needed now.
 
 ## CI follow-up — December 21
 
@@ -138,3 +140,86 @@ The correction must be committed/synced to obtain new CI results. Suggested
 message: `R11: Fix navigation test dependencies`. The original CI failure is
 retained in the record. No retry of unchanged failing source, hosted migration,
 settings change, test-data load or Production promotion was performed.
+
+## Corrected CI and Preview — passed December 21
+
+The clean branch, local HEAD and GitHub all matched
+`5972c559ead220ae966796d42dd3ee8b03cd8786`. Its three-file correction matches
+the reviewed normalized digests. Application and migration files are unchanged
+from `c15c56c`; the fixture now includes the two actual SEO dependencies.
+
+[Run 50737144215](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50737144215),
+attempt 1, completed successfully:
+
+- Application job: clean install, lint/type/unit/build checks, high-severity
+  dependency audit, component tests, full default E2E stage and artifact upload
+  all passed. The E2E stage executed instead of being skipped after the old
+  component failure. Existing opt-in role/live/visual cases remain outside the
+  default gate; no new manual account exercise is claimed.
+- Database job: pinned local Postgres startup, all migration replay, SQL tests,
+  synthetic recovery/administrator-MFA drill and disposable cleanup all passed.
+
+Exact Ready Preview `dpl_6LLzZzwsMHp6QmH69xFTfNh8zKA5` is at
+`https://my-real-d1pk8wfgv-myrealhub2026-1861.vercel.app`. Authorized connector
+checks returned 200 and noindex headers for all sampled routes. Supabase health
+reported `ok: true` and Staging `ylughhlwfipftnqrwrim`. Robots disallows all
+crawling without a sitemap advertisement; the sitemap contains zero URLs.
+Prior runtime-identical metadata/canonical/social checks are reused.
+
+Sanitized exact-source CI and Preview evidence is under ignored
+`audit-artifacts/r11/checkpoint4/`. The owner subsequently released `5972c55`
+with Production variables; the live verification below completes that handoff.
+No additional source commit, migration or environment credential was needed.
+These verification notes can wait for the next required commit.
+
+## Production release — verified December 21
+
+Vercel's live domain record and deployment lookup agreed on Ready Production
+deployment `dpl_2ugPCFekdsJjEV1XoXU74pGNUx7i`, unique host
+`my-real-f4voe56mu-myrealhub2026-1861.vercel.app`, in the existing MyRealHub
+project. Its source is exactly
+`5972c559ead220ae966796d42dd3ee8b03cd8786` on the R11 branch. The owner performed
+the Production rebuild/release. Local application/migration files remain
+unchanged; only verification notes are pending.
+
+Twenty-two unauthenticated public HTTPS checks passed with a crawler user agent
+and automatic redirect following disabled:
+
+- Supabase health returned 200 and `ok: true` with Production
+  `eywzwkfeghbhwtsnjuti`, and an API noindex header.
+- Homepage, support and the available unfiltered first directory page have
+  index/follow metadata, distinct branded titles, descriptions, canonical
+  Production URLs and social cards. The empty directory loads without an
+  application error. Filtered and out-of-range directory views remain noindex.
+- Production robots allows public HTML, disallows API/Auth paths and advertises
+  the correct sitemap. The sitemap contains exactly homepage, directory and
+  support, with no test provider, private route or draft policy.
+- Login, signup, forgot-password and feedback have noindex/nofollow metadata
+  and HTTP directives without public canonicals/social URLs. Anonymous admin,
+  customer/provider dashboard, settings and provider-application access returns
+  307 to login with noindex headers. Reset-password correctly redirects a visitor
+  without a recovery context to forgot-password and retains noindex controls.
+- Privacy and Terms remain publicly accessible but noindex pending the deferred
+  R9 professional review. A missing provider returns 404 with a noindex directive
+  and no public canonical.
+- The social image returns an actual 1200×630 PNG, 40,205 bytes. Its brand, URL
+  and text were visually checked; it contains no personal or private details.
+
+The public crawler checks establish the actual unauthenticated responses; the
+Vercel connector additionally confirmed the domain/deployment identity, backend
+and response metadata. Prior isolated active-provider, uncapped sitemap, shared
+read, role and integrity evidence is reused. With no active Production provider
+listings, no live active-listing claim is made and no fixture was inserted.
+
+Ignored evidence includes `production-release-5972c55.json`,
+`production-live-seo.json`, the read-only verification runner and the social PNG
+under `audit-artifacts/r11/checkpoint4/`. The initial runner's two incorrect
+expectations (noindex on the valid first directory page, and 200 for a
+reset-password visit without recovery) were corrected against the existing
+implementation; the original report is retained. No application assertion or
+behavior was changed. No hosted migration, account/configuration change, email
+send or geocoding request was performed during this verification.
+
+**Checkpoint 4 is complete; R11 is not complete.** Checkpoint 5 covers the
+remaining manual keyboard/screen-reader and actual Firefox, Safari and mobile
+checks, reusing the earlier automated Chromium/accessibility evidence.

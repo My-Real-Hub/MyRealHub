@@ -31,14 +31,20 @@ before(async()=>{
  put("tsconfig.json",JSON.stringify({compilerOptions:{target:"ES2017",lib:["dom","esnext"],allowJs:true,skipLibCheck:true,
   esModuleInterop:true,module:"esnext",moduleResolution:"bundler",jsx:"preserve",paths:{"@/*":["./*"]}},
   include:["**/*.ts","**/*.tsx"],exclude:["node_modules"]}));
- put("next.config.mjs","export default {devIndicators:false};");
+ put("next.config.mjs",`export default {devIndicators:false,async headers(){return [
+  {source:'/login',headers:[{key:'Referrer-Policy',value:'no-referrer'}]},
+  {source:'/search',headers:[{key:'Referrer-Policy',value:'strict-origin-when-cross-origin'}]}
+ ]}};`);
  put("app/layout.tsx",`import "leaflet/dist/leaflet.css";import "./fixture.css";
  export default function Layout({children}: {children:React.ReactNode}){return <html><body>{children}</body></html>}`);
  put("app/fixture.css",".myrealhub-location-map{height:280px}.hidden{display:none}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}");
  for(const path of ["app/search/page.tsx","components/providers/listing-review-notice.tsx",
   "components/providers/provider-location-search-fields.tsx",
   "components/providers/location-picker-map.tsx","lib/location/types.ts","lib/service-regions.ts",
-  "lib/seo.ts","lib/public-information.ts"])copy(path);
+  "lib/seo.ts","lib/public-information.ts","components/layout/navigation-link.tsx"])copy(path);
+ put("app/login/page.tsx",`import {NavigationLink} from '@/components/layout/navigation-link';
+ export default function Login(){return <><h1>Offline login fixture</h1>
+ <NavigationLink href='/search?q=fixture-private-map-keyword'>Search</NavigationLink></>}`);
  put("lib/auth/roles.js","export const canJoinAsProvider=()=>false;");
  put("lib/auth/session.js","export const getCurrentProfile=async()=>null;");
  put("lib/saved-providers.js","export const getSavedProviderIds=async()=>new Set();");
@@ -66,6 +72,45 @@ before(async()=>{
  });void ready;
  browser=await chromium.launch({headless:true});
 });
+
+// Reproduce login -> Search without replacing the original no-referrer document.
+// All cross-origin images are intercepted; no map-service traffic or real account.
+for(const channel of ["chromium",...(process.env.MYREALHUB_TEST_EDGE==="1"?["edge"]:[])]){
+ test(`Map tiles send only the site origin after private-page client navigation (${channel})`,{timeout:90000},async()=>{
+  assert.ok(browser);
+  const target=channel==="edge"?await chromium.launch({channel:"msedge",headless:true}):browser;
+  const page=await target.newPage();const tileReferrers:string[]=[],probeReferrers:string[]=[],external:string[]=[];
+  const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));
+  await page.route("**/*",async route=>{
+   const url=new URL(route.request().url());
+   if(url.origin===origin){await route.continue();return}
+   if(url.hostname==="tile.openstreetmap.org"||url.hostname==="privacy-probe.invalid"){
+    const headers=await route.request().allHeaders();
+    (url.hostname==="tile.openstreetmap.org"?tileReferrers:probeReferrers).push(headers.referer??"");
+    await route.fulfill({contentType:"image/png",body:pixel});return;
+   }
+   external.push(url.origin);await route.abort();
+  });
+  try{
+   const response=await page.goto(origin+"/login?token_hash=fixture-private-token");
+   assert.equal(response?.headers()["referrer-policy"],"no-referrer");
+   await page.evaluate("window.__mapPrivacyNavigation='same-document'");
+   await page.getByRole("link",{name:"Search",exact:true}).click();
+   await expect(page).toHaveURL(origin+"/search?q=fixture-private-map-keyword");
+   await expect(page.getByRole("button",{name:"Zoom map in"})).toBeEnabled({timeout:30000});
+   await expect(page.locator(".leaflet-tile-loaded").first()).toBeVisible();
+   assert.equal(await page.evaluate("window.__mapPrivacyNavigation"),"same-document");
+   assert.ok(tileReferrers.length>0,"The actual Leaflet layer must request tiles");
+   assert.deepEqual([...new Set(tileReferrers)],[origin+"/"],"Tiles identify the site without page/query data");
+   await page.evaluate(()=>new Promise<void>((done,reject)=>{
+    const image=new Image();image.onload=()=>done();image.onerror=()=>reject(Error("Offline probe failed"));
+    image.src="https://privacy-probe.invalid/image.png";
+   }));
+   assert.deepEqual(probeReferrers,[""],"The original document still suppresses referrers for ordinary resources");
+   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+  }finally{await page.close();if(channel==="edge")await target.close()}
+ });
+}
 after(async()=>{
  await browser?.close();
  if(server?.pid&&server.exitCode===null){

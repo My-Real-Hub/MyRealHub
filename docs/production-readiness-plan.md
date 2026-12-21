@@ -849,6 +849,62 @@ The exact Ready Preview has healthy Staging binding and the expected crawler
 exclusions. A corrected commit/new CI run and the owner's Production release
 remain; no application logic, assertion, timeout or hosted setting was weakened.
 
+**December 21 corrected CI passed:** owner-synced `5972c55` matches the reviewed
+three-file navigation-fixture correction. Both jobs in
+[run 50737144215](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50737144215)
+passed on attempt 1, including components and the default E2E stage, SQL tests,
+synthetic recovery/MFA and cleanup. Exact Ready Preview
+`dpl_6LLzZzwsMHp6QmH69xFTfNh8zKA5` has a healthy Staging binding, noindex
+headers, robots blocking all crawling and an empty sitemap. No runtime/migration
+change, hosted write or Production promotion was made. The owner can release
+that source with Production variables; live SEO verification remains before
+checkpoint 4 closes. Verification notes do not require an extra commit.
+
+**December 21 [checkpoint 4](r11-checkpoint-4-seo.md#production-release--verified-december-21)
+complete:** the owner released exact CI-approved `5972c55` through a Production
+rebuild. Live domain and deployment records agree on Ready Production
+`dpl_2ugPCFekdsJjEV1XoXU74pGNUx7i`. Twenty-two anonymous crawler HTTPS checks
+passed: healthy Production backend, canonical metadata/social cards, public
+robots/sitemap, working branded 1200×630 PNG, protected-route login redirects,
+private noindex controls and preserved draft-policy exclusions. The sitemap
+contains exactly homepage, directory and support at the current zero-active
+provider state; no examples were reactivated. Prior isolated provider/sitemap,
+role, integrity and load evidence is reused. No migration, hosted configuration
+change or additional deployment is needed. Verification notes wait for the next
+required commit. R11 remains open for checkpoint 5's manual accessibility and
+actual browser/device acceptance.
+
+**December 21 [checkpoint 5](r11-checkpoint-5-accessibility-browser.md) started:**
+the correct R11 branch is verified and the checkpoint 4 notes are preserved.
+Existing Chromium/mobile-emulation, automated accessibility, location, inbox,
+role and release evidence is reused. Remaining work is manual keyboard/focus,
+zoom, screen-reader and actual Firefox/Safari/device acceptance. The owner has
+an iPhone or iPad for Safari checks. The owner has passed the first desktop
+Chrome keyboard check: the skip link worked, focus stayed visible and the keyword
+remained after searching. The owner also passed the directory's 200% zoom check:
+everything stayed readable and keyword/Search providers remained reachable with
+Tab. The owner also passed login keyboard controls and validation, including
+required-field errors, password visibility and error recovery. The owner also
+confirmed that Windows Narrator read login controls and errors clearly, followed
+by directory headings, filters and the result count with mouse-free navigation.
+That Edge check exposed a map policy block after clicking Search; the local fix
+and new required source handoff are recorded below. Other manual results remain
+pending.
+
+**December 21 checkpoint 5 map fix locally verified:** the initial login
+document's no-referrer policy persists through Next client navigation and left
+Leaflet tile requests without a site identifier. A new isolated regression
+reproduced the empty header before the fix. Per-tile `strict-origin` now sends
+only the actual site origin; auth/callback policies remain intact. The new case
+passed on Chromium and installed Edge, and the existing address-retention case
+passed. Clean lint/types, all 446 unit tests, optimized build and six targeted
+desktop/mobile browser checks passed without real accounts, tile/geocoder
+traffic or cloud credentials. The owner must commit/sync
+`R11: Fix map tiles after login navigation`, obtain exact-source CI success and
+release it to Production for a real Edge map recheck. This batches the existing
+checkpoint 4/5 notes with the mandatory runtime commit. No migration or hosted
+configuration change is needed. Checkpoint 5 and R11 remain open.
+
 ## Decision and current position
 
 **Keep the application in one repository.** It already has a backend: Next.js server actions/HTTP handlers and Supabase Postgres, Auth, and Storage. That is appropriate for this directory. A separate API repository would add deployments, authentication boundaries, and coordination without fixing the current problems. A background email worker can later live in this repository; consider a separate service when another client, workload isolation, or measured scaling needs justify it.
