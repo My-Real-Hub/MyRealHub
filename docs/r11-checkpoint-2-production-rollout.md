@@ -1,0 +1,136 @@
+# R11 checkpoint 2 — Production directory rollout
+
+**Prepared December 20, 2026 (Toronto). Not executed.** The owner authorized
+rollout preparation. Applying migration 63 to Production requires separate
+approval. The owner retains application deployment/promotion control.
+Checkpoint 2 remains open; checkpoint 3 has not started.
+
+## Release and environment evidence
+
+| Item | Verified state |
+| --- | --- |
+| Branch | `MYR-58-R11-Performance-Search-Engine-Optimization-Accessibility-and-Browser-Compatibility` |
+| Synced candidate | `74044b5c4bc24acf48d19533f07756949dd41d31` (`R11: Verify staging directory migration`); local and GitHub agree. |
+| Candidate CI | [Run 50696945090](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50696945090), attempt 1: both jobs passed, including application checks, component/browser tests, all SQL tests and the synthetic recovery/administrator-MFA drill. |
+| Candidate Preview | Ready `dpl_Fu5r3RCWdspyYqM7WPUEfusYDGKA`, source `74044b5`; `/search` returned 200 with the expected zero-result state and no load error. Its database health route returned 200 / `ok: true` and staging `ylughhlwfipftnqrwrim`. |
+| Staging | MyRealHub-Staging, `ylughhlwfipftnqrwrim`: migration 63 applied and verified under the earlier staging-only approval. [Staging evidence](r11-checkpoint-2-directory-pagination.md#staging-migration-63--applied-and-verified-december-20). |
+| Production database | MyRealHub, `eywzwkfeghbhwtsnjuti`: all first 62 source versions match; only `20261220010000` is pending. |
+| Current Production app | `myrealhub.ca` still resolves to Ready Production `dpl_CqzCVDkPVPbmoAM2SoEjcexmeQT1`, source `4310c1d4362889f9311ee470cfe382dd88f353e4`. Both health routes returned 200 / `ok: true`; Auth identifies Production. |
+
+The changes from `33ad09b` to `74044b5` are documentation and `AGENTS.md` only.
+Application, migration and fixture corrections retain the staging-tested
+definitions. Administrator/login/auth application files also match the live
+MFA-capable release. Nonempty directory correctness retains the isolated and
+full-CI evidence; the hosted databases have no active listings.
+
+## Database preflight and impact
+
+At `2026-12-20T23:53:54Z`, read-only Production checks found 13 listings, all
+inactive; the provider table including indexes occupied 229,376 bytes. There
+were no listing updates in the preceding 15 minutes, conflicting/waiting
+provider-table locks, or client transactions older than 30 seconds. This is a
+snapshot, not a reserved maintenance window.
+
+The dedicated Production operator's project link and pooler identity both
+identified `eywzwkfeghbhwtsnjuti`. Its migration cache matches the 63 tracked
+files. A standard CLI dry run listed only
+`20261220010000_paginate_provider_directory.sql`; neither its index nor its
+function exists on Production yet.
+
+[Migration 63](../supabase/migrations/20261220010000_paginate_provider_directory.sql)
+adds a partial active-listing index and a read-only, stable, security-invoker
+function, `public.search_provider_directory`. Existing grants and row policies
+still govern its reads. Only `anon` and `authenticated` receive execute access;
+PUBLIC and service-role access are revoked for this new function. It changes
+no existing columns, records, policies, triggers or administrator-MFA controls.
+
+The index uses normal `CREATE INDEX`, which can block listing writes during
+its build. Recheck activity immediately before applying; if new long-lived
+transactions, conflicting locks or sustained listing writes appear, stop and
+choose a quiet window. Do not promise a duration from the empty-active-listing
+snapshot. A CLI timeout probe did not honor child `PGOPTIONS` overrides
+(`lock_timeout=0`, `statement_timeout=2min` observed). Those overrides are not
+an established safeguard; no persistent timeout settings were changed.
+
+Review identity for the unchanged migration:
+
+- File SHA-256: `bfd856ccbc6eb66a7f881e38b7ec07ccc2dd69350bea705817c8fae1f22ef770`.
+- Normalized function-body SHA-256 verified on staging:
+  `2c2036e2c7eed79503e91936073a0c880f8a8b6fae9b7b9e6d60e6e6c9587293`.
+
+No Production backup/export was created. Representative Production backup and
+restore work remains on the agreed [prelaunch list](final-prelaunch-deferred-items.md).
+The synthetic CI recovery drill does not replace it. This plan neither buys a
+service nor closes that deferred work.
+
+## Authorized sequence after Production approval
+
+1. **Repeat the guards immediately before applying.** Confirm the approved
+   branch/source, unchanged migration digest, Production operator identity and
+   exact 62-version prefix. Run the pending-only dry run again and repeat the
+   lock/activity check. If the source, target, history or pending set differs,
+   stop and review. Keep the current Production app live.
+2. **Apply only migration 63.** Use the pinned installed Supabase CLI and the
+   dedicated Production workdir with the verified cache. Do not include seeds,
+   load test fixtures, copy staging configuration, repair history manually or
+   reset the database. Capture a sanitized result. If the connection fails or
+   the outcome is uncertain, inspect history and object definitions before
+   deciding whether any retry is needed.
+3. **Verify the database before releasing the app.** Confirm all 63 versions
+   in order, installed function source and configuration, execute grants, and
+   the index's expected definition/ready/valid state. Anonymous RPC pages 1
+   and 2 should return HTTP 200 / empty arrays while all listings remain
+   inactive; page 0 should return HTTP 400 / `invalid_directory_page` (`22023`).
+   Do not reactivate test listings to manufacture results.
+4. **Verify existing operations remain intact.** Compare aggregate counts and
+   status with preflight. Preserve email dispatch enabled and the two active
+   schedules (`myrealhub-abuse-quota-cleanup`,
+   `myrealhub-inquiry-email-dispatch`), routine file cleanup/account erasure
+   disabled, the administrator-MFA function and the verified administrator
+   factor. Recheck the current live app's health routes. Do not re-enroll MFA
+   or rerun previously completed account/email workflows.
+5. **Hand the application release to the owner.** Only after database
+   verification, use the tested candidate's **Production** build/rebuild and
+   Production environment variables in Vercel. The owner may promote Preview
+   `dpl_Fu5r3RCWdspyYqM7WPUEfusYDGKA` using Vercel's Promote to Production
+   workflow, which rebuilds with Production variables. Do not assign the live
+   domain directly to the existing staging-backed Preview. If a newer commit
+   is selected, verify its diff and CI before the release. Keep secrets private
+   and preserve the existing environment separation. See
+   [Vercel's promotion procedure](https://vercel.com/docs/deployments/promoting-a-deployment).
+6. **Verify the actual live result.** Confirm the apex domain's deployment
+   ID, Ready Production state and approved source. Check HTTPS, homepage,
+   `/api/health` and `/api/supabase/health`; the latter must identify
+   `eywzwkfeghbhwtsnjuti`. Check `/search`, an unavailable later page and a
+   keyword-preserving return-to-first-page link. Confirm no directory load
+   error and that anonymous administrator routes still require login. Check
+   sampled public assets for the Production binding and absence of staging or
+   server-secret patterns, without printing keys. Record results and any
+   owner-visible regression before closing checkpoint 2.
+
+## Failure and rollback decisions
+
+- If migration verification fails, keep `4310c1d` live and investigate. The
+  current app does not need the new function; migration 63 is additive.
+- If the application release fails, retain schema 63. Do not automatically
+  drop the function/index, reverse history or weaken administrator MFA.
+- Preserve `dpl_CqzCVDkPVPbmoAM2SoEjcexmeQT1` / `4310c1d` as the existing
+  MFA-compatible fallback candidate. Its application does not depend on the
+  new directory function. Actual Vercel rollback eligibility and the retained
+  build's Production bindings must still be checked at the time of action;
+  a successful future rollback is not claimed by this preparation.
+- If that deployment cannot be selected, prepare a tested forward fix from
+  an MFA-compatible revision. Earlier pre-MFA builds `596324d` and `3d962d4`
+  remain unsuitable. Reuse the [R10 operations procedure](r10-checkpoint-6-operations.md).
+
+## Preparation record and next approval
+
+Preparation made no Production schema/data/configuration or application-release
+change. The only hosted database commands were catalog/read checks and a
+migration dry run. No seed, email, backup export or Production promotion ran.
+The ignored `audit-artifacts/r11/checkpoint2/` folder contains the sanitized
+preflight, pending-only dry run, health, candidate Preview and exact CI evidence.
+
+Next approval requested: **apply migration 63 to Production only**. Application
+deployment remains an owner handoff after database verification. R11 and
+checkpoint 2 are not yet complete.

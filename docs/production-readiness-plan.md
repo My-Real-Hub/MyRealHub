@@ -776,6 +776,17 @@ guard passes; no hosted fixtures were loaded and no Production action was
 performed. Separate Production migration approval and owner promotion remain;
 checkpoint 2 is open and checkpoint 3 has not started.
 
+**December 20 Production preparation:** owner-synced `74044b5` passed both
+[CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50696945090)
+on attempt 1. Its exact Ready Preview renders the expected empty directory
+and identifies staging. The [rollout plan](r11-checkpoint-2-production-rollout.md)
+records read-only Production history 62, only migration 63 pending, 13 inactive
+listings, no observed conflicting locks or recent listing writes, and a
+pending-only dry run. The existing Production app and both health routes remain
+healthy. No Production migration/configuration or app release was performed.
+Separate Production migration approval, database verification and the owner's
+Production build/promotion remain before checkpoint 2 can close.
+
 ## Decision and current position
 
 **Keep the application in one repository.** It already has a backend: Next.js server actions/HTTP handlers and Supabase Postgres, Auth, and Storage. That is appropriate for this directory. A separate API repository would add deployments, authentication boundaries, and coordination without fixing the current problems. A background email worker can later live in this repository; consider a separate service when another client, workload isolation, or measured scaling needs justify it.

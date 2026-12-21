@@ -1,12 +1,14 @@
 # R11 checkpoint 2 — Directory filtering and pagination
 
-**December 20 current outcome:** the owner committed/synced fixture correction
-`33ad09b`. Both jobs in [CI run 50694610139](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50694610139)
-passed after one database-only infrastructure retry, including SQL tests and
-the synthetic recovery/MFA drill. The owner then approved migration 63 for
-MyRealHub-Staging only. It is applied and verified there, including anonymous
-RPC reads, the exact Preview directory and staging safeguards. Separate
-Production approval/rollout remains. Checkpoint 2 is open.
+**December 20 current outcome:** migration 63 is applied and verified on
+MyRealHub-Staging under the owner's staging-only approval. The owner then
+committed/synced `74044b5`; both jobs in [CI run 50696945090](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50696945090)
+passed on attempt 1, including SQL tests and the synthetic recovery/MFA drill.
+Its exact Ready Preview passes directory and staging-binding checks. The
+[Production rollout](r11-checkpoint-2-production-rollout.md) is prepared from
+read-only preflight and a pending-only dry run. Production remains on history
+62 and the existing MFA-capable app; separate migration approval and owner
+application release remain. Checkpoint 2 is open.
 
 **Local implementation and isolated checks passed December 19, 2026 (Toronto).**
 At that point, full Supabase CI and hosted rollout were still unverified. The entry branch
@@ -232,7 +234,10 @@ settings changed.
 2. Owner-approved staging migration 63, its exact installed definition/index,
    public reads, Preview directory and [staging safeguards](r10-staging-runbook.md)
    are verified. The large synthetic dataset remains isolated.
-3. Before any Production promotion, separately authorize and verify the
+3. The [Production rollout plan](r11-checkpoint-2-production-rollout.md)
+   records the synced `74044b5` candidate's passing CI and Preview, exact
+   Production target, quiet-window preflight, pending-only dry run and fallback.
+   Before any Production promotion, separately authorize and verify the
    additive migration on Production. Check for an appropriate index-build
    window because a normal index build can block listing writes. Keep the
    previous app live until the function is verified. Recheck the live
