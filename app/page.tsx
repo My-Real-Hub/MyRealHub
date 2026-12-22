@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { publicPageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
 import { AudienceTabs } from "@/components/home/audience-tabs";
 import { ListingReviewNotice } from "@/components/providers/listing-review-notice";
 import { ProviderRegionFilterFields } from "@/components/providers/provider-region-filter-fields";
@@ -13,6 +14,8 @@ import type {
 } from "@/lib/service-regions";
 import { getSupabaseConfig } from "@/lib/supabase/client";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
+
+export const metadata = publicPageMetadata({ title: "Find real estate services in Canada", description: SITE_DESCRIPTION, path: "/" });
 
 type HomepageCategoryRow = {
   id: string;

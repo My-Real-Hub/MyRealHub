@@ -43,13 +43,20 @@ direct lookup confirmed it returned to protected Preview `3d962d4`
 protected baseline. The [checkpoint 6 exercise](r10-checkpoint-6-operations.md#controlled-staging-exercise--passed)
 temporarily routed the R10 alias to the earlier `596324d` Preview and
 verified its return to `3d962d4`. Production and develop stayed unchanged.
-After the December 19 Production promotion, alias lookup still showed
-`3d962d4` for R10 and the same develop baseline. Neither alias serves
-the MFA build. Use the specific protected Preview linked above for MFA tests.
+Immediately after the December 19 Production promotion, alias lookup showed
+`3d962d4` for R10 and the earlier develop baseline. At that time neither
+alias served the MFA build.
 Keep this changing alias out of the staging callback list. Reconfirm its
 target after every sync.
 
-The develop baseline still directly aliases Ready Preview `dpl_UXtXp5PpXKJJ9vgvAoeogfCAvJeJ`,
+After PR 46 merged on December 19, the persistent develop alias pointed to
+Ready Preview `dpl_4Vrm199emYu9bj4k432fQ9aNvMek` at `a678ab5`. Both
+authenticated health checks returned 200 and Auth identified staging.
+Production remained at `4310c1d`. The callback origin did not change.
+
+### Earlier develop baseline before PR 46
+
+The develop alias previously pointed to Ready Preview `dpl_UXtXp5PpXKJJ9vgvAoeogfCAvJeJ`,
 source `redeploy`, branch `develop`, SHA `3f9e4741f560eaaa7a85f356862cfe107ab93c1e`.
 Its unique URL is `https://my-real-7r3kivdh9-myrealhub2026-1861.vercel.app`.
 It replaces old build `dpl_EbAmnnQMrA57HtFuH8T7LrnpyQXy` at the same source SHA.
@@ -63,9 +70,8 @@ Dashboard readback confirms the Site URL is that develop origin. Redirects
 allow `/auth/callback` and `/auth/callback?next=**` for it, localhost:3000 and
 127.0.0.1:3001 only. Public signup/anonymous login are off; email confirmation
 and secure email changes remain on. The persistent develop origin is now
-approved for controlled staging use. This rebuild retains develop's current
-`3f9e474` source; R10's additional configuration guard is separately verified
-at `7f1be4c` and reaches develop through the later owner-managed Git handoff.
+approved for controlled staging use. That rebuild retained `3f9e474`.
+R10's additional configuration guard reached develop through PR 46.
 The R10 unique Preview remains diagnostic-only for now; its origin is not an
 approved Auth callback.
 

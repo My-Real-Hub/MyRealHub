@@ -106,6 +106,9 @@ export function LocationPickerMap({
           .tileLayer(tileUrl, {
             attribution,
             crossOrigin: true,
+            // Client navigation can retain an auth page's no-referrer policy.
+            // Identify the site to the tile service without sharing paths/queries.
+            referrerPolicy: "strict-origin",
             maxZoom: 19,
           })
           .addTo(map);

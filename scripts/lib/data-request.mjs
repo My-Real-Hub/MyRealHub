@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url';
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const CASE_ROOT = join(REPO_ROOT, 'audit-artifacts/r9/data-requests');
 export const REVIEWED_SCHEMA = Object.freeze({
-  // Migration 62 checks existing Auth session/factor state. It adds no new
-  // subject stores or file references. Keep credentials out of case exports.
-  count: 62,
-  latest: '20261219030000',
-  sha256: '7d6d29c802c2583b12c9e5e4784e5f531931877b1ae0f340abfea54928ec8162',
+  // Migration 63 adds an index and a caller-scoped read of existing listing
+  // data. No new subject stores or file references require export.
+  count: 63,
+  latest: '20261220010000',
+  sha256: '4b3043c1cac78217a4f841fdf39055ebcf991d9e1f95180f010f278c80ca873a',
 });
 export const PROJECT_REF = 'eywzwkfeghbhwtsnjuti';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

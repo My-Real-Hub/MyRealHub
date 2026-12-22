@@ -14,3 +14,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Before starting the next R task, tell the user the intended branch name and verify that the workspace is on that branch.
 - If the workspace is still on an earlier task's branch or contains uncommitted earlier work, explain that before proceeding and preserve that work during the handoff.
 - Do not begin implementation for the next R task until the correct branch has been verified.
+- Request a commit/sync only when it is necessary to continue, such as getting changed implementation into CI or a deployment. Batch routine progress and documentation-only verification notes with the next required implementation commit.
+- Whenever a commit/sync is required to continue, include a short, descriptive suggested commit message. The owner performs the commit and sync. Do not introduce extra commit handoffs just to provide a message.

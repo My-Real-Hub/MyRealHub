@@ -548,10 +548,14 @@ the result. No alternate responder has been confirmed.
 - **Deferred.** The [prelaunch checklist](final-prelaunch-deferred-items.md)
   tracks Production backups, an isolated restore with uploaded files,
   proof of the recovery targets and the separate owner password update.
-- **Git handoff at review.** The local and remote R10 branch matched
-  `4310c1d`. The final documentation still needs owner commit, sync, CI
-  review and merge into `develop`. The notes require no new Production
-  deployment or migration.
+- **Git handoff complete.** The [documentation push](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50518306068)
+  passed at `a62bf14`. The separate [PR run](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50518365370)
+  passed application checks but hit a registry data limit pulling a
+  database image. Its SQL and recovery checks were skipped.
+  [PR 46](https://github.com/My-Real-Hub/MyRealHub/pull/46) merged as
+  `a678ab5` with the same tree. Both jobs passed on
+  [develop](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50518467443).
+  Production stayed at `4310c1d`.
 
 ### Evidence by checkpoint
 
@@ -731,6 +735,206 @@ deployment, exact branch callback/binding checks and legacy-Preview handoff
 remain. No production app deployment or business-record mutation occurred.
 **Checkpoint 2 and R10 remain open pending that handoff.**
 
+## R11 status update — December 21, 2026
+
+**R11 application/deployment work is complete for the revised testing scope.**
+[Completion and evidence](r11-completion-verification.md) records the five
+completed checkpoints, CI-approved live source `83e5455`, the owner-verified
+Edge map fix and the manual Windows keyboard/Narrator passes. The owner chose
+to stop browser-by-browser checks: Firefox, Safari, real-device and VoiceOver
+coverage remains unverified, not passed. Only the final documentation/Git
+handoff remains. Commit/sync those notes on R11 and finish its normal merge
+before switching to the intended R12 branch; no new deployment is needed for
+the notes. The earlier dated records below remain historical evidence.
+
+**[Checkpoint 1](r11-checkpoint-1-directory-baseline.md) complete. R11 remains
+in progress.** The isolated 10,000-provider baseline reproduced incomplete
+results and oversized requests. Both [checkpoint 1 CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50562074558)
+passed at `7d21cec`.
+
+**[Checkpoint 2](r11-checkpoint-2-directory-pagination.md) complete.** The
+directory filters before paging, returns 20 cards per page and sorts ties by
+listing ID. Across 12 synthetic searches, 1,289 nonempty database pages matched
+independent expectations. CI, migration 63 on staging and Production, and the
+owner's Production application release are verified. Concurrent performance
+acceptance, SEO, manual accessibility and real browser/device testing remain
+open within R11.
+
+**December 20 CI correction:** implementation `c9f139e` is committed/synced.
+Its application job passed; the database job replayed all 63 migrations but
+failed four new directory assertions because relationship setup moved two
+active fixture listings to pending approval. The test now constructs drafts
+and publishes its intended 22 listings after setup, preserving the remaining
+draft and all ten assertions. On the original laptop's fresh, unlinked
+Supabase/Postgres `17.11.0.006` stack, the original four failures reproduced,
+the corrected ten assertions passed, and all 31 SQL files / 1,621 tests passed.
+No application, trigger, policy or hosted migration changed. The owner then
+committed/synced the correction as `33ad09b`. Both jobs in
+[run 50694610139](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50694610139)
+passed after a database-only retry for image-registry throttling/runner port
+failure. The retry includes SQL assertions and the synthetic recovery/MFA
+drill; application checks passed without a retry. The exact Ready Preview
+returned healthy staging responses. A fresh guarded staging check and dry run
+confirmed history 62 and only migration 63 pending, with isolation safeguards
+intact. The owner then explicitly approved MyRealHub-Staging only. Migration
+63 is now applied there; all versions match source, the function body/grants
+and valid index are verified, and anonymous RPC reads and invalid-page
+rejection pass. The exact R11 Preview renders the empty directory and
+out-of-range recovery while preserving the keyword filter. The full staging
+guard passes; no hosted fixtures were loaded and no Production action was
+performed. Separate Production migration approval and owner promotion remain;
+checkpoint 2 is open and checkpoint 3 has not started.
+
+**December 20 Production preparation:** owner-synced `74044b5` passed both
+[CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50696945090)
+on attempt 1. Its exact Ready Preview renders the expected empty directory
+and identifies staging. The [rollout plan](r11-checkpoint-2-production-rollout.md)
+records read-only Production history 62, only migration 63 pending, 13 inactive
+listings, no observed conflicting locks or recent listing writes, and a
+pending-only dry run. The existing Production app and both health routes remain
+healthy. No Production migration/configuration or app release was performed.
+Separate Production migration approval, database verification and the owner's
+Production build/promotion remain before checkpoint 2 can close.
+
+**December 20 Production migration:** after the owner's explicit Production-only
+approval, the synced plan `6d01908` matched GitHub and passed both
+[CI jobs](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50698157264).
+Fresh guards and a dry run again identified only migration 63 on Production.
+One CLI push applied it successfully. All 63 versions, the exact function and
+grants, ready/valid index and anonymous page/invalid-page API checks passed.
+Existing record counts, dispatch/schedules, cleanup flags and administrator MFA
+are preserved; health checks pass and the live app remains `4310c1d`. See the
+[execution record](r11-checkpoint-2-production-rollout.md#production-execution--verified-december-20).
+The owner's R11 Production app release and live directory verification remain.
+Checkpoint 2 and R11 are still open; checkpoint 3 has not started.
+
+**December 20 Production release — checkpoint 2 complete:** the owner released
+tested `6d01908`; the apex and domain resolution identify Ready Production
+`dpl_77aEYqWPuxKnUDfsmfLQuTfsxPae`. The newer synced `4200a23` contains only
+verification-note changes. Live homepage/services, Production Supabase binding,
+empty directory, unavailable-page recovery, preserved keyword/profession/language
+filters and anonymous administrator login guards pass. Thirteen sampled client
+scripts/page HTML show no staging reference or server-secret/service-role key
+pattern. See the [live record](r11-checkpoint-2-production-rollout.md#production-application-verification--checkpoint-2-complete).
+Existing nonempty SQL/CI evidence is reused; test listings were not reactivated.
+R11 remains in progress; checkpoint 3 has not started. Per the owner's clarified
+workflow, these verification notes wait for the next necessary implementation
+commit and do not require an extra commit or deployment.
+
+**December 20 [checkpoint 3](r11-checkpoint-3-directory-load.md) complete:** a
+fresh unlinked local Supabase stack replayed all 63 migrations, preserved real
+grants/RLS and verified the 1,000-row API limit. With 10,000 synthetic providers
+(9,500 active), 25 concurrent anonymous visitors completed 3,750 measured searches
+across 15 cases after warm-up. All case p95 values were below one second
+(315.8–511.4 ms), with zero server/transport errors, timeouts, limited responses
+or incorrect result content. Real location quota rules remained enabled and
+their phases used separate windows. Cleanup, queues and isolated-resource
+removal passed. Existing full-CI and complete-traversal evidence was reused.
+These local figures exclude WAN, Vercel cold starts and hosted Free-plan
+contention. Runtime source/migrations are unchanged; new test files and notes
+wait for the next required commit. R11 remains open for SEO, manual accessibility
+and actual browser/device acceptance.
+
+**December 21 [checkpoint 4](r11-checkpoint-4-seo.md) locally verified:** public
+metadata now includes fixed Production canonical URLs and social previews;
+valid directory pages canonicalize separately, while filters/error states stay
+noindex. Private/auth pages and nonproduction HTTP responses are noindex;
+robots/sitemap follow the environment and preserve R9's draft-policy exclusions.
+The anonymous cursor sitemap reached all 9,500 active fixture providers beyond
+the API cap. Metadata/page sharing passed real render and database checks,
+including exactly one location charge per request. Clean lint/type/build checks,
+446 final unit tests and 14 focused Playwright checks passed. Existing role,
+integrity and full load evidence was reused. No hosted migration or app release
+occurred. The batched implementation now needs commit/sync for CI and the owner's
+Production build/live SEO verification. Checkpoint 4 and R11 remain open.
+
+**December 21 checkpoint 4 CI follow-up:** synced `c15c56c` matches the reviewed
+source. [CI run 50735303335](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50735303335)
+passed the database/recovery job, application checks and audit, but the component
+stage failed on the isolated navigation fixture's missing SEO dependencies;
+E2E was skipped. Copying the two new real helper modules fixes the fixture.
+Its failing case and clean full follow-up now pass: 88 enabled component checks,
+the build and 78 enabled E2E checks, with existing opt-in skips recorded.
+The exact Ready Preview has healthy Staging binding and the expected crawler
+exclusions. A corrected commit/new CI run and the owner's Production release
+remain; no application logic, assertion, timeout or hosted setting was weakened.
+
+**December 21 corrected CI passed:** owner-synced `5972c55` matches the reviewed
+three-file navigation-fixture correction. Both jobs in
+[run 50737144215](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50737144215)
+passed on attempt 1, including components and the default E2E stage, SQL tests,
+synthetic recovery/MFA and cleanup. Exact Ready Preview
+`dpl_6LLzZzwsMHp6QmH69xFTfNh8zKA5` has a healthy Staging binding, noindex
+headers, robots blocking all crawling and an empty sitemap. No runtime/migration
+change, hosted write or Production promotion was made. The owner can release
+that source with Production variables; live SEO verification remains before
+checkpoint 4 closes. Verification notes do not require an extra commit.
+
+**December 21 [checkpoint 4](r11-checkpoint-4-seo.md#production-release--verified-december-21)
+complete:** the owner released exact CI-approved `5972c55` through a Production
+rebuild. Live domain and deployment records agree on Ready Production
+`dpl_2ugPCFekdsJjEV1XoXU74pGNUx7i`. Twenty-two anonymous crawler HTTPS checks
+passed: healthy Production backend, canonical metadata/social cards, public
+robots/sitemap, working branded 1200×630 PNG, protected-route login redirects,
+private noindex controls and preserved draft-policy exclusions. The sitemap
+contains exactly homepage, directory and support at the current zero-active
+provider state; no examples were reactivated. Prior isolated provider/sitemap,
+role, integrity and load evidence is reused. No migration, hosted configuration
+change or additional deployment is needed. Verification notes wait for the next
+required commit. R11 remains open for checkpoint 5's manual accessibility and
+actual browser/device acceptance.
+
+**December 21 [checkpoint 5](r11-checkpoint-5-accessibility-browser.md) started:**
+the correct R11 branch is verified and the checkpoint 4 notes are preserved.
+Existing Chromium/mobile-emulation, automated accessibility, location, inbox,
+role and release evidence is reused. Remaining work is manual keyboard/focus,
+zoom, screen-reader and actual Firefox/Safari/device acceptance. The owner has
+an iPhone or iPad for Safari checks. The owner has passed the first desktop
+Chrome keyboard check: the skip link worked, focus stayed visible and the keyword
+remained after searching. The owner also passed the directory's 200% zoom check:
+everything stayed readable and keyword/Search providers remained reachable with
+Tab. The owner also passed login keyboard controls and validation, including
+required-field errors, password visibility and error recovery. The owner also
+confirmed that Windows Narrator read login controls and errors clearly, followed
+by directory headings, filters and the result count with mouse-free navigation.
+That Edge check exposed a map policy block after clicking Search; the local fix
+and new required source handoff are recorded below. Other manual results remain
+pending.
+
+**December 21 checkpoint 5 map fix locally verified:** the initial login
+document's no-referrer policy persists through Next client navigation and left
+Leaflet tile requests without a site identifier. A new isolated regression
+reproduced the empty header before the fix. Per-tile `strict-origin` now sends
+only the actual site origin; auth/callback policies remain intact. The new case
+passed on Chromium and installed Edge, and the existing address-retention case
+passed. Clean lint/types, all 446 unit tests, optimized build and six targeted
+desktop/mobile browser checks passed without real accounts, tile/geocoder
+traffic or cloud credentials. The owner committed/synced the five reviewed
+files and batched checkpoint 4/5 notes as `83e5455`
+(`R11: Fix map tiles after login navigation`). Both jobs and all steps in
+[CI run 50891325872](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50891325872)
+passed on attempt 1, including the new default Chromium regression, full E2E
+stage, SQL, recovery/MFA and cleanup. The exact Ready Preview has a healthy
+Staging binding, noindex headers, blocked crawling and empty sitemap. The owner
+released `83e5455` using Production variables. The live apex and deployment
+records agree on Ready `dpl_EFtJs8P6bxnGDJrn4UFCoXBWUyHc`; six anonymous route
+checks and twelve advertised client chunks passed. The actual served map code
+contains the new origin-only tile policy, Production Supabase is healthy,
+login/callback privacy headers remain intact and public crawler controls are
+correct. The owner completed the real Edge login-to-Search recheck and confirmed
+the map appears without the policy warning, closing this map compatibility
+issue. The owner also passed Narrator address selection, matched-service-area
+announcements and Tab navigation to the next control. Existing-account Settings
+and Messages keyboard navigation also passed by owner report: visible focus,
+no controls hidden behind the header and no keyboard trap. The owner then
+chose to stop additional browser-by-browser testing. Proposed Firefox, Safari,
+real-device and VoiceOver procedures were not run and are recorded as
+unverified. This revises the R11 coverage scope; it does not claim universal
+compatibility. Checkpoint 5 and R11 application work are complete for that scope.
+No additional runtime change, migration, hosted configuration change or
+deployment is needed. The final verification/completion notes now need
+commit/sync for the R11-to-R12 Git/branch handoff.
+
 ## Decision and current position
 
 **Keep the application in one repository.** It already has a backend: Next.js server actions/HTTP handlers and Supabase Postgres, Auth, and Storage. That is appropriate for this directory. A separate API repository would add deployments, authentication boundaries, and coordination without fixing the current problems. A background email worker can later live in this repository; consider a separate service when another client, workload isolation, or measured scaling needs justify it.
@@ -779,7 +983,7 @@ Estimates are engineering effort for one developer familiar with this codebase. 
 | R8 / product reliability | Preserve public provider URLs on rename; paginate/search all inbox history; add deliberate incoming-message refresh. | An old shared URL still resolves; conversations older than 100 requests remain reachable; a second browser's reply appears without losing local state. | 2–4 days |
 | R9 / public readiness | Publish product privacy/terms/support information; define deletion/export, retention, moderation, screenshot/upload cleanup, and provider verification claims. | Public links work; a documented support process can fulfill account/data requests; example providers are clearly marked or removed. Arrange appropriate review of the published policies. | 2–4 days plus review |
 | R10 / operations | Staging/production separation, CI execution, monitoring, redacted logs, backups/restore, rollback runbook, domain/HTTPS and email configuration. | Clean deployment from the lockfile; restore/rollback drill recorded; alerts reach an owner; production URLs/keys are checked; administrator access protection is verified. | 2–4 days |
-| R11 / discovery and scale | Directory query pagination/index review, realistic load checks, page metadata/canonicals/social previews, robots/sitemap, accessible manual keyboard/screen-reader pass and actual device/browser checks. | Representative dataset meets agreed response-time targets; crawlable public pages have correct production URLs; private/auth pages stay out of indexing; Safari/Firefox and real mobile checks pass. | 2–4 days |
+| R11 / discovery and scale | Directory query pagination/index review, realistic load checks, page metadata/canonicals/social previews, robots/sitemap and agreed keyboard/screen-reader/browser coverage. | Representative dataset meets agreed response-time targets; public/private indexing controls are correct; recorded Windows Chrome/Edge and Narrator checks pass. Additional Firefox/Safari/real-device/VoiceOver coverage is unverified after the owner's December 21 scope decision. | 2–4 days |
 | R12 / demo map gate | Verify production tile service access, capacity/terms and error fallback independently of address geocoding. | Visible map tiles load on the deployed domain; referrer policy and attribution satisfy the provider; a provider failure leaves a clear usable address-search alternative. | 0.5–1 day plus provider setup if required |
 
 The business/security reports linked below contain exact code evidence, existing controls, and expanded acceptance checks. These tasks should become tracked issues with an owner; a green unit test run alone does not close them.
@@ -838,7 +1042,7 @@ Never reset or load the demo seed into production. `npm run db:push` now applies
 - Provider save failures cannot partially overwrite data; inquiries/retries do not duplicate; real email failure/recovery is verified for enabled email features.
 - Public write paths have durable abuse controls; fixture accounts/data are absent or intentionally isolated; private notification addresses/screenshots/messages remain inaccessible to unrelated users.
 - Privacy/support/data lifecycle, tested backups/restore, monitoring, rollback, and an incident owner are in place.
-- Browser/device/accessibility and representative-load checks pass. Any accepted lower-priority limitation is explicitly recorded and reflected in the product/demo.
+- Browser/device/accessibility results match the agreed coverage, with unverified platforms explicitly recorded in [R11 completion](r11-completion-verification.md); representative-load targets pass. Accepted limitations remain explicit in the product/demo rather than being counted as test passes.
 
 ## Supporting evidence
 

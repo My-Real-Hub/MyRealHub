@@ -1,15 +1,14 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ContactDetails } from "@/components/legal/contact-details";
 import { InformationPage, type InformationSection } from "@/components/legal/information-page";
-import { OPERATING_LOCATION, PUBLIC_SITE_URL } from "@/lib/public-information";
+import { OPERATING_LOCATION } from "@/lib/public-information";
 
-export const metadata: Metadata = {
-  title: "Terms of Service | MyRealHub",
+export const metadata = publicPageMetadata({
+  title: "Terms of Service",
   description: "Rules for MyRealHub accounts, provider listings, inquiries, reviews and responsible use of the directory.",
-  alternates: { canonical: `${PUBLIC_SITE_URL}/terms` },
-  robots: { index: false, follow: true },
-};
+  path: "/terms", index: false,
+});
 
 const sections: InformationSection[] = [
   {
