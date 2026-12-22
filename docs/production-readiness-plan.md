@@ -935,7 +935,15 @@ No additional runtime change, migration, hosted configuration change or
 deployment is needed. Final verification/completion notes were committed and
 merged in PR #47; the R11-to-R12 branch handoff is complete.
 
-## R12 status update — December 21, 2026
+## R12 status update — December 22, 2026
+
+**[R12 application and Production work complete](r12-completion-verification.md).**
+All four checkpoints and the agreed live map/referrer/address checks passed on
+CI-approved deployed `c46bee8`. Only final documentation and the owner's normal
+Git merge handoff remain. No further R12 implementation or Production release
+is required. The checkpoint records below retain their earlier stage evidence;
+separately postponed launch items and unverified additional-browser coverage
+are not inferred complete from this result.
 
 **[Checkpoint 1 provider/failure review](r12-checkpoint-1-map-review.md) complete.**
 The clean `MYR-59-R12-Map-Service-Verification-and-Reliability` branch contains
@@ -986,8 +994,8 @@ occurred. R12 remains open for checkpoint 4 deployment verification and the
 necessary owner Git/CI/release handoff; prepare the deployment checks before
 requesting that batched commit.
 
-**[Checkpoint 4 deployment preparation](r12-checkpoint-4-deployment-verification.md)
-complete locally; release verification remains pending.** `npm run check:map`
+**[Checkpoint 4 deployment verification](r12-checkpoint-4-deployment-verification.md)
+complete.** `npm run check:map`
 now verifies the served public headers, actual origin-only Leaflet request
 configuration, credits and controlled outage/retry while preserving form edits.
 All tile images are simulated, geocoding is blocked and no form is submitted.
@@ -996,13 +1004,38 @@ build, with lint/types/build passing and no live tile/geocoder requests. The
 existing CI job discovers it automatically; its redundant mobile variant is
 intentionally skipped because checkpoint 3 already covers that layout.
 
-The batched R12 code/tests/notes now need the owner's commit/sync before exact-
-source CI and deployment can be verified. Suggested message:
-`R12: Add map recovery and verification`. No migration or new hosting variable
-is required. Production release, the deployed synthetic probe and the owner's
-bounded real imagery/referrer/address checks are pending. Checkpoint 4 and R12
-remain in progress; the manual live-browser preference and earlier R evidence
-are preserved.
+The owner committed/synced the complete batch as `c46bee8` with
+`R12: Add map recovery and verification`. The remote branch and all 12 normalized
+reviewed file contents match. Both jobs and every reported step in
+[CI run 50957504219](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50957504219)
+passed on workflow attempt 1. The same-source Vercel Preview is Ready in the
+intended team/project; source binding was inspected without changing hosting or
+environment values. Per-test skip/retry counts were not retrieved and opt-in
+live/credential cases are not counted as executed.
+
+The owner subsequently deployed approved `c46bee8` to Production. Ready release
+`dpl_3ubt3EkEuAzSKrhjJxcT7Uw9D1Rh` has the expected full SHA/team/project and
+verified `myrealhub.ca` binding; authenticated metadata confirmed that binding
+before and after the public probe. The exact committed deployment probe passed
+against `https://myrealhub.ca`: served headers, origin-only tile requests,
+credits, controlled outage, address focus and explicit recovery with retained
+edits all passed. The outage screenshot was inspected. The anonymous disposable
+probe made zero real tile/geocoder requests or form submissions and used no
+credentials or personal browser profile.
+
+The owner confirmed normal real map imagery without warning artwork and visible
+OpenStreetMap/Geoapify credits. The owner also reported tile status 200 and
+`Referer: https://myrealhub.ca/`; the screenshot shows a normal disk-cache
+response with `strict-origin` and cache bypass unchecked. The owner then
+confirmed the matched service area and pin appeared from a real address
+suggestion, and the address and region stayed after Search providers. All
+agreed manual checks passed; they are distinct from synthetic image results.
+Checkpoint 4 and R12 application/Production work are complete. Final notes and
+the normal branch merge remain the owner's Git handoff. They require no further
+Production deployment. Suggested final-note message:
+`R12: Record completion and live verification`. Review the previously postponed
+launch items after that handoff, preserving prior evidence and the owner's
+manual-browser scope. Verify the intended branch before new implementation.
 
 ## Decision and current position
 
