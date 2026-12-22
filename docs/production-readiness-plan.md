@@ -939,9 +939,9 @@ merged in PR #47; the R11-to-R12 branch handoff is complete.
 
 **[R12 application and Production work complete](r12-completion-verification.md).**
 All four checkpoints and the agreed live map/referrer/address checks passed on
-CI-approved deployed `c46bee8`. Only final documentation and the owner's normal
-Git merge handoff remain. No further R12 implementation or Production release
-is required. The checkpoint records below retain their earlier stage evidence;
+CI-approved deployed `c46bee8`. The final Git handoff now includes a navigation
+test-fixture CI correction and the normal merge. No Production application
+change or redeployment is required. The checkpoint records below retain their earlier stage evidence;
 separately postponed launch items and unverified additional-browser coverage
 are not inferred complete from this result.
 
@@ -1030,12 +1030,23 @@ response with `strict-origin` and cache bypass unchecked. The owner then
 confirmed the matched service area and pin appeared from a real address
 suggestion, and the address and region stayed after Search providers. All
 agreed manual checks passed; they are distinct from synthetic image results.
-Checkpoint 4 and R12 application/Production work are complete. Final notes and
-the normal branch merge remain the owner's Git handoff. They require no further
-Production deployment. Suggested final-note message:
-`R12: Record completion and live verification`. Review the previously postponed
-launch items after that handoff, preserving prior evidence and the owner's
-manual-browser scope. Verify the intended branch before new implementation.
+Checkpoint 4 and R12 application/Production work are complete. The owner committed
+the three final notes as `e7e676b`. Its
+[CI run 51003362808](https://github.com/My-Real-Hub/MyRealHub/actions/runs/51003362808)
+passed the application build/check/audit and database job but failed the component
+suite; browser tests were skipped. The owner-provided log showed the navigation
+fixture lost its same-document marker. The test now waits for explicit hydration
+and deliberately delays its client chunk while retaining every navigation/privacy
+assertion. Clean local lint/types and the full component suite passed: 101 passed,
+2 existing visual cases skipped, 0 failed. Runtime code is unchanged.
+
+Commit/sync the test correction and notes for the next required CI run, using
+`R12: Stabilize map navigation test`. No Production redeployment or repeated live
+map acceptance is needed. GitHub still showed remote `develop` at the R11 merge
+`ed4a028` and no R12 PR, so the reported merge is not yet verified. Finish that
+handoff after green CI, then review postponed launch items using existing
+evidence and the agreed manual-browser scope. Verify the intended branch before
+any new implementation.
 
 ## Decision and current position
 

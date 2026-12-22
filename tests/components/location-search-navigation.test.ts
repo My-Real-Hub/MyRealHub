@@ -44,8 +44,12 @@ before(async()=>{
   "components/providers/provider-location-search-fields.tsx",
   "components/providers/location-picker-map.tsx","lib/location/types.ts","lib/service-regions.ts",
   "lib/seo.ts","lib/public-information.ts","components/layout/navigation-link.tsx"])copy(path);
- put("app/login/page.tsx",`import {NavigationLink} from '@/components/layout/navigation-link';
- export default function Login(){return <><h1>Offline login fixture</h1>
+ put("app/login/page.tsx",`'use client';import {useEffect} from 'react';
+ import {NavigationLink} from '@/components/layout/navigation-link';
+ export default function Login(){useEffect(()=>{
+  document.documentElement.dataset.fixtureNavigationReady='true';
+  return()=>{delete document.documentElement.dataset.fixtureNavigationReady};
+ },[]);return <><h1>Offline login fixture</h1>
  <NavigationLink href='/search?q=fixture-private-map-keyword'>Search</NavigationLink></>}`);
  put("lib/auth/roles.js","export const canJoinAsProvider=()=>false;");
  put("lib/auth/session.js","export const getCurrentProfile=async()=>null;");
@@ -82,10 +86,16 @@ for(const channel of ["chromium",...(process.env.MYREALHUB_TEST_EDGE==="1"?["edg
   assert.ok(browser);
   const target=channel==="edge"?await chromium.launch({channel:"msedge",headless:true}):browser;
   const page=await target.newPage();const tileReferrers:string[]=[],probeReferrers:string[]=[],external:string[]=[];
+  const pendingLoginScripts:Route[]=[];let holdLoginScripts=true;
   const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));
   await page.route("**/*",async route=>{
    const url=new URL(route.request().url());
-   if(url.origin===origin){await route.continue();return}
+   if(url.origin===origin){
+    if(holdLoginScripts&&url.pathname.endsWith("/app/login/page.js")){
+     pendingLoginScripts.push(route);return;
+    }
+    await route.continue();return;
+   }
    if(url.hostname==="tile.openstreetmap.org"||url.hostname==="privacy-probe.invalid"){
     const headers=await route.request().allHeaders();
     (url.hostname==="tile.openstreetmap.org"?tileReferrers:probeReferrers).push(headers.referer??"");
@@ -94,8 +104,17 @@ for(const channel of ["chromium",...(process.env.MYREALHUB_TEST_EDGE==="1"?["edg
    external.push(url.origin);await route.abort();
   });
   try{
-   const response=await page.goto(origin+"/login?token_hash=fixture-private-token");
+   const response=await page.goto(origin+"/login?token_hash=fixture-private-token",{waitUntil:"domcontentloaded"});
    assert.equal(response?.headers()["referrer-policy"],"no-referrer");
+   // A visible SSR link can still perform a native document navigation. Hold
+   // its client chunk, then await an explicit hydration signal before testing
+   // the client transition. Keep the same-document/privacy assertions below.
+   await expect(page.getByRole("link",{name:"Search",exact:true})).toBeVisible();
+   await expect.poll(()=>pendingLoginScripts.length).toBeGreaterThan(0);
+   await expect(page.locator("html")).not.toHaveAttribute("data-fixture-navigation-ready","true");
+   holdLoginScripts=false;
+   await Promise.all(pendingLoginScripts.splice(0).map(route=>route.continue()));
+   await expect(page.locator("html")).toHaveAttribute("data-fixture-navigation-ready","true",{timeout:30000});
    await page.evaluate("window.__mapPrivacyNavigation='same-document'");
    await page.getByRole("link",{name:"Search",exact:true}).click();
    await expect(page).toHaveURL(origin+"/search?q=fixture-private-map-keyword");
@@ -110,7 +129,10 @@ for(const channel of ["chromium",...(process.env.MYREALHUB_TEST_EDGE==="1"?["edg
    }));
    assert.deepEqual(probeReferrers,[""],"The original document still suppresses referrers for ordinary resources");
    assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
-  }finally{await page.close();if(channel==="edge")await target.close()}
+  }finally{
+   await Promise.allSettled(pendingLoginScripts.map(route=>route.abort()));
+   await page.close();if(channel==="edge")await target.close();
+  }
  });
 }
 after(async()=>{

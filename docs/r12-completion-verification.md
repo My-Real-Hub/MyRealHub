@@ -80,14 +80,40 @@ All temporary verification workspaces were removed.
 
 ## Final Git handoff
 
-The application is already committed/synced, CI-approved and deployed. Include
-these final completion notes in the owner's normal commit/sync/PR merge handoff
-on the verified R12 branch. Suggested final-note message:
-**`R12: Record completion and live verification`**.
+The approved application remains `c46bee8`. The owner committed/synced the three
+final documentation files as `e7e676b` (`R12: Record completion and live
+verification`). Its [CI run 51003362808](https://github.com/My-Real-Hub/MyRealHub/actions/runs/51003362808)
+passed the application build/check/audit and the entire database job, but the
+component suite failed; the later browser suite was skipped.
 
-No documentation-only redeployment or repeated application test cycle is
-required. Merge through the normal repository workflow; do not start unrelated
-implementation on the R12 branch. After the Git handoff, the next planning step
-is reviewing the launch items the owner previously postponed, using their
-existing evidence rather than repeating completed R work. Verify the intended
-branch before any new implementation begins.
+The owner supplied the failing log: the navigation regression expected the
+`same-document` marker but received `undefined`. The old fixture could click a
+visible SSR link before client hydration and therefore take a native document
+navigation. Visibility/load completion is not a hydration signal; see
+[Playwright's hydration guidance](https://playwright.dev/docs/navigations#hydration).
+The unchanged full component suite passed locally, consistent with a timing race.
+
+The corrected test fixture now deliberately holds the login client chunk, proves
+the SSR link is visible before hydration, releases the chunk, and waits for an
+explicit effect-driven readiness signal before clicking. The real NavigationLink,
+same-document assertion, origin-only tile referrers and private-resource referrer
+assertions are retained. No application runtime file changed.
+
+The delayed-load case passed. A clean lockfile-installed copy also passed lint,
+types and the complete component suite: **101 passed, 2 existing visual cases
+skipped, 0 failed** (103 cases total). No real tile/geocoder requests, credentials
+or application environment files were involved. Private verification workspaces
+were removed; evidence is in ignored `audit-artifacts/r12/final-ci-e7e676b/`.
+
+The test correction and verification notes require the owner's commit/sync on
+the same R12 branch so the exact updated test can run in CI. Suggested message:
+**`R12: Stabilize map navigation test`**. No Production redeployment or repeated
+manual map acceptance is needed for this test-only correction.
+
+GitHub inspection found no R12 pull request or merged R12 commit: remote
+`develop` still pointed to `ed4a028`, and the most recent merged PR was R11 #47.
+The owner's reported merge is therefore not yet verified in this repository.
+After the corrected CI passes, finish the normal PR/merge handoff. Do not start
+unrelated implementation on R12. Review previously postponed launch items after
+that handoff, reusing their evidence and verifying the intended branch before
+new implementation.

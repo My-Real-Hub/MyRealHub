@@ -5,8 +5,9 @@
 binding and the deployed synthetic map/outage/retry probe passed. The owner
 confirmed real imagery/credits, tile status/Referer and successful real address
 selection with its service area, pin and retained address/region after Search.
-Only the final documentation/Git handoff remains; no further implementation or
-Production deployment is required for R12.
+The final Git handoff includes a test-fixture CI correction described in
+[R12 completion](r12-completion-verification.md#final-git-handoff); no Production
+application change or redeployment is required.
 
 The verified branch is
 `MYR-59-R12-Map-Service-Verification-and-Reliability`, based on the R11 merge
@@ -214,10 +215,12 @@ bulk tile download or paid provider change is part of this release check.
 | Owner's real imagery and visible credits | Passed: owner confirmed after the released Production check. |
 | Owner's ordinary tile-request/referrer check | Passed: owner reported 200 and `https://myrealhub.ca/`; screenshot records disk-cache response, `strict-origin`, normal caching. |
 | Owner's real address selection/submission | Passed: service area/pin appeared; address and region remained after Search providers. |
+| Final-note/test CI and merge | Pending: notes `e7e676b` exposed a navigation-fixture hydration race; local correction passed lint/types and 101 component cases (2 skipped), awaiting commit/CI and verified merge. |
 
 **R12 application and deployed work are complete for the agreed small-beta
-scope.** See [R12 completion](r12-completion-verification.md). Final notes are
-pending inclusion in the owner's normal commit/sync/merge handoff on the verified
-R12 branch. They require no additional Production release. Earlier R acceptance
+scope.** See [R12 completion](r12-completion-verification.md). Final notes were
+committed as `e7e676b`; the resulting test-fixture correction and normal merge
+handoff remain on the verified R12 branch. They require no additional Production
+release. Earlier R acceptance
 checks and the additional-browser matrix the owner deferred remain outside this
 completion record.
