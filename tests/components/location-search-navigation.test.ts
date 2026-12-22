@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, dirname, basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
-import { chromium, expect, type Browser } from "@playwright/test";
+import { chromium, expect, type Browser, type Page, type Route } from "@playwright/test";
 
 // Actual Next route, Form, location fields and Leaflet. Only the database/Auth/
 // quota transports and geocoder/tiles are synthetic. No real app/account access.
@@ -36,7 +36,9 @@ before(async()=>{
   {source:'/search',headers:[{key:'Referrer-Policy',value:'strict-origin-when-cross-origin'}]}
  ]}};`);
  put("app/layout.tsx",`import "leaflet/dist/leaflet.css";import "./fixture.css";
- export default function Layout({children}: {children:React.ReactNode}){return <html><body>{children}</body></html>}`);
+ import {NavigationLink} from '@/components/layout/navigation-link';
+ export default function Layout({children}: {children:React.ReactNode}){return <html lang="en"><body>
+ <NavigationLink href='/login'>Leave map fixture</NavigationLink>{children}</body></html>}`);
  put("app/fixture.css",".myrealhub-location-map{height:280px}.hidden{display:none}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}");
  for(const path of ["app/search/page.tsx","components/providers/listing-review-notice.tsx",
   "components/providers/provider-location-search-fields.tsx",
@@ -177,4 +179,299 @@ test("Search providers retains the address/pin across real Next navigation, pres
   assert.equal(geocoderCalls,1);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
  }catch(error){throw new Error(String(error)+"\nIsolated Next output:\n"+output,{cause:error})}
  finally{await page.close()}
+});
+
+type TileScenario = "blocked" | "healthy" | "stalled" | "partial" | "network-error"
+ | "invalid-image" | "partial-stalled" | "module-blocked" | "module-stalled";
+type MapScenarioState = {
+ mode:TileScenario;tiles:number;geocodes:number;modules:number;geocoderUnavailable:boolean;
+ requests:string[];heldTiles:Route[];heldModules:Route[];
+};
+async function withTileScenario(initial:TileScenario,run:(page:Page,state:MapScenarioState)=>Promise<void>){
+ assert.ok(browser);const page=await browser.newPage();
+ const state:MapScenarioState={mode:initial,tiles:0,geocodes:0,modules:0,geocoderUnavailable:false,
+  requests:[],heldTiles:[],heldModules:[]};
+ const external:string[]=[],errors:string[]=[];
+ page.on("pageerror",error=>errors.push(error.message));
+ await page.route("**/*",async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin===origin){
+   if(url.pathname.startsWith("/_next/static/")&&url.pathname.includes("leaflet")&&url.pathname.endsWith(".js")){
+    state.modules++;
+    if(state.mode==="module-stalled"){state.heldModules.push(route);return}
+    if(state.mode==="module-blocked"){await route.abort("connectionreset");return}
+   }
+   if(url.pathname==="/api/location/resolve"){
+    state.geocodes++;
+    if(state.geocoderUnavailable){
+     await route.fulfill({status:503,json:{error:{code:"GEOCODER_UNAVAILABLE",
+      message:"Address search is temporarily unavailable. Please try again."}}});return;
+    }
+    await route.fulfill({json:route.request().postDataJSON().mode==="reverse"?{location:selected}
+     :{suggestions:[selected],rejectedOutsideSupportedArea:false}});return;
+   }
+   await route.continue();return;
+  }
+  if(url.hostname==="tile.openstreetmap.org"){
+   state.tiles++;state.requests.push(url.href);
+   if(state.mode==="stalled"||(state.mode==="partial-stalled"&&state.tiles>1)){
+    state.heldTiles.push(route);return;
+   }
+   if(state.mode==="network-error"){await route.abort("connectionreset");return}
+   if(state.mode==="invalid-image"){
+    await route.fulfill({contentType:"image/png",body:"Synthetic non-image response"});return;
+   }
+   if(state.mode==="blocked"||(state.mode==="partial"&&state.tiles===1)){
+    await route.fulfill({status:403,contentType:"text/plain",body:"Synthetic tile denial"});return;
+   }
+   await route.fulfill({contentType:"image/png",body:pixel});return;
+  }
+  external.push(url.origin);await route.abort();
+ });
+ try{await run(page,state);assert.deepEqual(external,[]);assert.deepEqual(errors,[])}
+ catch(error){throw new Error(String(error)+"\nIsolated Next output:\n"+output,{cause:error})}
+ finally{
+  await Promise.allSettled([...state.heldTiles,...state.heldModules].map(route=>route.abort()));
+  await page.close();
+ }
+}
+
+test("Failed tiles leave address search usable and manual map recovery preserves the search",{timeout:90000},async()=>{
+ await withTileScenario("blocked",async(page,state)=>{
+  await page.goto(origin+"/search");
+  await expect(page.getByRole("status").filter({hasText:"The map is temporarily unavailable."})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Zoom map in"})).toBeDisabled();
+  await expect(page.getByRole("link",{name:"OpenStreetMap",exact:true})).toBeVisible();
+  await expect(page.getByRole("link",{name:"Geoapify",exact:true})).toBeVisible();
+  assert.ok(state.tiles>0);const stoppedAt=state.tiles;
+  const address=page.getByRole("combobox",{name:"Address or postal code"});
+  const keyword=page.getByRole("searchbox",{name:"Keyword",exact:true});
+  await keyword.fill("fixture-outage-search");
+  await page.getByRole("button",{name:"Use address search",exact:true}).click();
+  await expect(address).toBeFocused();
+  await address.fill("Fixture Toronto");
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1);
+  await address.press("Enter");
+  await expect(address).toHaveValue(selected.address);
+  await expect(page.getByRole("combobox",{name:"Region",exact:true})).toHaveValue(toronto);
+  // Allow the coordinate/view animation to finish; a failed layer must stay off.
+  await page.waitForTimeout(800);
+  assert.equal(state.tiles,stoppedAt);assert.equal(state.geocodes,1);
+  state.mode="healthy";
+  await page.getByRole("button",{name:"Retry map",exact:true}).click();
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  await expect(page.getByRole("button",{name:"Zoom map in"})).toBeEnabled();
+  await expect(page.locator(".myrealhub-map-pin-container")).toHaveCount(1);
+  await expect(page.getByRole("region",{name:"Map for choosing a property location"})).toBeFocused();
+  await expect(address).toHaveValue(selected.address);await expect(keyword).toHaveValue("fixture-outage-search");
+  await page.getByRole("button",{name:"Search providers",exact:true}).first().click();
+  await expect(page).toHaveURL(new RegExp("region="+toronto));
+  assert.equal(new URL(page.url()).searchParams.get("q"),"fixture-outage-search");
+  await expect(address).toHaveValue(selected.address);
+  assert.equal(state.geocodes,1);
+ });
+});
+
+test("Stalled tiles reach a finite fallback and do not automatically retry",{timeout:90000},async()=>{
+ await withTileScenario("stalled",async(page,state)=>{
+  await page.clock.install();
+  await page.goto(origin+"/search",{waitUntil:"domcontentloaded"});
+  await expect(page.getByRole("button",{name:"Zoom map in"})).toBeEnabled({timeout:30000});
+  await expect.poll(()=>state.tiles).toBeGreaterThan(0);
+  await page.getByRole("region",{name:"Map for choosing a property location"}).focus();
+  await page.clock.fastForward(13_000);
+  await expect(page.getByRole("status").filter({hasText:"The map is temporarily unavailable."})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Use address search",exact:true})).toBeFocused();
+  const stoppedAt=state.tiles;
+  await page.clock.fastForward(60_000);
+  assert.equal(state.tiles,stoppedAt);
+  await expect(page.getByRole("button",{name:"Search providers",exact:true}).first()).toBeEnabled();
+  await expect(page.getByRole("button",{name:"Retry map",exact:true})).toBeEnabled();
+ });
+});
+
+test("A failed tile beside successful tiles keeps a usable map and explains partial availability",{timeout:90000},async()=>{
+ await withTileScenario("partial",async(page,state)=>{
+  await page.goto(origin+"/search");
+  await expect(page.getByRole("status").filter({hasText:"Some map tiles could not load."})).toBeVisible();
+  await expect(page.locator(".leaflet-tile-loaded").first()).toBeVisible();
+  await expect(page.getByRole("button",{name:"Zoom map in"})).toBeEnabled();
+  await expect(page.getByRole("region",{name:"Map for choosing a property location"})).toBeVisible();
+  await expect(page.getByRole("status").filter({hasText:"The map is temporarily unavailable."})).toHaveCount(0);
+  assert.ok(state.tiles>1);assert.equal(state.geocodes,0);
+ });
+});
+
+for(const mode of ["network-error","invalid-image"] as const){
+ test(`${mode} tiles leave manual directory filters usable without geocoding`,{timeout:90000},async()=>{
+  await withTileScenario(mode,async(page,state)=>{
+   await page.goto(origin+"/search");
+   await expect(page.getByRole("status").filter({hasText:"The map is temporarily unavailable."})).toBeVisible();
+   await page.getByRole("searchbox",{name:"Keyword",exact:true}).fill("fixture-manual-area");
+   await page.getByRole("combobox",{name:"Region",exact:true}).selectOption(ottawa);
+   await page.getByRole("combobox",{name:"Profession",exact:true}).selectOption(category);
+   const stoppedAt=state.tiles;
+   await page.getByRole("button",{name:"Search providers",exact:true}).last().click();
+   await expect(page).toHaveURL(new RegExp("region="+ottawa));
+   assert.equal(new URL(page.url()).searchParams.get("q"),"fixture-manual-area");
+   assert.equal(new URL(page.url()).searchParams.get("category"),category);
+   await expect(page.getByRole("status").filter({hasText:"The map is temporarily unavailable."})).toBeVisible();
+   assert.equal(state.tiles,stoppedAt);assert.equal(state.geocodes,0);
+  });
+ });
+}
+
+test("A rejected renderer chunk has an address fallback and can recover without reloading the form",{timeout:90000},async()=>{
+ await withTileScenario("module-blocked",async(page,state)=>{
+  await page.goto(origin+"/search");
+  await expect(page.getByRole("status").filter({hasText:"The map is temporarily unavailable."})).toBeVisible();
+  assert.ok(state.modules>0);assert.equal(state.tiles,0);
+  const address=page.getByRole("combobox",{name:"Address or postal code"});
+  await page.getByRole("button",{name:"Use address search",exact:true}).click();
+  await address.fill("Fixture Toronto");
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1);
+  await address.press("Enter");
+  await expect(address).toHaveValue(selected.address);
+  await page.evaluate("window.__rendererRecovery='same-document'");state.mode="healthy";
+  await page.getByRole("button",{name:"Retry map",exact:true}).click();
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  await expect(page.locator(".myrealhub-map-pin-container")).toHaveCount(1);
+  await expect(address).toHaveValue(selected.address);
+  assert.equal(await page.evaluate("window.__rendererRecovery"),"same-document");
+  assert.equal(state.geocodes,1);
+ });
+});
+
+test("A renderer arriving after its deadline initializes only the current retry",{timeout:90000},async()=>{
+ await withTileScenario("module-stalled",async(page,state)=>{
+  await page.clock.install();
+  await page.goto(origin+"/search",{waitUntil:"domcontentloaded"});
+  await expect.poll(()=>state.heldModules.length).toBeGreaterThan(0);
+  await page.clock.fastForward(13_000);
+  await expect(page.getByRole("status").filter({hasText:"The map is temporarily unavailable."})).toBeVisible();
+  assert.equal(state.tiles,0);state.mode="healthy";
+  await page.getByRole("button",{name:"Retry map",exact:true}).click();
+  const address=page.getByRole("combobox",{name:"Address or postal code"});await address.focus();
+  await Promise.all(state.heldModules.splice(0).map(route=>route.continue()));
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  await expect(address).toBeFocused();
+  await expect(page.locator(".leaflet-container")).toHaveCount(1);
+  await page.clock.fastForward(60_000);
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  assert.equal(state.geocodes,0);
+ });
+});
+
+test("An outage after a location is selected retains the view, fields and focus through recovery",{timeout:90000},async()=>{
+ await withTileScenario("healthy",async(page,state)=>{
+  await page.goto(origin+"/search");
+  const address=page.getByRole("combobox",{name:"Address or postal code"});
+  await address.fill("Fixture Toronto");
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1);await address.press("Enter");
+  await page.waitForTimeout(800);
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  const keyword=page.getByRole("searchbox",{name:"Keyword",exact:true});await keyword.fill("fixture-later-outage");
+  state.mode="stalled";const beforeMove=state.tiles;
+  await page.getByRole("button",{name:"Primary area",exact:true}).click();
+  await expect.poll(()=>state.tiles).toBeGreaterThan(beforeMove);await address.focus();
+  await expect(page.getByRole("status").filter({hasText:"The map is temporarily unavailable."})).toBeVisible({timeout:15000});
+  await expect(address).toBeFocused();await expect(address).toHaveValue(selected.address);
+  await expect(keyword).toHaveValue("fixture-later-outage");
+  state.mode="healthy";const beforeRetry=state.requests.length;
+  await page.getByRole("button",{name:"Retry map",exact:true}).click();
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  await page.waitForTimeout(800);
+  assert.deepEqual([...new Set(state.requests.slice(beforeRetry).map(url=>new URL(url).pathname.split("/")[1]))],["5"],
+   "Retry should retain the user's last view, even when its selected pin is elsewhere");
+  await expect(address).toHaveValue(selected.address);await expect(keyword).toHaveValue("fixture-later-outage");
+  await expect(page.getByRole("combobox",{name:"Region",exact:true})).toHaveValue(toronto);
+  await expect(page.locator(".myrealhub-map-pin-container")).toHaveCount(1);
+  const beforeRecenter=state.requests.length;
+  await page.getByRole("button",{name:"Recenter",exact:true}).click();
+  await expect.poll(()=>state.requests.slice(beforeRecenter).some(url=>new URL(url).pathname.startsWith("/13/"))).toBe(true);
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  assert.equal(state.geocodes,1);
+ });
+});
+
+test("Partial stalls permit one retry at a time and stale tiles cannot undo recovery",{timeout:90000},async()=>{
+ await withTileScenario("partial-stalled",async(page,state)=>{
+  await page.clock.install();await page.goto(origin+"/search",{waitUntil:"domcontentloaded"});
+  await expect(page.locator(".leaflet-tile-loaded").first()).toBeVisible();
+  await expect.poll(()=>state.heldTiles.length).toBeGreaterThan(0);await page.clock.fastForward(13_000);
+  await expect(page.getByRole("status").filter({hasText:"Some map tiles could not load."})).toBeVisible();
+  const oldTiles=await page.locator(".leaflet-tile").elementHandles();
+  state.mode="stalled";await page.getByRole("button",{name:"Retry map",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Zoom map in"})).toBeEnabled();
+  const retry=page.getByRole("button",{name:"Loading map…",exact:true});
+  await expect(retry).toHaveAttribute("aria-disabled","true");
+  const activeContainer=await page.locator(".leaflet-container").elementHandle();assert.ok(activeContainer);
+  const duringRetry=state.tiles;
+  // Keyboard activation must not create another map while this attempt loads.
+  await retry.press("Enter");await retry.press("Enter");await page.clock.runFor(500);
+  assert.equal(state.tiles,duringRetry);assert.equal(await activeContainer.evaluate(node=>node.isConnected),true);
+  await page.clock.fastForward(13_000);
+  // A previously decoded successful image may be reused by the browser. The
+  // next incomplete batch may therefore be partial rather than entirely blank.
+  await expect(page.getByRole("status").filter({hasText:/The map is temporarily unavailable\.|Some map tiles could not load\./})).toBeVisible();
+  state.mode="healthy";await page.getByRole("button",{name:"Retry map",exact:true}).click();
+  // Browsers can share an unfinished image request across ordinary-URL retries.
+  // Let those requests finish successfully, then exercise obsolete DOM events.
+  await Promise.allSettled(state.heldTiles.splice(0).map(route=>route.fulfill({contentType:"image/png",body:pixel})));
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  for(const tile of oldTiles)await tile.evaluate(node=>node.dispatchEvent(new Event("error")));
+  await page.clock.fastForward(60_000);
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  await expect(page.locator(".leaflet-container")).toHaveCount(1);
+  assert.ok(state.requests.every(url=>new URL(url).search===""),"Retry must not add a cache-busting query");
+ });
+});
+
+test("Leaving a pending map cleans up its timer and handlers before a fresh visit",{timeout:90000},async()=>{
+ await withTileScenario("stalled",async(page,state)=>{
+  await page.clock.install();await page.goto(origin+"/search",{waitUntil:"domcontentloaded"});
+  await expect.poll(()=>state.heldTiles.length).toBeGreaterThan(0);
+  await page.evaluate("window.__mapUnmount='same-document'");
+  await page.getByRole("link",{name:"Leave map fixture",exact:true}).click();
+  await expect(page).toHaveURL(origin+"/login");await expect(page.locator(".leaflet-container")).toHaveCount(0);
+  await page.clock.fastForward(60_000);
+  await Promise.allSettled(state.heldTiles.splice(0).map(route=>route.fulfill({status:403,body:"Late synthetic denial"})));
+  await expect(page.getByRole("heading",{name:"Offline login fixture"})).toBeVisible();
+  state.mode="healthy";await page.getByRole("link",{name:"Search",exact:true}).click();
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  await expect(page.locator(".leaflet-container")).toHaveCount(1);await page.clock.fastForward(60_000);
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  assert.equal(await page.evaluate("window.__mapUnmount"),"same-document");assert.equal(state.geocodes,0);
+ });
+});
+
+test("Simultaneous map and address failures explain both errors and allow a manual region search",{timeout:90000},async()=>{
+ await withTileScenario("blocked",async(page,state)=>{
+  state.geocoderUnavailable=true;await page.goto(origin+"/search");
+  await expect(page.getByRole("status").filter({hasText:"The map is temporarily unavailable."})).toBeVisible();
+  const address=page.getByRole("combobox",{name:"Address or postal code"});
+  await page.getByRole("button",{name:"Use address search",exact:true}).click();await address.fill("Fixture Toronto");
+  await expect(page.getByRole("alert").filter({hasText:"Address search is temporarily unavailable."})).toBeVisible();
+  await expect(address).toHaveValue("Fixture Toronto");await expect(address).toBeFocused();
+  await expect(page.getByRole("status").filter({hasText:"The map is temporarily unavailable."})).toBeVisible();
+  const stoppedAt=state.tiles;
+  await address.clear();await page.getByRole("combobox",{name:"Region",exact:true}).selectOption(ottawa);
+  await page.getByRole("button",{name:"Search providers",exact:true}).last().click();
+  await expect(page).toHaveURL(new RegExp("region="+ottawa));
+  assert.equal(state.geocodes,1);assert.equal(state.tiles,stoppedAt);
+ });
+});
+
+test("A geocoder failure does not disable a healthy map or falsely resolve its pin",{timeout:90000},async()=>{
+ await withTileScenario("healthy",async(page,state)=>{
+  state.geocoderUnavailable=true;await page.goto(origin+"/search");
+  const map=page.getByRole("region",{name:"Map for choosing a property location"});
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  await map.click({position:{x:120,y:120}});
+  await expect(page.getByRole("alert").filter({hasText:"Address search is temporarily unavailable."})).toBeVisible();
+  await expect(page.locator(".myrealhub-map-pin-container")).toHaveCount(1);
+  await expect(page.getByRole("combobox",{name:"Region",exact:true})).toHaveValue("");
+  await expect(page.getByRole("status").filter({hasText:"Map loaded."})).toHaveText("Map loaded.");
+  await expect(page.getByRole("button",{name:"Zoom map in"})).toBeEnabled();assert.equal(state.geocodes,1);
+ });
 });

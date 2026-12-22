@@ -16,6 +16,7 @@
     "test:components": "tsx --test tests/components/*.test.ts",
     "test:auth": "tsx --test tests/auth.test.ts tests/auth-callback.test.ts tests/auth-forms.test.ts tests/proxy.test.ts",
     "test:e2e": "playwright test",
+    "check:map": "playwright test tests/e2e/map-deployment.spec.ts --project=desktop-chromium --workers=1 --retries=0",
     "test:db": "supabase test db --local",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "check:email": "node scripts/check-email-configuration.mjs --production",

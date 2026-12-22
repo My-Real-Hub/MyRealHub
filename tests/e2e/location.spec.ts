@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
 
 const resolvedLocation = {
@@ -34,6 +35,40 @@ test("geocoder failures show a recoverable error while directory filters remain 
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Address search is temporarily unavailable");
   await expect(page.locator('select[name="category"]')).toBeEnabled();
   await expect(page.getByRole("complementary").getByRole("button", { name: "Search providers", exact: true })).toBeEnabled();
+});
+
+test("tile outage keeps address search, credits and keyboard recovery accessible", async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort("connectionreset"));
+  await page.route("**/api/location/resolve", (route) => route.fulfill({ json: {
+    suggestions: [resolvedLocation], rejectedOutsideSupportedArea: false,
+  } }));
+  await page.goto("/search");
+  const status = page.getByRole("status").filter({ hasText: "The map is temporarily unavailable." });
+  await expect(status).toBeVisible();
+  await expect(status).toHaveAttribute("aria-live", "polite");
+  await expect(page.getByRole("button", { name: "Zoom map in" })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "OpenStreetMap", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Geoapify", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Use address search", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  const address = page.getByRole("combobox", { name: "Address or postal code" });
+  await expect(address).toBeFocused();
+  await address.fill("Toronto");
+  await expect(page.getByRole("option", { name: /Toronto, Ontario/ })).toBeVisible();
+  await address.press("Enter");
+  await expect(address).toHaveValue(resolvedLocation.address);
+  await expect(page.locator("#provider-region")).toHaveValue(resolvedLocation.regionId);
+  await expect(status).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical")).toEqual([]);
+  await page.screenshot({ path: testInfo.outputPath("map-outage.png"), fullPage: true });
+  // Actual form navigation is exercised in the isolated Next/Leaflet tests.
+  // This local build has no trusted hosted quota identity or service credentials.
+  await expect(page.getByRole("button", { name: "Search providers", exact: true }).first()).toBeEnabled();
+  expect(errors).toEqual([]);
 });
 
 test("device location uses the resolved service area without exposing coordinates in the search URL", async ({ page, context }) => {

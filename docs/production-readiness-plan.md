@@ -742,10 +742,10 @@ remain. No production app deployment or business-record mutation occurred.
 completed checkpoints, CI-approved live source `83e5455`, the owner-verified
 Edge map fix and the manual Windows keyboard/Narrator passes. The owner chose
 to stop browser-by-browser checks: Firefox, Safari, real-device and VoiceOver
-coverage remains unverified, not passed. Only the final documentation/Git
-handoff remains. Commit/sync those notes on R11 and finish its normal merge
-before switching to the intended R12 branch; no new deployment is needed for
-the notes. The earlier dated records below remain historical evidence.
+coverage remains unverified, not passed. The owner committed/synced final notes
+`596ca51` and merged PR #47 at `ed4a028`, completing the Git handoff. The clean
+owner-selected R12 branch was verified before its review. No note-only deployment
+was needed. The earlier dated records below remain historical evidence.
 
 **[Checkpoint 1](r11-checkpoint-1-directory-baseline.md) complete. R11 remains
 in progress.** The isolated 10,000-provider baseline reproduced incomplete
@@ -932,8 +932,77 @@ real-device and VoiceOver procedures were not run and are recorded as
 unverified. This revises the R11 coverage scope; it does not claim universal
 compatibility. Checkpoint 5 and R11 application work are complete for that scope.
 No additional runtime change, migration, hosted configuration change or
-deployment is needed. The final verification/completion notes now need
-commit/sync for the R11-to-R12 Git/branch handoff.
+deployment is needed. Final verification/completion notes were committed and
+merged in PR #47; the R11-to-R12 branch handoff is complete.
+
+## R12 status update — December 21, 2026
+
+**[Checkpoint 1 provider/failure review](r12-checkpoint-1-map-review.md) complete.**
+The clean `MYR-59-R12-Map-Service-Verification-and-Reliability` branch contains
+the R11 merge. The owner selected up to 100 visits/day for a small beta, with
+the earlier 25-concurrent-visitor target retained for planning. Vercel metadata
+shows no map URL/attribution override; the served script uses canonical OSM
+tiles, origin-only referrers and existing OSM/Geoapify credits. No credential
+values were decrypted or disclosed. R11 live tile/header/Edge evidence is reused.
+
+The recommendation is to retain the current best-effort tile provider for this
+beta and add the usable address-search fallback. The review found missing
+failed/stalled-tile handling and useful outage recovery. Capacity planning does
+not establish provider guarantees or authorize external load tests. Checkpoint 1
+changed documentation only; it made no runtime/hosting/provider change, paid
+setup, real tile/geocoder call, commit or deployment.
+
+**[Checkpoint 2 availability/fallback](r12-checkpoint-2-map-fallback.md) complete
+locally.** Visible tile outcomes and a 12-second loading deadline now distinguish
+loading, healthy, partial and unavailable maps. Failure leaves address/filter
+search usable, retains credits and offers deliberate retry while preserving the
+selected location and form values. Failed layers do not automatically restart.
+Map and address-search statuses remain independent.
+
+A clean lockfile install, lint, types, all 446 unit tests, production build,
+9 focused component cases and 6 built-app browser cases passed with synthetic
+dependencies and no real tile/geocoder requests. Checkpoint 3 expands the fault
+matrix; checkpoint 4 covers CI and the owner-deployed release. No migration,
+provider/hosting change, commit or deployment was needed in checkpoint 2.
+R12 remains open. Batch implementation and review notes for the next necessary
+CI/deployment handoff; a documentation-only commit is not required now.
+
+**[Checkpoint 3 failure/recovery tests](r12-checkpoint-3-map-failure-tests.md)
+complete locally.** Nine additional real-Next/Leaflet scenarios cover connection
+resets, invalid images, rejected/late renderer chunks, later-view outages,
+partial stalls, duplicate retry activation, obsolete events/unmount cleanup and
+independent or simultaneous geocoder failure. Testing reproduced and corrected
+retry unexpectedly recentering an unchanged pin after the user moved the map;
+retry now retains the last view and Recenter remains explicit.
+
+All 18 focused component cases, 446 unit tests, lint, types and production build
+passed. All 8 final built-app location/privacy cases passed, including failed-map
+keyboard/address behavior, serious/critical automated WCAG and overflow checks
+on desktop/mobile Chromium emulation. Both final outage screenshots were
+inspected. Actual form navigation is tested with synthetic quota admission;
+the production-build style test does not bypass its intentionally unavailable
+trusted hosted quota identity. No real tile/geocoder traffic or hosted change
+occurred. R12 remains open for checkpoint 4 deployment verification and the
+necessary owner Git/CI/release handoff; prepare the deployment checks before
+requesting that batched commit.
+
+**[Checkpoint 4 deployment preparation](r12-checkpoint-4-deployment-verification.md)
+complete locally; release verification remains pending.** `npm run check:map`
+now verifies the served public headers, actual origin-only Leaflet request
+configuration, credits and controlled outage/retry while preserving form edits.
+All tile images are simulated, geocoding is blocked and no form is submitted.
+The single-desktop probe passed against a clean lockfile-installed production
+build, with lint/types/build passing and no live tile/geocoder requests. The
+existing CI job discovers it automatically; its redundant mobile variant is
+intentionally skipped because checkpoint 3 already covers that layout.
+
+The batched R12 code/tests/notes now need the owner's commit/sync before exact-
+source CI and deployment can be verified. Suggested message:
+`R12: Add map recovery and verification`. No migration or new hosting variable
+is required. Production release, the deployed synthetic probe and the owner's
+bounded real imagery/referrer/address checks are pending. Checkpoint 4 and R12
+remain in progress; the manual live-browser preference and earlier R evidence
+are preserved.
 
 ## Decision and current position
 

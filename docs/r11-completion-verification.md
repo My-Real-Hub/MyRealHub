@@ -1,9 +1,10 @@
 # R11 completion and verification
 
 **Application and deployed work complete for the agreed coverage — December 21,
-2026 (Toronto).** The documentation/Git handoff remains. The workspace is still
-on `MYR-58-R11-Performance-Search-Engine-Optimization-Accessibility-and-Browser-Compatibility`.
-No new R task implementation has started.
+2026 (Toronto).** The owner completed the documentation/Git handoff: notes
+`596ca51` were merged through PR #47 at `ed4a028`. The clean owner-selected R12
+branch `MYR-59-R12-Map-Service-Verification-and-Reliability` was verified before
+its checkpoint 1 review. R11 is complete under the recorded testing scope.
 
 ## Completed work and evidence
 
@@ -61,17 +62,16 @@ scope.
 
 ## Git handoff and next task
 
-Application/Production work is complete; only the final notes remain to commit.
-The owner should commit/sync the R11 verification/completion notes on the current
-R11 branch and finish the normal merge handoff. Suggested message:
+Application/Production work and the Git handoff are complete. The owner
+committed/synced `596ca51` (`R11: Record completion and browser coverage`) and
+merged it in PR #47 at `ed4a028`. The three completion-note hashes matched the
+reviewed files, and runtime source remained unchanged from the verified release.
+No note-only deployment was needed.
 
-`R11: Record completion and browser coverage`
-
-No note-only deployment is needed. Preserve the pending notes during handoff.
-The intended next branch is `codex/r12-map-service-reliability`, created from
-the up-to-date base containing R11. Verify the actual branch and earlier-work
-handoff before any R12 implementation, as required by [AGENTS.md](../AGENTS.md).
-Use the owner's explicitly chosen equivalent R12 branch if they supply one.
+The owner's actual next branch is
+`MYR-59-R12-Map-Service-Verification-and-Reliability`, replacing the earlier
+suggested `codex/r12-map-service-reliability`. It was verified clean with the
+R11 merge before R12 work, as required by [AGENTS.md](../AGENTS.md).
 
 The existing plan lists **R12 — demo map gate**: review tile-service capacity
 and usage terms, and provide a clear usable address-search alternative when

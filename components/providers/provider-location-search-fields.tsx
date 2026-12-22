@@ -565,6 +565,10 @@ export function ProviderLocationSearchFields({
             coordinates={coordinates}
             disabled={isResolving}
             onCoordinatesChange={handleCoordinatesChange}
+            onUseAddressSearch={() => {
+              inputRef.current?.focus({ preventScroll: true });
+              inputRef.current?.scrollIntoView({ block: "center" });
+            }}
           />
           <p className="mt-3 text-xs leading-5 text-stone-500">
             We use this location to find a service area. Your exact location is
