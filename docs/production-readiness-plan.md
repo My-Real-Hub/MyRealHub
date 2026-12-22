@@ -735,7 +735,17 @@ deployment, exact branch callback/binding checks and legacy-Preview handoff
 remain. No production app deployment or business-record mutation occurred.
 **Checkpoint 2 and R10 remain open pending that handoff.**
 
-## R11 status update — December 20, 2026
+## R11 status update — December 21, 2026
+
+**R11 application/deployment work is complete for the revised testing scope.**
+[Completion and evidence](r11-completion-verification.md) records the five
+completed checkpoints, CI-approved live source `83e5455`, the owner-verified
+Edge map fix and the manual Windows keyboard/Narrator passes. The owner chose
+to stop browser-by-browser checks: Firefox, Safari, real-device and VoiceOver
+coverage remains unverified, not passed. Only the final documentation/Git
+handoff remains. Commit/sync those notes on R11 and finish its normal merge
+before switching to the intended R12 branch; no new deployment is needed for
+the notes. The earlier dated records below remain historical evidence.
 
 **[Checkpoint 1](r11-checkpoint-1-directory-baseline.md) complete. R11 remains
 in progress.** The isolated 10,000-provider baseline reproduced incomplete
@@ -899,11 +909,31 @@ only the actual site origin; auth/callback policies remain intact. The new case
 passed on Chromium and installed Edge, and the existing address-retention case
 passed. Clean lint/types, all 446 unit tests, optimized build and six targeted
 desktop/mobile browser checks passed without real accounts, tile/geocoder
-traffic or cloud credentials. The owner must commit/sync
-`R11: Fix map tiles after login navigation`, obtain exact-source CI success and
-release it to Production for a real Edge map recheck. This batches the existing
-checkpoint 4/5 notes with the mandatory runtime commit. No migration or hosted
-configuration change is needed. Checkpoint 5 and R11 remain open.
+traffic or cloud credentials. The owner committed/synced the five reviewed
+files and batched checkpoint 4/5 notes as `83e5455`
+(`R11: Fix map tiles after login navigation`). Both jobs and all steps in
+[CI run 50891325872](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50891325872)
+passed on attempt 1, including the new default Chromium regression, full E2E
+stage, SQL, recovery/MFA and cleanup. The exact Ready Preview has a healthy
+Staging binding, noindex headers, blocked crawling and empty sitemap. The owner
+released `83e5455` using Production variables. The live apex and deployment
+records agree on Ready `dpl_EFtJs8P6bxnGDJrn4UFCoXBWUyHc`; six anonymous route
+checks and twelve advertised client chunks passed. The actual served map code
+contains the new origin-only tile policy, Production Supabase is healthy,
+login/callback privacy headers remain intact and public crawler controls are
+correct. The owner completed the real Edge login-to-Search recheck and confirmed
+the map appears without the policy warning, closing this map compatibility
+issue. The owner also passed Narrator address selection, matched-service-area
+announcements and Tab navigation to the next control. Existing-account Settings
+and Messages keyboard navigation also passed by owner report: visible focus,
+no controls hidden behind the header and no keyboard trap. The owner then
+chose to stop additional browser-by-browser testing. Proposed Firefox, Safari,
+real-device and VoiceOver procedures were not run and are recorded as
+unverified. This revises the R11 coverage scope; it does not claim universal
+compatibility. Checkpoint 5 and R11 application work are complete for that scope.
+No additional runtime change, migration, hosted configuration change or
+deployment is needed. The final verification/completion notes now need
+commit/sync for the R11-to-R12 Git/branch handoff.
 
 ## Decision and current position
 
@@ -953,7 +983,7 @@ Estimates are engineering effort for one developer familiar with this codebase. 
 | R8 / product reliability | Preserve public provider URLs on rename; paginate/search all inbox history; add deliberate incoming-message refresh. | An old shared URL still resolves; conversations older than 100 requests remain reachable; a second browser's reply appears without losing local state. | 2–4 days |
 | R9 / public readiness | Publish product privacy/terms/support information; define deletion/export, retention, moderation, screenshot/upload cleanup, and provider verification claims. | Public links work; a documented support process can fulfill account/data requests; example providers are clearly marked or removed. Arrange appropriate review of the published policies. | 2–4 days plus review |
 | R10 / operations | Staging/production separation, CI execution, monitoring, redacted logs, backups/restore, rollback runbook, domain/HTTPS and email configuration. | Clean deployment from the lockfile; restore/rollback drill recorded; alerts reach an owner; production URLs/keys are checked; administrator access protection is verified. | 2–4 days |
-| R11 / discovery and scale | Directory query pagination/index review, realistic load checks, page metadata/canonicals/social previews, robots/sitemap, accessible manual keyboard/screen-reader pass and actual device/browser checks. | Representative dataset meets agreed response-time targets; crawlable public pages have correct production URLs; private/auth pages stay out of indexing; Safari/Firefox and real mobile checks pass. | 2–4 days |
+| R11 / discovery and scale | Directory query pagination/index review, realistic load checks, page metadata/canonicals/social previews, robots/sitemap and agreed keyboard/screen-reader/browser coverage. | Representative dataset meets agreed response-time targets; public/private indexing controls are correct; recorded Windows Chrome/Edge and Narrator checks pass. Additional Firefox/Safari/real-device/VoiceOver coverage is unverified after the owner's December 21 scope decision. | 2–4 days |
 | R12 / demo map gate | Verify production tile service access, capacity/terms and error fallback independently of address geocoding. | Visible map tiles load on the deployed domain; referrer policy and attribution satisfy the provider; a provider failure leaves a clear usable address-search alternative. | 0.5–1 day plus provider setup if required |
 
 The business/security reports linked below contain exact code evidence, existing controls, and expanded acceptance checks. These tasks should become tracked issues with an owner; a green unit test run alone does not close them.
@@ -1012,7 +1042,7 @@ Never reset or load the demo seed into production. `npm run db:push` now applies
 - Provider save failures cannot partially overwrite data; inquiries/retries do not duplicate; real email failure/recovery is verified for enabled email features.
 - Public write paths have durable abuse controls; fixture accounts/data are absent or intentionally isolated; private notification addresses/screenshots/messages remain inaccessible to unrelated users.
 - Privacy/support/data lifecycle, tested backups/restore, monitoring, rollback, and an incident owner are in place.
-- Browser/device/accessibility and representative-load checks pass. Any accepted lower-priority limitation is explicitly recorded and reflected in the product/demo.
+- Browser/device/accessibility results match the agreed coverage, with unverified platforms explicitly recorded in [R11 completion](r11-completion-verification.md); representative-load targets pass. Accepted limitations remain explicit in the product/demo rather than being counted as test passes.
 
 ## Supporting evidence
 

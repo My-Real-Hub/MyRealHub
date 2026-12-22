@@ -1,13 +1,23 @@
 # R11 checkpoint 5 — Manual accessibility and browser/device acceptance
 
-**In progress — December 21, 2026 (Toronto).** Checkpoints 1–4 are complete.
-This checkpoint continues on
+**Checkpoint 5 complete for the agreed coverage — December 21, 2026 (Toronto).**
+Checkpoints 1–4 are complete. The owner chose to stop further browser-by-browser
+checks after the successful Windows Chrome/Edge keyboard, Narrator and deployed
+map checks. Firefox, Safari, real-device and Apple VoiceOver coverage is
+unverified, not passed. The testing-scope decision closes this checkpoint;
+it does not establish universal browser compatibility. See
+[R11 completion and Git handoff](r11-completion-verification.md).
+The workspace remains on
 `MYR-58-R11-Performance-Search-Engine-Optimization-Accessibility-and-Browser-Compatibility`.
-The approved live application is `5972c55`; the prior checkpoint's two pending
+The approved live application is `83e5455`; the prior checkpoint's pending
 documentation updates are preserved. The manual checks below found a map
 referrer bug after login-page navigation. Its fix and regression are verified
-locally and now need the owner's commit/sync, CI and Production release before
-the live Edge recheck. No migration or service credential is needed.
+locally, committed/synced as `83e5455`, and passed both CI jobs and exact-source
+Preview safeguards. The owner's Production rebuild and served map fix are now
+verified, and the owner confirmed the real Edge map appears without the policy
+warning. The map compatibility issue is closed. No additional runtime change,
+migration or deployment is needed for R11. The final documentation/Git handoff
+remains.
 
 ## Evidence reused
 
@@ -25,27 +35,29 @@ the live Edge recheck. No migration or service credential is needed.
   does not establish actual Safari/device behavior, and Axe alone does not
   establish manual keyboard or screen-reader usability.
 
-## Environment and remaining acceptance
+## Environment and final coverage
 
-The owner will perform the manual browser/account interactions and report each
-result. Browser automation/login access is not required. Initial checks use
+The owner performed the manual browser/account interactions and reported each
+recorded result. Browser automation/login access was not required. Initial checks used
 `https://myrealhub.ca` in a fresh private window with no account or submission.
 Windows Chrome and Edge were found in their installed locations. Firefox was
-not found in the standard Program Files locations; no claim is made about other
-install locations, and no browser was installed. The owner confirmed access to
-an **iPhone or iPad with Safari**; exact model, OS and browser versions remain
-to be recorded when the device checks begin.
+not found in the standard Program Files/per-user locations or executable PATH;
+this does not exclude portable, Store or other custom installations. No browser
+was installed by the assistant. The owner confirmed access to
+an **iPhone or iPad with Safari**, but chose not to continue the additional
+browser/device checks. No Apple model, OS/browser version or actual-device
+acceptance was recorded.
 
 | Check | Scope | Status |
 | --- | --- | --- |
 | Desktop keyboard: public navigation | Visible skip link and focus, bypass header navigation, keyboard keyword submission and retained search text | Passed: owner confirmed skip link, visible focus and retained keyword |
-| Desktop keyboard: controls | Directory controls and escape routes; login field labels/error recovery/password visibility; relevant existing-account forms/inbox without repeating old saves or moderation tests | Login keyboard/validation passed by owner report; other controls remain pending |
+| Desktop keyboard: controls | Directory controls and escape routes; login field labels/error recovery/password visibility; relevant existing-account forms/inbox without repeating old saves or moderation tests | Passed for recorded scope: login/directory controls and existing-account Settings/Messages, with visible focus and no header obstruction or keyboard trap |
 | Desktop 200% zoom | Readable directory text and controls, no overlapping/clipped controls or page-level horizontal scrolling, usable keyboard focus | Passed: owner confirmed readable layout and Tab access to keyword/Search providers |
-| Windows screen reader | Edge/Narrator: headings/landmarks, field names and roles, password button state, errors/status announcements and usable reading/focus order | Login controls/errors and directory headings/filters/result feedback passed by owner report; location status remains pending |
-| Edge map after login navigation | Actual client transition preserves usable map tiles without exposing private paths/queries | Reproduced and fixed in isolated Chromium/installed Edge; commit/CI/release and live recheck pending |
-| Firefox desktop | Actual Firefox navigation, directory/form controls and representative existing-account session/inbox behavior; record browser version | Pending |
-| Safari on a real iPhone/iPad | Record model/OS; responsive layout, touch controls, address/keyboard interactions, orientation/zoom and representative existing-account navigation | Available device confirmed; test pending |
-| Apple screen reader | Safari/VoiceOver names, reading order, activation and error/status feedback on representative public/form controls | Pending |
+| Windows screen reader | Edge/Narrator: headings/landmarks, field names and roles, password button state, errors/status announcements and usable reading/focus order | Passed for recorded scope: login controls/errors, directory headings/filters/results, address selection and spoken matched service area |
+| Edge map after login navigation | Actual client transition preserves usable map tiles without exposing private paths/queries | Passed: isolated Chromium/Edge, CI/Preview, Production release and owner's real Edge map recheck on `83e5455` |
+| Firefox desktop | Actual Firefox navigation, directory/form controls and representative existing-account session/inbox behavior | Not run: additional browser checks stopped at owner request; unverified |
+| Safari on a real iPhone/iPad | Actual responsive layout, touch controls, address/keyboard interactions, orientation/zoom and existing-account navigation | Not run: available device was not tested under revised scope; unverified |
+| Apple screen reader | Safari/VoiceOver names, reading order, activation and error/status feedback | Not run: only Windows Narrator received manual screen-reader checks; unverified |
 
 Report the specific page, control and observed behavior for failures. Preserve
 existing drafts and data. If a new runtime fix is needed, verify the installed
@@ -166,7 +178,7 @@ also reported an OpenStreetMap usage-policy block image in Edge after clicking
 Search, while the map appeared in Chrome. This opens the map compatibility
 issue below; it does not invalidate the reported spoken-control result.
 
-## Map referrer fix — local verification complete, release pending
+## Map referrer fix — deployed and owner verified
 
 The initial login page has `Referrer-Policy: no-referrer`. A Next client
 transition to Search preserves that document, even though a fresh directory
@@ -211,25 +223,176 @@ Verification completed:
 
 Ignored evidence is under `audit-artifacts/r11/checkpoint5/`, including
 `map-referrer-red.json`, `map-referrer-green.json`, `map-checks.json` and its log.
-This is local application verification; the blocked Production Edge transition
-still needs a recheck after the changed source is released.
+The isolated application results are complemented by the Production release
+verification below. The owner subsequently confirmed the actual map appears
+in Edge without the policy warning after the instructed transition.
 
-**Required handoff:** commit/sync the reviewed map/test changes and batched R11
-verification notes, then verify the new exact-source CI run. Suggested message:
-`R11: Fix map tiles after login navigation`. The owner then rebuilds/releases
-that source with Production variables. Reopen the login page in Edge, click
-Search and confirm the real map displays. No hosted migration/configuration
-change is needed. Resume the remaining manual checks afterward.
+**Map fix handoff complete:** the owner committed/synced the reviewed map/test changes
+and batched R11 notes as `83e5455`, with message
+`R11: Fix map tiles after login navigation`. Exact-source CI and Preview passed
+as recorded below, and the owner released the Production rebuild. The owner
+completed the fresh Edge login-to-Search recheck and confirmed the real map
+displays without the policy warning. No hosted migration/configuration change,
+additional source commit or further deployment is needed for this fix. The
+remaining manual checks resume below.
 
-Existing-account keyboard navigation, location suggestion status feedback,
-Firefox, actual Safari/device and VoiceOver checks remain open. Checkpoint 5
-and R11 are not complete.
+## Map fix CI and Preview — passed December 21
+
+Local HEAD, tracking branch and GitHub's R11 branch matched
+`83e54551207946d0a859bf0011eb2241cfe9d983` with a clean workspace at verification.
+All five committed map/test/note files matched the reviewed normalized digests.
+
+[CI run 50891325872](https://github.com/My-Real-Hub/MyRealHub/actions/runs/50891325872)
+passed on attempt 1. Both jobs and every workflow step completed successfully:
+
+- Application checks: clean install, lint/types/unit/build checks, dependency
+  audit, component suite including the new Chromium referrer regression, full
+  default E2E stage and artifact upload.
+- Database checks: isolated pinned Postgres startup/migration replay, SQL suite,
+  synthetic backup restoration/administrator MFA drill and disposable cleanup.
+
+The explicit installed-Edge regression remains the earlier local evidence;
+the default hosted CI browser gate uses Chromium. Existing optional live/role
+and visual cases are not reported as newly executed.
+
+Ready Preview `dpl_wVstaBbEuRgb9rx5ERg47iV7casM`, unique host
+`my-real-oowchtnqw-myrealhub2026-1861.vercel.app`, matches exact source `83e5455`
+and the correct R11 branch. Health returned 200, `ok: true`, Staging
+`ylughhlwfipftnqrwrim` and a noindex header. Robots returned 200, blocks all
+crawling and advertises no sitemap. The sitemap returned 200 with zero URLs.
+All three checked Preview routes retain noindex HTTP directives.
+
+Sanitized reports are `ci-83e5455.json` and
+`preview-83e5455-safeguards.json` under ignored
+`audit-artifacts/r11/checkpoint5/`. The CI verification performed no Production
+promotion, migration or hosted configuration change. The subsequent owner
+Production release is verified below. These verification-only notes wait for
+the next required implementation commit.
+
+## Map fix Production release — verified December 21
+
+The apex-domain record, exact deployment lookup and Production deployment list
+agree on Ready `dpl_EFtJs8P6bxnGDJrn4UFCoXBWUyHc`, unique host
+`my-real-peu6oujx5-myrealhub2026-1861.vercel.app`, in the existing MyRealHub
+project. Its Production source is the CI-approved
+`83e54551207946d0a859bf0011eb2241cfe9d983` on the R11 branch. The owner performed
+the rebuild/release; the assistant performed read-only verification.
+
+Six anonymous public HTTPS route checks and the twelve public JavaScript chunks
+advertised by the actual live directory passed:
+
+- Search loads normally with its existing document referrer policy and no
+  blanket Preview noindex header. Its served map chunk contains the actual
+  Leaflet tile configuration `referrerPolicy: "strict-origin"` beside the map
+  layer options, proving the changed browser code is live.
+- Login retains `no-referrer` and noindex. An error callback still returns 307
+  to login with `no-referrer`; the map fix did not weaken those HTTP policies.
+- Supabase health returns 200 and `ok: true` for Production
+  `eywzwkfeghbhwtsnjuti`, with API indexing exclusion.
+- Production robots allows public crawling and the sitemap retains exactly
+  homepage, directory and support. Unchanged detailed checkpoint 4 SEO evidence
+  is reused rather than running its full acceptance again.
+
+The public verification fetched only MyRealHub routes/static scripts. It made
+no OpenStreetMap/geocoder request, used no account and did not observe the
+owner's browser. The owner subsequently reported: **the map now appears in
+Edge without the warning**. This completes the real login-to-Search map
+display recheck. The prior isolated Chromium/Edge regression and its
+referrer/privacy probes remain the automated behavior evidence.
+
+Ignored reports: `production-map-83e5455-release.json`,
+`production-map-83e5455-http.json` and the read-only runner under
+`audit-artifacts/r11/checkpoint5/`. Only the readiness plan and this record have
+pending documentation updates. No extra commit/deployment is needed to
+continue; routine notes wait for the next required implementation commit.
+
+## Sixth manual check — Narrator address suggestions and location feedback
+
+1. Open the live Search providers page in Edge and enable Narrator with
+   Windows+Ctrl+Enter.
+2. Tab to **Address or postal code** and enter `Toronto, Ontario`. Pause for
+   suggestions. Use Down/Up arrows and confirm the highlighted suggestion is
+   spoken. This is one normal public-city lookup, not a private address.
+3. Press Escape to dismiss suggestions. Tab away, then Shift+Tab back to the
+   address field to reopen them. Use Down and Enter to select a suggestion.
+4. Confirm the selected address remains in the field, its map pin appears and
+   Narrator announces **Matched to [service area]**. Confirm Tab can leave the
+   field and continue to the next control.
+5. Stop Narrator with Windows+Ctrl+Enter. Report any silent suggestion/status,
+   failure to dismiss/reopen/select or keyboard trap.
+
+If the arrow keys read the page instead of moving through the suggestions,
+use Caps Lock+Space to turn Scan mode off while interacting with the field.
+The earlier Microsoft Scan mode reference explains this toggle.
+
+**Result: passed, owner reported.** The owner could select an address suggestion,
+Narrator announced the matched service area and Tab moved to the next control.
+This records the real combobox/status interaction in the stated scope. The
+existing automated mock-geocoder and provider-search tests are reused rather
+than repeated as new backend acceptance.
+
+## Seventh manual check — existing-account Settings and Messages keyboard access
+
+Use the existing customer account that already has a conversation. Leave
+Narrator off for this visual keyboard-focus check and sign in normally; the
+previously completed login/password/role tests are not being repeated.
+
+1. After login, use Tab and Enter to open Settings. Use Tab/Shift+Tab through
+   the settings section links, Display name, Email, Biography and Save account
+   details. Confirm focus remains visible, the focused control scrolls into
+   view and backward navigation remains usable. Leave the saved values unchanged.
+2. Use keyboard navigation to return to the dashboard and open Messages.
+   Tab to an existing conversation and press Enter to select it.
+3. Confirm the conversation opens. Reach Reply and Send message using Tab,
+   then Shift+Tab back. Preserve any existing draft and leave the message unsent.
+4. Report any control that required the mouse, lost focus, was hidden by a
+   sticky header or trapped keyboard navigation.
+
+**Result: passed, owner reported.** The owner navigated Settings and Messages
+using the keyboard. Focus stayed visible, controls were not hidden behind the
+header and navigation did not get stuck. This records existing-account keyboard
+usability, without repeating the earlier data-save/message-send tests.
+
+## Unexecuted Firefox procedure — retained for reference
+
+The owner subsequently instructed us to stop checking each additional browser.
+The following proposed procedure was not executed and is not a remaining
+required R11 step under the revised testing scope.
+
+Use actual Firefox on the computer. If it is not already available, the owner
+can install it from the
+[official download](https://www.mozilla.org/en-US/firefox/new/). Installation
+was not performed by the assistant. The public check needs no new account,
+service credential or deployment.
+
+1. In Firefox, open a Private Window with Ctrl+Shift+P and visit
+   `https://myrealhub.ca/login`.
+2. Click the site's Search link and confirm the map displays without the
+   OpenStreetMap policy warning. This covers the formerly failing navigation
+   path in a different browser engine.
+3. Select an address suggestion for `Toronto, Ontario` and enter
+   `home inspector` in Keyword. Confirm the pin and service area appear.
+4. Select Search providers. Confirm the address and keyword remain, and the
+   page controls/layout remain usable. Zero providers is expected while
+   launch test listings remain hidden.
+5. Report the outcome and Firefox version from Menu > Help > About Firefox.
+
+Mozilla's [Private Browsing guide](https://support.mozilla.org/en-US/kb/private-browsing-use-firefox-without-history)
+and [version guide](https://support.mozilla.org/en-US/kb/find-what-version-firefox-you-are-using)
+describe the browser controls.
+
+**Result: not run, owner scope decision.** Neither Firefox public-page nor
+existing-account session/inbox acceptance was recorded.
+
+**Checkpoint 5 is complete under the revised coverage. R11 application work is
+complete; the documentation/Git handoff remains.** Additional browser/device
+and VoiceOver coverage stays explicitly unverified and can be revisited if
+the owner requests it or a reported issue makes it relevant.
 
 The skip-link expectation follows the W3C WAI
 [skip-link check](https://www.w3.org/WAI/test-evaluate/easy-checks/skip-link/).
 For the Windows screen-reader step, use Microsoft's
 [Narrator guide](https://support.microsoft.com/en-us/accessibility/windows/narrator/chapter-1-introducing-narrator).
 These are practical acceptance checks, not a complete accessibility conformance
-audit. Checkpoint 5 and R11 remain open until the outstanding results and any
-necessary corrections are recorded. Routine notes wait for the next required
-commit.
+audit. The final R11 notes must be committed/synced on the R11 branch before
+its normal merge/branch handoff. No documentation-only redeployment is needed.
